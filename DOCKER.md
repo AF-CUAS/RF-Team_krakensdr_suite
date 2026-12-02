@@ -82,7 +82,7 @@ sudo systemctl disable --now krakensdr     # or: ./install-pi-service.sh --unins
 ## 2. Install (build the image)
 
 ```bash
-git clone https://github.com/krakenrf/krakensdr_suite
+git clone https://github.com/AF-CUAS/RF-Team_krakensdr_suite.git krakensdr_suite
 cd krakensdr_suite
 docker compose build
 ```
@@ -240,7 +240,7 @@ a commit or an image.
 ## 7. Updating
 
 ```bash
-git pull
+git pull --ff-only
 docker compose up -d --build
 ```
 
