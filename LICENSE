@@ -27,9 +27,6 @@ The KrakenSDR suite is made of separate programs under different licences:
 
   A decoder plugin folder kraken_doa_v2/plugins/<id>/ that holds a LICENSE
   file of its own is under that licence:
-    plugins/ism/     ISM device decoder (follows     GNU General Public License
-                     rtl_433's decoders)             version 2 or later
-                                                     (plugins/ism/LICENSE)
     plugins/flarm/   FLARM / OGN trackers (the OGN   GNU General Public License
                      parity-check matrix from the    version 3
                      OGN project's diy-tracker)      (plugins/flarm/LICENSE)

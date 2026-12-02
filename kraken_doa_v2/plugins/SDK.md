@@ -36,6 +36,8 @@ plugins/
 │                         radar_pri / radar_scan (PRI patterns, antenna scan / main
 │                         beam - radar, ssr1030), acars_msg.hpp (ACARS block fields -
 │                         acars, vdl2)
+│                         (only sik, remoteid, adsb, uat, flarm and lora are in the repo since 2026-12-02; the
+│                         others below and in this guide are git history)
 ├── p25/ dmr/ tetra/ dstar/ nxdn/ ysf/ mpt1327/   the shipped protocol decoders
 ├── pagers/ aprs/         more shipped decoders (POCSAG + FLEX; APRS was written by the AI lab)
 ├── adsb/                 ADS-B / Mode S at 2.4 MHz - an example of map points; multichannel: every
@@ -771,9 +773,8 @@ its bearing, decode nothing else.
 
 ## Test transmissions for the debug playback (optional)
 
-(Since 2026-12-02 only `lora` still has a catalogue, with its 902-928 MHz
-entries: the team tracks drones. The other plugins' generators and scenes in
-`tools/` are still there; their READMEs' debug-playback notes are history.)
+(Since 2026-12-02 only `lora` (its 902-928 MHz entries) and `sik` have a
+catalogue: the team tracks drones. Other plugins named below were removed.)
 
 kraken_doa's sidebar box **🧪 Debug Playback** plays a decoder's synthetic
 multi-antenna test transmission through the REAL pipeline as if heimdall
@@ -996,8 +997,7 @@ can be under any licence. A plugin folder WITHOUT a `LICENSE` file is part of
 the KrakenSDR DoA software (KrakenSDR Source Available Licence,
 `kraken_doa_v2/LICENSE`). Put a `LICENSE` file in it (and an SPDX line in
 each of its files, e.g. `// SPDX-License-Identifier: GPL-2.0-or-later`) and
-the plugin is under that licence instead - `plugins/ism` is GPL-2.0-or-later,
-because it follows rtl_433's device decoders; `plugins/flarm` is GPL-3.0,
+the plugin is under that licence instead - `plugins/flarm` is GPL-3.0,
 because its OGN parity-check matrix comes from the OGN project's GPL-3.0
 diy-tracker.
 

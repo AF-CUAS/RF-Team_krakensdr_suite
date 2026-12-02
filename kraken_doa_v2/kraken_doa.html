@@ -14769,7 +14769,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
           `<div class="h"><span class="i">${icon(ok ? 'ok' : 'no')}</span><b>${digEsc(k.name)}</b><span class="u">${digEsc(k.used)}</span></div>` +
           `<div class="s">${ok ? digEsc(st) : 'Not installed' + (st && st !== 'not installed' ? (st.startsWith(' (') ? '' : ' — ') + digEsc(st) : '')}</div>` +
           (!ok && inst ? `<details><summary>How to install</summary><pre>${digEsc(inst)}</pre>` +
-            '<div class="dig-help">Then switch the decoders off and on, or restart the KrakenSDR software. Docker: README, "Digital voice codecs".</div></details>' : '') +
+            '<div class="dig-help">Then switch the decoders off and on, or restart the KrakenSDR software.</div></details>' : '') +
           '</div>';
       }).join('');
     }
@@ -19628,7 +19628,8 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   const RDF_PK_KIND = {ais: 'ship', adsb: 'aircraft', dme: 'beacon', ism: 'device', aprs: 'station',
                        radiosonde: 'sonde', tetra: 'site', mpt1327: 'site', ils: 'navaid', radar: 'radar',
                        ssr1030: 'interrogator', uat: 'aircraft', flarm: 'flarm', beacon406: 'sar', beacon121: 'sar', lora: 'node',
-                       wildlife: 'collar', rds: 'broadcast', acars: 'aircraft', vdl2: 'aircraft', dab: 'transmitter'};
+                       wildlife: 'collar', rds: 'broadcast', acars: 'aircraft', vdl2: 'aircraft', dab: 'transmitter',
+                       sik: 'aircraft', remoteid: 'aircraft'};
   // kinds that report where they are (their decoder's map points, same id):
   // Dist / Δ pos columns, the position check. Some only now and then: LoRa
   // nodes (POSITION packets), DAB transmitters (only an ensemble that sends

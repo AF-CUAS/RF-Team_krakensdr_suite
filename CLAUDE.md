@@ -193,6 +193,9 @@ mode unavailable). Every consumer masks the low byte.
   those checks. kraken_doa has an optional API token.
 
 ### Decoders
+- Shipped: `sik` (drone telemetry), `remoteid`, `adsb`, `uat`, `flarm`, `lora`
+  (`sik` and `remoteid` are tested on synthetic signals only). 29 others were removed 2026-12-02 (the team tracks drones): don't add them back. Docs that name
+  them are history.
 - Every decoder is an out-of-process plugin; kraken_doa itself contains no
   protocol code. Plugins move between receivers as source folders only -
   there is deliberately no web upload or rebuild.
@@ -202,7 +205,7 @@ mode unavailable). Every consumer masks the low byte.
   *ID separation*, `plugins/sdk/tools/uca_scene.py`,
   `decoder --file x.cf32 --channels 5 --uca 0.12`).
 - Debug playback (`plugins/<id>/tools/testsignals.json`, end-to-end checks
-  through the real pipeline): only LoRa's four 902-928 MHz entries are kept
+  through the real pipeline): LoRa's four 902-928 MHz entries and `sik`'s
   (the team tracks drones; the others were removed 2026-12-02).
 
 ### Licensing
@@ -214,7 +217,7 @@ mode unavailable). Every consumer masks the low byte.
   of facts and as test references; write from the standards and
   measurements.
 - Exception: a plugin folder with its own `LICENSE` is a separate program
-  under that licence (`ism` GPL-2.0-or-later, `flarm` GPL-3.0).
+  under that licence (`flarm` GPL-3.0).
   `plugins/Makefile` builds it without `plugins/lib` or kraken_doa headers
   and fails on a stray include; never copy `plugins/lib` or kraken_doa code
   into such a plugin.

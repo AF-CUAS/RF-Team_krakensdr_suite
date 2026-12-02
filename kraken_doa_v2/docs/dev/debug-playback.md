@@ -7,10 +7,11 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 "above" / "below" meant elsewhere in the old file.
 
 **2026-12-02: only LoRa's four 902-928 MHz entries are left** (`lora-mesh-five`,
-`lora-au915-gateway`, `lora-au915-busy`, `lora-two-gateways`): the team tracks
+`lora-au915-gateway`, `lora-au915-busy`, `lora-two-gateways`; `sik-three-915` was added later
+that day): the team tracks
 drones at 915 MHz and asked for the rest to be cleared out. The other 32
-catalogues were deleted (git has them); the generators in `plugins/*/tools`
-stayed, they also make the plugins' offline test files. The playback code is
+catalogues were deleted (git has them); the generators went with their
+plugins later that day. The playback code is
 unchanged: the recorder's Open (IQ recordings) uses it. Below, entries no
 longer in the repo are history.
 

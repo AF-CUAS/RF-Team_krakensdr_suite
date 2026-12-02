@@ -34,30 +34,10 @@ every session needs and points here.
 | `overview.md` | Overview: build, architecture, threads, components |
 | `patch-3d-topology.md` | Patch / 3D topology |
 | `path-loss.md` | Path loss (the viewshed's Signal mode) |
-| `plugin-acars.md` | ACARS (VHF) plugin |
 | `plugin-adsb.md` | ADS-B plugin |
-| `plugin-ais.md` | AIS plugin |
-| `plugin-analog-id.md` | Analog FM IDs plugin |
-| `plugin-analogtv.md` | Analog TV plugin (PAL / NTSC luma, the video display) |
-| `plugin-beacon406.md` | 406 MHz distress beacons plugin |
-| `plugin-beacon121.md` | 121.5 / 243 MHz swept-tone distress beacons plugin |
-| `plugin-cells.md` | LTE / 5G NR Cell Decoder plugin |
-| `plugin-dab.md` | DAB / DAB+ plugin |
-| `plugin-dme.md` | DME / TACAN plugin |
-| `plugin-dtv.md` | Digital TV plugin |
 | `plugin-flarm.md` | FLARM / OGN plugin |
-| `plugin-ils.md` | ILS / VOR / marker plugin |
-| `plugin-ism.md` | ISM devices plugin |
 | `plugin-lora.md` | LoRa / Meshtastic / LoRaWAN plugin |
-| `plugin-pagers.md` | Pagers plugin (POCSAG + FLEX) |
-| `plugin-radar.md` | Pulse radar plugin |
-| `plugin-radiosonde.md` | Radiosonde plugin |
-| `plugin-rds.md` | RDS / RBDS + SCA plugin |
-| `plugin-ssr1030.md` | 1030 MHz interrogations plugin |
-| `plugin-tempest.md` | TEMPEST screen-reconstruction plugin |
 | `plugin-uat.md` | UAT plugin |
-| `plugin-vdl2.md` | VDL Mode 2 plugin |
-| `plugin-wildlife.md` | Wildlife collars plugin |
 | `range.md` | Range from signal strength, a VFO's level on mouseover |
 | `recorder.md` | IQ & audio recorder and playback of recordings |
 | `reference.md` | Hot paths, development tasks, key files, common issues, testing, dependencies |
@@ -65,7 +45,6 @@ every session needs and points here.
 | `saved-frequency-scan.md` | Saved-frequency scan |
 | `spectrum-views.md` | Spectrum views (FFT message type 7) |
 | `station-on-map.md` | Station on the map |
-| `tempest-deep-plan.md` | TEMPEST deep-reconstruction plan |
 | `vfo-audio.md` | VFO audio |
 | `vfo-bandwidth.md` | Arbitrary VFO bandwidth and the VFO decimator |
 | `viewshed.md` | Viewshed |

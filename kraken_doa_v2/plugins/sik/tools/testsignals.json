@@ -1,0 +1,40 @@
+[
+ {
+  "id": "sik-three-915",
+  "title": "Drone telemetry at 915.1 MHz: two aircraft and a ground station",
+  "description": "SiK radios at 64 kbit/s hopping inside the 2.4 MHz: network 25 (a quadcopter, system 1, 60 deg, and its ground station, system 255, 200 deg) and network 77 (a fixed wing, system 7, 310 deg). Expect three talkers at those bearings and two aircraft on the map.",
+  "rf_hz": 915100000.0,
+  "tuner_offset_hz": 0,
+  "seconds": 6,
+  "vfo": {
+   "bw_khz": 2400,
+   "opts": {}
+  },
+  "steps": [
+   [
+    "{tools}/sik_gen.py",
+    "out.cu8",
+    "--rf",
+    "915100000",
+    "--seconds",
+    "6"
+   ]
+  ],
+  "output": "out.cu8",
+  "tol_deg": 5,
+  "expect": [
+   {
+    "tid": "Net 25 sys 1",
+    "bearing": 60
+   },
+   {
+    "tid": "Net 25 sys 255",
+    "bearing": 200
+   },
+   {
+    "tid": "Net 77 sys 7",
+    "bearing": 310
+   }
+  ]
+ }
+]

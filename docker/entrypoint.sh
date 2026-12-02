@@ -171,7 +171,7 @@ run_kraken_doa() {
     link_files "$DATA/kraken_doa" "$APP/kraken_doa_v2" \
         kraken_doa.html array_calculator.html opus-decoder.min.js VERSION
     cd "$DATA/kraken_doa"
-    # self-installed digital voice codecs (README "Digital voice codecs"):
+    # self-installed digital voice codecs:
     # libmbe.so.1, the ETSI TETRA cdecoder / sdecoder and libfdk-aac.so.2
     # (DAB+) in /data/codecs
     if [[ -z ${KRAKEN_MBELIB:-} && -e $DATA/codecs/libmbe.so.1 ]]; then

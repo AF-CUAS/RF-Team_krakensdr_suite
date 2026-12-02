@@ -2,8 +2,8 @@
 
 Software for the 5-channel KrakenSDR, the 4-channel KerberosSDR and the
 KrakenSDR Wideband: radio direction finding, a live spectrum with as many
-receivers (VFOs) as you need, audio, a map, and decoders for digital voice,
-aircraft, ships, pagers, sensors and more.
+receivers (VFOs) as you need, audio, a map, and decoders for drones and
+aircraft.
 
 V2 is written in C++ instead of Python. It is fast enough to show the
 spectrum, play audio and run MUSIC direction finding at the same time on a
@@ -244,50 +244,27 @@ Each decoder in use has a tab in the panel under the waterfall (the
 **All decoders** at the end of the tabs lists every installed decoder (type
 to filter) and shows the one you pick. Any number of VFOs can decode at once.
 
+(The decoders that don't help to track drones were removed on 2026-12-02; git
+has them.)
+
 | Decoder | What you get |
 |---|---|
-| [P25 Phase 1 and Phase 2](kraken_doa_v2/plugins/p25/README.md), [DMR](kraken_doa_v2/plugins/dmr/README.md), [D-STAR](kraken_doa_v2/plugins/dstar/README.md), [NXDN](kraken_doa_v2/plugins/nxdn/README.md), [Yaesu System Fusion](kraken_doa_v2/plugins/ysf/README.md), [TETRA](kraken_doa_v2/plugins/tetra/README.md) | Networks, talkgroups, radio IDs, callsigns, call activity, GPS positions (DMR, D-STAR), and the voice (see [Digital voice codecs](#digital-voice-codecs)) |
-| [MPT1327](kraken_doa_v2/plugins/mpt1327/README.md) | Analogue trunking control channels |
-| [Analog FM IDs](kraken_doa_v2/plugins/analog_id/README.md) | CTCSS / DCS tones, MDC1200, FleetSync, 5-tone selcall, DTMF, 1750 Hz tone bursts |
-| [Pagers](kraken_doa_v2/plugins/pagers/README.md) | POCSAG and FLEX at every speed. Street addresses in the pages become incidents on the map |
-| [APRS](kraken_doa_v2/plugins/aprs/README.md) | Stations, objects, positions, messages |
+| [Drone telemetry](kraken_doa_v2/plugins/sik/README.md) (SiK radios + MAVLink, 433 / 868 / 915 MHz) | Each aircraft and ground station: type, armed state, position, height, speed, a bearing each |
+| [Drone Remote ID](kraken_doa_v2/plugins/remoteid/README.md) (Bluetooth, 2402 / 2426 / 2480 MHz; **needs the KrakenSDR Wideband**) | Each drone's ID, type, position, speed and its operator's position |
 | [ADS-B](kraken_doa_v2/plugins/adsb/README.md) (1090 MHz) | Aircraft with position, altitude, speed, squawk; a sortable table of all aircraft |
 | [UAT](kraken_doa_v2/plugins/uat/README.md) (978 MHz, United States) | Aircraft, rebroadcast traffic, ground stations and their weather / NOTAM text |
-| [SSR / Mode S / TCAS interrogations](kraken_doa_v2/plugins/ssr1030/README.md) (1030 MHz) | The radars, multilateration stations and aircraft that ask the questions ADS-B answers |
-| [ACARS](kraken_doa_v2/plugins/acars/README.md), [VDL Mode 2](kraken_doa_v2/plugins/vdl2/README.md) | Aircraft datalink messages: registration, flight, label, text; VDL2 ground stations on the map |
 | [FLARM / OGN](kraken_doa_v2/plugins/flarm/README.md) (868 / 915 MHz) | Gliders and light aircraft. OGN trackers give a position; FLARM is encrypted, so only its ID and bearing |
-| [DME / TACAN](kraken_doa_v2/plugins/dme/README.md) (962-1213 MHz) | Morse ident, channel and its VOR / ILS pairing, TACAN bearing, aircraft interrogations |
-| [ILS / VOR / markers](kraken_doa_v2/plugins/ils/README.md) | Localizer and glide slope deviation, VOR radial, marker beacons, Morse idents |
-| [Pulse radar](kraken_doa_v2/plugins/radar/README.md) (1215-1400 MHz and others) | Pulse width, chirp, PRF and PRI pattern, antenna rotation, beam width |
-| [AIS](kraken_doa_v2/plugins/ais/README.md) (162 MHz) | Ships, base stations, aids to navigation |
-| [406 MHz distress beacons](kraken_doa_v2/plugins/beacon406/README.md) | EPIRB / ELT / PLB: beacon ID, country, type, position. Self-tests are shown as tests |
-| [121.5 / 243 MHz distress beacons](kraken_doa_v2/plugins/beacon121/README.md) | ELT / EPIRB / PLB swept-tone homing, also 406 MHz beacons' homers: carrier, sweep, rate, pauses, Morse letter, a bearing per beacon. AM voice and plain carriers are not beacons |
-| [Radiosondes](kraken_doa_v2/plugins/radiosonde/README.md) (400-406 MHz) | Weather balloons (RS41, DFM, M10 / M20, iMet, LMS6, MRZ): position, weather data, flight track, a sounding |
-| [ISM devices](kraken_doa_v2/plugins/ism/README.md) (315 / 345 / 433 / 868 / 915 MHz) | About 140 device models: weather stations, tyre pressure sensors, key fobs, alarm sensors, energy meters |
 | [LoRa / Meshtastic / LoRaWAN](kraken_doa_v2/plugins/lora/README.md) | Meshtastic's public default channel (text, node names, positions); the clear headers of everything else |
-| [Wildlife collars and tags](kraken_doa_v2/plugins/wildlife/README.md) | Each pulsing transmitter by frequency and pulse rate, with mortality and activity changes |
-| [RDS / RBDS + SCA](kraken_doa_v2/plugins/rds/README.md) (FM broadcast) | Station name, RadioText, programme type, alternative frequencies; SCA subcarriers, with audio |
-| [DAB / DAB+](kraken_doa_v2/plugins/dab/README.md) (digital radio, Band III) | The ensemble, its services and their programme types, date and time; one programme's audio and dynamic label (DAB+ audio: see [Digital voice codecs](#digital-voice-codecs)); every transmitter of the single frequency network by its TII code, with a bearing each |
-| [Digital TV](kraken_doa_v2/plugins/dtv/README.md) | DVB-T / T2, ISDB-T, ATSC, DTMB: standard, mode, transmission parameters, an echo profile, a bearing per path |
-| [LTE / 5G NR cells](kraken_doa_v2/plugins/cells/README.md) | Each cell's operator, tracking area, cell identity, band and the system information it broadcasts |
-| [V.23 telemetry](kraken_doa_v2/plugins/v23_telemetry/README.md) | 1200 bit/s AFSK telemetry frames |
 
 Things to know:
 
-- **Decoders that tune for you.** ADS-B, UAT, the 1030 MHz decoder, AIS and
-  the 406 MHz and 121.5 MHz beacon decoders put the VFO on their own frequency when picked.
-- **Whole-band decoders.** ISM, FLARM, LoRa, pulse radar, Digital TV, DAB
-  and LTE / NR cells use the tuner's full 2.4 MHz: tune the receiver to the
-  band (DAB: to the block, e.g. 12C = 227.360 MHz). Auto detect leaves out ADS-B and any decoder that needs a wider VFO
+- **Decoders that tune for you.** ADS-B and UAT put the VFO on their own frequency when picked.
+- **Whole-band decoders.** Drone telemetry, FLARM and LoRa use the tuner's full 2.4 MHz: tune
+  the receiver to the band. Auto detect leaves out ADS-B and any decoder that needs a wider VFO
   than the one it runs on.
 - **Only what is sent in the clear is decoded.** Encrypted calls are shown
   and muted. No keys are guessed or broken: Meshtastic private channels,
-  LoRaWAN payloads and FLARM packets stay unread, and of LTE / NR only the
-  broadcast system information is read, never anything addressed to a phone.
-- **Distress beacons.** If you hear a real 406 MHz beacon, report it to
-  your rescue coordination centre with its ID, time, frequency and bearing
-  (a 121.5 MHz beacon: its time, frequency and bearing - it sends no ID).
-  The receiver reports nothing by itself.
+  LoRaWAN payloads and FLARM packets stay unread.
 - **Digital squelch.** On a VFO with a decoder, set the squelch to
   **Digital**: it opens only while valid frames arrive, and the bearing is
   computed from those frames alone.
@@ -464,8 +441,7 @@ Code) that sees and controls the receiver. It can:
 - work out who is transmitting, from the decoded data, your saved
   frequencies, your own files in `kraken_doa_v2/ai/knowledge/` and the
   internet;
-- do things: "put a DMR decoder on 439.475", "look for an active weather
-  balloon";
+- do things: "put the drone telemetry decoder on 915.1";
 - draw on the map: licensed sites, bearing lines, line-of-sight checks;
 - write a decoder plugin for a signal: capture, analyse, write, build, test.
 
@@ -473,110 +449,6 @@ A **Read only** switch stops it changing anything. It is off until you set
 it up: [AI assistant setup](#ai-assistant-setup).
 
 ## Optional setup
-
-### Digital voice codecs
-
-A decoder can play the voice of a call: click **Listen** in its tab, or
-set the VFO's demod to **Digital**. Encrypted calls can't be decoded.
-
-| System | Voice codec | Needs |
-|---|---|---|
-| P25 Phase 1 | IMBE | nothing - built in |
-| P25 Phase 2 (TDMA) | AMBE+2 | mbelib, installed by you |
-| DMR | AMBE+2 | mbelib, installed by you |
-| D-STAR | AMBE | mbelib, installed by you |
-| NXDN (NXDN48 and NXDN96) | AMBE+2 | mbelib, installed by you |
-| Yaesu System Fusion (C4FM) | DN and V/D mode 1: AMBE+2; VW: IMBE | DN / V/D mode 1: mbelib, installed by you; VW: nothing - built in |
-| TETRA | ACELP | the ETSI reference codec, built by you |
-| MPT1327 | analogue FM | nothing - listen to the traffic channel with NBFM |
-| DAB | MPEG Layer II | nothing - built in |
-| DAB+ | HE-AAC v2 | libfdk-aac, installed by you |
-
-The AMBE and TETRA codecs are not shipped with this software: AMBE+2 is
-commercially licensed (DVSI), and the ETSI codec may not be redistributed.
-You can build them yourself for personal use; whether that is allowed where
-you live is your responsibility. Nor is the AAC decoder for DAB+ (Fraunhofer
-FDK AAC, libfdk-aac): install it from your system's packages. **Setup
-Settings → Decoders** (the cog at the right of the top bar) shows which
-codecs are installed.
-
-The Yaesu System Fusion decoder was written from Yaesu's standard and
-checked against another decoder (dsdcc) and against off-air recordings of
-DN and VW calls: every frame decoded, and both voices come out as
-intelligible speech (DN through mbelib, VW through the built-in IMBE). V/D
-mode 1 voice hasn't been heard from a real radio yet.
-
-The P25 decoder tells Phase 1 and Phase 2 apart by itself, on the same VFO.
-Phase 2 was checked against off-air recordings of sites (traffic and
-control channels); what the radios themselves send on Phase 2 has only been
-tested with the decoder's own test signals, as no recording of it could be
-found.
-
-**P25 Phase 2, DMR, D-STAR, NXDN and Yaesu System Fusion (DN, V/D mode 1): mbelib**
-
-```
-sudo apt-get install -y git cmake build-essential
-git clone https://github.com/szechyjs/mbelib.git
-cd mbelib && mkdir build && cd build
-cmake .. -DDISABLE_TEST=ON
-make -j3
-sudo make install
-sudo ldconfig
-```
-
-kraken_doa finds `libmbe.so.1` in the system library path. Set
-`KRAKEN_MBELIB=/path/to/libmbe.so.1` to use one elsewhere. Fusion's DN
-voice needs mbelib's `mbe_processAmbe2450Dataf`; a library without it plays
-no DN voice (the decoder's voice status says so).
-
-**TETRA: the ETSI codec, with osmo-tetra's patches**
-
-```
-sudo apt-get install -y git build-essential unzip patch wget
-git clone https://github.com/osmocom/osmo-tetra.git
-cd osmo-tetra/etsi_codec-patches
-wget -O etsi_tetra_codec.zip https://www.etsi.org/deliver/etsi_en/300300_300399/30039502/01.03.01_60/en_30039502v010301p0.zip
-md5sum etsi_tetra_codec.zip     # must be a8115fe68ef8f8cc466f4192572a1e3e
-sh ./download_and_patch.sh      # unpacks and patches the zip downloaded above
-cd ../codec/c-code
-make
-sudo install -m 755 cdecoder /usr/local/bin/tetra-cdecoder
-sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder
-```
-
-kraken_doa runs `tetra-cdecoder` and `tetra-sdecoder` from the PATH. Or set
-`KRAKEN_TETRA_CODEC_DIR` to a folder holding `cdecoder` and `sdecoder`.
-TETRA voice plays about half a second late, and only on cells without air
-interface encryption.
-
-**DAB+: libfdk-aac**
-
-```
-sudo apt-get install -y libfdk-aac2
-```
-
-On Debian the package is in the `non-free` component (enable it in the APT
-sources, then `sudo apt-get update`); Raspberry Pi OS normally has it
-enabled, Ubuntu has it in `multiverse`. Older releases ship `libfdk-aac1`,
-which works too. Set
-`KRAKEN_AAC_LIB=/path/to/libfdk-aac.so.2` to use one elsewhere (`none`
-turns it off). Without it the DAB decoder still shows everything of a DAB+
-service except its audio.
-
-After installing a codec, restart the KrakenSDR software (`./run.sh`, or
-reboot when it runs as a service).
-
-**Docker.** Build the codecs on the host as above (the `sudo make install` /
-`install` steps can be skipped), copy the ones you built into the
-container's data folder and restart the client:
-
-```
-sudo mkdir -p docker-data/codecs
-sudo cp -L mbelib/build/libmbe.so.1 docker-data/codecs/
-sudo cp osmo-tetra/codec/c-code/cdecoder osmo-tetra/codec/c-code/sdecoder docker-data/codecs/
-sudo cp -L /usr/lib/$(uname -m)-linux-gnu/libfdk-aac.so.2 docker-data/codecs/   # DAB+, after installing libfdk-aac2 on the host
-docker compose restart kraken_doa
-```
 
 ### Voice to Text
 
@@ -718,7 +590,7 @@ known bearings, as if the antennas had picked them up. Use it to see what a
 decoder shows, or to check that it still finds every transmitter at the
 right bearing (**Check**). Press **Generate** once per test, then
 **Play**. Only the tests in the drone's band are kept: four LoRa scenes at
-921.8 and 927.5 MHz.
+921.8 and 927.5 MHz, and drone telemetry at 915.1 MHz.
 
 While it plays, a red **DEBUG PLAYBACK - not live** banner is shown, the
 live signal is disconnected and nothing is logged or sent out. **Stop**
@@ -766,11 +638,8 @@ The suite is made of separate programs under different licences (details:
 - The **plugin SDK** (`kraken_doa_v2/plugins/sdk/`, `plugins/SDK.md`) and the build, install and
   run scripts: MIT.
 - A **decoder plugin with its own `LICENSE` file** is a separate program
-  under that licence: the ISM device decoder (`kraken_doa_v2/plugins/ism/`,
-  following rtl_433's decoders) is under the
-  [GNU General Public License v2 or later](kraken_doa_v2/plugins/ism/LICENSE),
-  and the FLARM / OGN decoder (`kraken_doa_v2/plugins/flarm/`, with the OGN
-  project's parity-check matrix) under the
+  under that licence: the FLARM / OGN decoder (`kraken_doa_v2/plugins/flarm/`, with the OGN
+  project's parity-check matrix) is under the
   [GNU General Public License v3](kraken_doa_v2/plugins/flarm/LICENSE).
 
 Third-party components keep their own licences:

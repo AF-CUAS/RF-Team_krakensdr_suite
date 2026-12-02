@@ -90,13 +90,6 @@ if [[ -f $UWS_DIR/src/MoveOnlyFunction.h ]]; then   # MIT, its notice is the fil
     sed -n '1,/\*\//p' "$UWS_DIR/src/MoveOnlyFunction.h" > "$DEST/third-party/uWebSockets/MoveOnlyFunction-LICENSE.txt"
 fi
 put liquid-dsp "$LIQUID_DIR/LICENSE"
-# minimp3 (CC0, vendored in the dab plugin for DAB's Layer II audio): its
-# dedication is the header's first comment
-if [[ -f $ROOT/kraken_doa_v2/plugins/dab/minimp3.h ]]; then
-    mkdir -p "$DEST/third-party/minimp3"
-    awk '/^\/\*/ { f = 1 } f { print } f && /\*\// { exit }' "$ROOT/kraken_doa_v2/plugins/dab/minimp3.h" \
-        > "$DEST/third-party/minimp3/LICENSE.txt"
-fi
 put whisper.cpp "$WHISPER_DIR/LICENSE"
 
 [[ -f /usr/share/doc/libeigen3-dev/copyright ]] && put eigen /usr/share/doc/libeigen3-dev/copyright
