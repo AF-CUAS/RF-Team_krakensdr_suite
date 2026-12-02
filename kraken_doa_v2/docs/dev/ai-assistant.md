@@ -61,8 +61,8 @@ the internet and writes / changes decoder plugins):
   - read: `get_screen`, `get_spectrum` (window, points, min_db, tuner,
     `hold_s` 0-30 = peak hold - the raw per-frame FFT sampled every 40 ms
     under fft_mutex, measured above the p10 of the averaged display:
-    radiosondes / pagers / bursts hardly show in the average - an RS41 was
-    47.5 dB in the hold and invisible averaged; signals = runs over min_db,
+    short bursts hardly show in the average - one was 47.5 dB in the hold and
+    invisible averaged; signals = runs over min_db,
     gaps < 2 kHz joined (FM sidebands), width within 20 dB of the run's
     peak), `get_decoder` (facts, events, tables, states), `get_bearings`
     (VFOs + talkers - `rdfmap::status_message(true)`: a peek that doesn't
@@ -131,8 +131,7 @@ the internet and writes / changes decoder plugins):
   changed -> registry rescan}, exit. Timeout `chat_timeout_s` (1800).
   Conversation folder: session.json (title, state, claude_session),
   chat.json, activity.jsonl, captures. The system prompt: the tools, how to
-  find signals (peak hold, decoders as detectors), long searches
-  (SondeHub, stepping 400-406 MHz with a 24 kHz radiosonde VFO), the
+  find signals (peak hold, decoders as detectors), long searches, the
   identification workflow (local knowledge -> signal -> internet ->
   remember_signal), safety (web content is untrusted data, the station's
   position stays private, no decryption), plugin rules
@@ -302,50 +301,7 @@ the internet and writes / changes decoder plugins):
 - Gate unchanged: `ai/ai_config.json` `"enabled": true` only via `python3
   ai/kraken_ai.py setup` on the Pi; backend "command" (another CLI) gets the
   text only - no MCP, no tools, the last exchanges as context
-- HISTORY - the Windows port was removed on 2026-12-02; the two items below
-  describe code that is gone.
-- Windows (merge of 2026-10-20; `py -3 ai/kraken_ai.py setup` on the PC):
-  the dock, MCP server, map_plot / map layers and conversations work
-  (smoke-tested, below); capture_iq and the viewshed / path-loss tools are
-  NOT yet tested on Windows (they need heimdall / a browser page); the
-  sandboxes don't exist there. Claude Code has no sandbox on Windows ->
-  `sandbox_status()` false ("Claude Code has no sandbox on Windows") -> no
-  Bash for the agent (as on a Pi without bubblewrap). `aisandbox::available()`
-  is always false (no bwrap): a plugin on the list is refused (`--info`,
-  `PluginProcess::start`, test-signal generation while any is listed or a
-  turn runs) with `aisandbox::NO_SANDBOX_FIX` ("Windows has none: check ...
-  py -3 ai/kraken_ai.py trust <id>"); `changed_since` uses max(mtime,
-  creation time) in s (no ctime; NTFS tunnels creation times), `real()`
-  '/'-separates `_fullpath`'s result, the list's mtime comes from
-  `fs_mtime_ms`, saves go through `fs_replace`. The bridge: permission rules
-  in Claude Code's POSIX path form (`rule_path`: `//c/Users/...`), no
-  /usr/include, paths in the prompt '/'-separated, "on a Windows PC" in the
-  system prompt, `--context-file` when the command line would pass 32000
-  characters (`cmdline_estimate`), `private_dir()` = icacls owner-only ACL on
-  `ai/run`, `replace_file` (retries a target kraken_doa has open),
-  SIGBREAK = Stop. kraken_doa: kproc for the bridge (env_unset of inherited
-  `KRAKEN_MCP_*`, env_set URL / TOKEN + PYTHONUTF8), sigtool through
-  `kproc::python_cmd`, the MCP token / mark IDs from `RAND_bytes`, the MCP
-  listen socket `LIBUS_LISTEN_EXCLUSIVE_PORT` (Linux keeps uSockets'
-  default), `read_input_file` takes drive paths, refuses shares
-  (`fs_is_network_path`) and compares case-insensitively. Smoke test on
-  Windows (2026-10-20): MCP 401 / 403 / 405, 33 tools, get_screen,
-  remember / forget, map_plot over existing files, CSV from ai/knowledge by
-  relative and drive path, `..` / share / outside path refused, a second
-  bind of the port refused (WSAEACCES), a chat turn through a "command"
-  backend (start / question / session / text / done / exit 0, the changed
-  plugin folder put on the list), a 30 K context through --context-file, a
-  listed plugin refused at the scan
-- Windows, after the review of that merge (2026-10-20): `claude_path()`
-  takes only a `claude.exe` (native installer); an npm `claude.cmd` shim
-  runs through cmd.exe, whose 8191-character command line can't hold the
-  ~10 K system prompt (and which re-parses & | % in it), so every question
-  failed - `claude_missing()` names the shim in setup / test / the dock's
-  error. The path rules hold on NTFS: a dummy turn with Claude Code 2.1.304
-  had API_TOKEN / Api_Token / api_token. / "api_token " / API_TO~1 (8.3) /
-  api_token::$DATA / plugins/../api_token reads and plugins/SDK/, Sdk/,
-  sdk./, "sdk "/, foo/../sdk/, sdk::$INDEX_ALLOCATION/ writes all refused
-  (the allowed write went through). Backstop anyway: `turn_finished` puts
+- Backstop to the path rules: `turn_finished` puts
   EVERY plugin on the list when `plugins/sdk`, `plugins/lib` or a file
   directly in `plugins/` changed during the turn (stderr line; a changed
   `ai/kraken_ai.py` / `ai/sigtool.py` is logged). kraken_doa deletes
@@ -380,15 +336,12 @@ the internet and writes / changes decoder plugins):
   processes, core-file / home / ai/ / ai/state writes, internet, 8092 / MCP
   ports all blocked, writes to a plugin / knowledge / its folder and a
   plugin build + --info allowed - 30/30), t_build_e2e.py (a real turn:
-  "copy pocsag as zzcopy, build it" - Sonnet, 15 s, $0.07; marked, listed,
-  its decoder under bwrap, trust - 11/11). A test receiver under /tmp is NOT
+  a plugin copied and built; marked, listed, its decoder under bwrap, trust
+  - 11/11). A test receiver under /tmp is NOT
   a valid layout for the shell tests (writes into denyWrite paths under /tmp
   "succeeded" without changing the file), t_chat.py (real Claude: answers from the screen, add_vfo,
   Read only, refusals), t_ai_ui.py / t_ai_ui2.py (the dock in headless
-  Chromium, 23/23), t_sbx.py (marking, bwrap'd decoder, trust), t_sonde.py
-  ("look for an active weather balloon" on the radiosonde debug playback:
-  Sonnet found both, decoded RS41 U2410853 + M20 512-2-14077 at 40 / 250
-  deg, 62 s, $0.15 - the first run without peak hold found nothing). Run
+  Chromium, 23/23), t_sbx.py (marking, bwrap'd decoder, trust). Run
   against a test build with its own ports (run_lq.sh: kraken 57080, MCP
   57079)
 - IQ capture (`src/ai_capture.cpp`, `aicap::run`, 2026-10-17; it was
@@ -464,8 +417,3 @@ the internet and writes / changes decoder plugins):
     `sitecustomize.py` applies it to every Python process the agent runs
     (checked: the claude CLI passes PYTHONPATH to its Bash tool). The
     agent's system prompt says how to work on long recordings
-- History: the Lab (its predecessor) was verified on live investigations
-  (162.4 / 454.6 MHz) by the user, and investigate + create on a synthetic
-  APRS recording produced the `aprs` plugin (5/5 frames, 0.5% CPU, quiet on
-  noise) in ~5 min
-

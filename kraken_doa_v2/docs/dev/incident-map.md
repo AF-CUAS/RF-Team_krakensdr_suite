@@ -8,7 +8,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 
 **Incident map (`src/incidents.cpp`, `geo_address.cpp`, `geo_http.cpp`):**
 - Plugins send free-text messages with `host.message(from, text)`
-  (`kp::Info::messages`; pagers: every alphanumeric POCSAG / FLEX page). Wire MESSAGE (28)
+  (`kp::Info::messages`; no shipped plugin sends any). Wire MESSAGE (28)
   -> Engine -> `dig::set_message_handler()` (set by `incidents::start()`;
   unset in digi_test: dropped) with the DigitalDecoder* (resolved to its VFO
   through `decimator_manager`, so a removed VFO's messages are dropped)
@@ -60,7 +60,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   -> the message is retried every minute for 30 min; an error answer or
   no address -> dropped. An incident = VFO + address key (street key +
   number) per PLUGIN - the same address paged within 2 h on ANY VFO adds a
-  page to it and its (VFO, frequency) to `heard` (fire + ambulance pagers
+  page to it and its (VFO, frequency) to `heard` (two services
   paging one address = one incident; table "D0, D2" / "153.2750,
   157.4500", popup "Received on"). `vfo` / `rf_hz` = the first / latest.
   The message handler gets the VFO's RF (`MessageHandler(.., rf_hz)`). Kept 24 h, max 5000,
@@ -68,7 +68,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   at shutdown via `incidents::save_now()`). A new incident logs "📍
   Incident: ..." in the decoder's event log, and goes to the decoder data
   log (`declog::record_incident`, type "incident"; in the file of the
-  decoder whose message it was, e.g. `pagers/pagers-YYYY-MM-DD.jsonl`) when logging to disk is
+  decoder whose message it was, `<id>/<id>-YYYY-MM-DD.jsonl`) when logging to disk is
   allowed and the Logging of the VFO whose decoder sent the message is Log
   or Log All at the time the lookup finishes (2026-11-19, the per-VFO
   Logging - *decoder-log.md*; the "Incidents" type tick before). A page
@@ -89,13 +89,13 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 - Commands: `GEO_RADIUS_KM:<10-1000>` (persisted, schema before
   DECIMATORS), `INCIDENTS_CLEAR`, `GET_INCIDENTS`. UI: `digIncidentsRow(plugin)`
   in the tab of a messages plugin (`kp::Info::messages`; Plot on map shown
-  for its VFOs too). Test: scratchpad h/t_tabs.py (POCSAG on D0, a second
-  VFO joins, switches to DMR, is removed; incidents merged across VFOs) and
+  for its VFOs too). Test: scratchpad h/t_tabs.py (one VFO, a second
+  joins, switches decoder, is removed; incidents merged across VFOs) and
   t_tabs_adsb.py (merged aircraft table)
 - Tests (scratchpad): `tools/geo_test.cpp` (`geo_test LAT LON KM "text"...`,
   online) on NZ fire / ambulance style pages; end to end on a TEST build
   with other ports (scratchpad/kbuild: config.hpp ports 18080/18081/18091/
-  18092 - the live stack keeps 8080/8091) fed synthetic POCSAG pages
+  18092 - the live stack keeps 8080/8091) fed synthetic pages
 - Tested (tools/geo_test, scratchpad world.py: sample pages with a station
   in each country): US (S Wacker Dr, N Michigan Ave, 350 5th Ave, the 5th
   Ave / E 42nd St junction), Canada, UK, Ireland, Australia, South Africa,

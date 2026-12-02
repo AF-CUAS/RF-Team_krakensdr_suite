@@ -22,7 +22,7 @@ where this was written: no live signal was available - see Tests).
   α^120.. (systematic, parity after the data): basic ADS-B RS(30,18) (6
   byte errors corrected), long ADS-B RS(48,34) (7), uplink 6 × RS(92,72)
   (10 each) byte-interleaved (on-air byte 6 i + b = byte i of block b).
-  `rs.cpp` is the generic decoder of `plugins/radiosonde` (a copy).
+  `rs.cpp` is a generic decoder.
 - **ADS-B** (`msg.cpp`): header (payload type 0-10, address qualifier,
   24-bit address); state vector - latitude / longitude (23 / 24 bits, 360 /
   2^24°), barometric or geometric altitude (25 ft), NIC, air / ground

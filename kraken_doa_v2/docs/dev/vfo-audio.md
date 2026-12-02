@@ -62,14 +62,12 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   block, set by `setDecimatorDemodMode` on entering Digital, localStorage
   `kraken_dig_demod_before`; nothing remembered - Digital set by another
   page - = WBFM on a VFO >= 150 kHz, else muted as before:
-  `digListenBack`). It only muted it until 2026-10-22: the RDS plugin's SCA
-  audio had no way back to the station's WBFM but the card's Demod list,
-  which also reset 400 kHz to 240 kHz (the 92 kHz SCA gone). That list
-  (`decDemodPicked`) now keeps the bandwidth too when it goes back to the
+  `digListenBack`). The
+  card's Demod list (`decDemodPicked`) keeps the bandwidth too when it goes back to the
   remembered demod; any other demod gets its usual bandwidth as before
   (saved frequencies / the assistant call `setDecimatorDemodMode` as
   before). Test: job scratch 8e472af8 t_listen.py (headless Edge, real
-  clicks, the rds playback on a test build: 35 checks). The spectrum title lists the VFOs heard ("D0
+  clicks on a test build: 35 checks). The spectrum title lists the VFOs heard ("D0
   NBFM, D2 AM"). The recorder's band VFO default reads "The VFO you listen
   to (the first 🔊)"
 - LATENCY CONTROL (2026-10-23, the user's report: "when CPU usage is high
@@ -83,9 +81,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   sent (the ring grew by it); (3) the page's worklet queue (kept up to
   10 s; packets arrive in bursts whenever the page's main thread - which
   decodes the Opus - is busy, or the network hiccups). Fixes: the timer
-  ticks at 20 ms and sends the packets due by the steady clock on EVERY
-  platform (was Windows only; <= 3 per tick, a clock > 200 ms late
-  restarts); `get_audio_buffer`: a ring that held more than
+  ticks at 20 ms and sends the packets due by the steady clock (<= 3 per tick,
+  a clock > 200 ms late restarts); `get_audio_buffer`: a ring that held more
+  than
   `AUDIO_TRIM_ABOVE` 0.2 s before every read of a 2 s window
   (`AUDIO_TRIM_WINDOW_READS` 50) drops down to `INITIAL_FILL_TARGET` 0.1 s,
   crossfaded over 5 ms (`AudioRingBuffer::skip` / `readable`, consumer

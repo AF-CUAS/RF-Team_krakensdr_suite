@@ -132,7 +132,7 @@ the pane tab and the "Pick on map" button is the same symbol).
 | `package` | an archive recording |
 | `hash` `id` `bell` | a selcall / DTMF sequence, a radio's ID, a tone (analog FM) |
 | `ship` `anchor` | a ship, an aid to navigation |
-| `glider` `heli` `balloon` | FLARM / OGN paraglider, helicopter, balloon (also a radiosonde) |
+| `glider` `heli` `balloon` | FLARM / OGN paraglider, helicopter, balloon |
 | `pager` `phone` | a device / pager, a cell |
 | `sos` `paw` `mic` | a SAR beacon, a wildlife collar, a broadcast |
 | `car` `person` | a vehicle, a person (map search) |

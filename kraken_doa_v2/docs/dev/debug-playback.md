@@ -26,23 +26,17 @@ unchanged: the recorder's Open (IQ recordings) uses it.
   testsignal_cache --lat --lon` (nice 10, own process group; PROGRESS lines
   read by a thread; `PLAYBACK_GEN_CANCEL` = SIGTERM to the group). First
   the driver checks the modules the entry uses (numpy: a `.py` step, a
-  scene or a cf32 `output`; scipy: a `.py` step or a scene; a dab-style
-  entry of C++ steps writing cu8 needs neither) and fails with `ERROR
+  scene or a cf32 `output`; scipy: a `.py` step or a scene; an entry of C++
+  steps writing cu8 needs neither) and fails with `ERROR
   Python needs numpy + scipy for test transmissions: <command>` - the
-  command for THAT interpreter (`install_hint`: Windows / conda / venv
-  `<exe> -m pip install`, macOS `--user`, a Debian / Ubuntu /usr/bin one
+  command for THAT interpreter (`install_hint`: conda / venv
+  `<exe> -m pip install`, a Debian / Ubuntu /usr/bin one
   `sudo apt-get install python3-numpy python3-scipy`; install.sh installs
-  those since 2026-11-19). Windows only until 2026-11-19: on Linux a
-  python3 first on PATH without numpy (the dev box's conda base, from
-  ./run.sh in the user's shell) gave a traceback in `<id>.log`, and in
-  the driver's own `to_cu8` (cf32 outputs: cells) one that reached no log
-  - the page said "see <id>.log" of a log without it. Test builds that
+  those). Test builds that
   prepend `/usr/bin` to PATH hide all of this. The driver runs the
   entry's `steps` (generators; .cpp compiled once into
   `.bin/`, again when the .cpp or a `*.h` / `*.hpp` in its folder or its
-  plugin folder is newer - until 2026-11-16 only the .cpp counted, and a
-  header-only change to dab_gen_*.hpp kept the stale binary; the Windows
-  prebuilt `tools/build/NAME.exe` is taken under the same test) in `testsignal_cache/.work-<id>/`, then `uca_scene.py --clean`
+  plugin folder is newer) in `testsignal_cache/.work-<id>/`, then `uca_scene.py --clean`
   (narrow) or takes the step's 2.4 MHz `output` (cf32 -> cu8 at rms 0.15),
   and writes `<id>.dat` + the FLAT sidecar `<id>.json` (format, rate,
   channels, samples, tuner_hz, band_offset_hz, radius_m, noise_rms,
@@ -74,9 +68,8 @@ unchanged: the recorder's Open (IQ recordings) uses it.
   deadline) - a machine too busy for 2.4 MHz x 5 antennas in real time
   plays it slower. It used to fill the 150-packet raw buffer, which then
   dropped whole packets: a test kraken_doa next to the live stack on the
-  Pi 5 lost 25-40 % of a wide scene's packets with DoA on, and the ism
-  plugin's bursts (cut in pieces) failed their checks - 2 of 6 devices -
-  while ADS-B / DME's microsecond packets passed
+  Pi 5 lost 25-40 % of a wide scene's packets with DoA on, and bursts cut in
+  pieces failed their checks
 - `DataReceiver::send_control_command`: dropped (logged "[playback] not
   sent to heimdall") while active - the single choke point, heimdall's
   tuning / heimdall_settings.conf are never touched. `handle_websocket_message`
@@ -86,7 +79,7 @@ unchanged: the recorder's Open (IQ recordings) uses it.
   decoders' own retune), GAIN / TUNER_* / TUNERS, OPERATING_MODE other than
   coherent, WIDEBAND_MODE / FREQ, MIXER_SIDE, LO_CURRENT, FREQ_OFFSET,
   scanner starts, RESET_SETTINGS - refused with `{"playback":{"notice":..}}` (a toast on every
-  page). `request_plugin_tune` refuses too (cells / flarm scans)
+  page). `request_plugin_tune` refuses too (flarm scans)
 - Settings: `SettingsStore::begin_sandbox()` (flush what is pending, copy
   the store, no file write until `end_sandbox()` - write_now is a no-op);
   the session's commands go into the store as usual. Stop: every VFO's
@@ -141,9 +134,9 @@ unchanged: the recorder's Open (IQ recordings) uses it.
   containing the text, only those since its last "Decoder set to / on"
   (`pbSessionEvents`: the user's decoder before the playback doesn't count)
 - Tests (scratch t6/: fake_heimdall_log.py - logs every control command and
-  data connection -, run_pb.sh + t_pb.py, t_pb_ui.py): all 14 entries end to
-  end on the scratch kraken_doa, every expected talker within 0.1 deg (CTCSS
-  151.4 +3.5 - it captures another carrier, as offline); refusals (FREQ,
+  data connection -, run_pb.sh + t_pb.py, t_pb_ui.py): every entry of that
+  time end to end on the scratch kraken_doa, every expected talker within 0.1
+  deg; refusals (FREQ,
   GAIN, independent, RESET_SETTINGS, SCANNER_START) noticed; NO control
   command reached heimdall during playback, the user's FREQ / GAIN / mode
   sent at Stop, the 8091 connection back at once; doa_settings.json

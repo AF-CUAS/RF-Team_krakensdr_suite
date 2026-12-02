@@ -30,11 +30,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   decimated, on one channel (`fm_only` in data_receiver.cpp)
 - Modes (`dig::Mode`): OFF, AUTO, PLUGIN (+ plugin id). Wire / snapshot form
   `OFF`, `AUTO`, `PLUGIN:<id>`; `parse_mode_string()` maps the old protocol
-  names (P25, DMR, TETRA, DSTAR, D-STAR, NXDN, MPT1327) to their plugins and
-  renamed plugins to their new id (`renamed_plugin()`: `sfn` -> `dtv`,
-  `ctcss` -> `analog_id`, `pocsag` -> `pagers`; the snapshot's `sfn.*`,
-  `ctcss.*`, `pocsag.*` options too), so saved settings and old clients keep
-  working
+  names and renamed plugins to plugin ids (`renamed_plugin()`; the ids they
+  map to are no longer shipped)
 - `Engine` (digital_decoder.cpp): AFC mixer at the VFO rate -> one msresamp
   per distinct plugin `sample_rate` (shared by the plugins at that rate; a
   plugin declaring 0 gets the VFO's rate unresampled - `Runner::vfo_rate`,
@@ -52,14 +49,13 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   audio / voice state / carrier offset used. AFC: plugin offset reports are
   averaged and applied at most every 300 ms, ignoring reports from the 300 ms
   after a correction (the pipe latency made an every-report integrator run
-  away - TETRA drifted -5 kHz). With no correction (yet) the mixer is a
+  away). With no correction (yet) the mixer is a
   plain copy (a sin/cos per sample cost ~5% of a core at 2.4 MHz) and its
   phase goes back to 0; idle, the correction decays to the VFO centre and
   lands on 0 below 0.5 Hz (until 2026-10-16 the phase of the last
-  correction was kept for good: once a decoder that reports an offset -
-  D-STAR, P25, ... - had run on a VFO, a later multichannel plugin there -
-  lora, ism - got one antenna until kraken_doa restarted: a debug playback
-  of lora-mesh-five after dstar-two-radios had no separation by code). A VFO
+  correction was kept for good: once a decoder that reports an
+  offset had run on a VFO, a later multichannel plugin there - lora - got one
+  antenna until kraken_doa restarted). A VFO
   retune (> 100 Hz) or mode change resets everything (RESET to the plugins,
   facts + map points cleared; `reset_pending_` is consumed by the worker)
 - Station location for the plugins: `dig::set_station_location()` (called
@@ -79,9 +75,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (the RxContext / Report / Options interface mapped onto `kp::Host` by
   `dig::Bridge`; `FmFrontEnd` = 48 kHz Kaiser 6.5 kHz + discriminator in Hz;
   `RrcFrontEnd`), `dig_fec` (block codes by nearest codeword, RS GF(64)
-  Berlekamp-Massey, soft Viterbi, CRCs), `dig_fsk4` (4FSK sync receiver). The
-  voice codecs (`dig_vocoder`, `mbe_tables.hpp`, the codec check) were removed
-  2026-12-02: no shipped decoder decodes voice
+  Berlekamp-Massey, soft Viterbi, CRCs), `dig_fsk4` (4FSK sync receiver)
 - Decoded voice, for a plugin that sends AUDIO (`kp::Host::audio`; none shipped does):
   `DemodulatorMode::DIGITAL`: the FM thread still runs the FM demodulator
   (as NBFM - `setDemodulatorMode` maps it) only because its output length
@@ -128,8 +122,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `vfo|plugin|key` is a map point is clickable (`digTableRowClick`: opens
   the map, selects + centres the marker); one whose key is a talker of that
   VFO selects it in the 📡 DF panel; one whose key is a value of the
-  run-time choices of one of the plugin's options (below; 2026-11-17, dab:
-  an audio service's SId) selects that choice (`digRowChoice` /
+  run-time choices of one of the plugin's options (below; 2026-11-17) selects
+  that choice (`digRowChoice` /
   `digPickChoice`: the dropdown's `DIGITAL_OPT:<vfo>:<id>.<key>:<value>`,
   not sent when it is the value set; for a `voice` plugin also the tab's
   Listen - `digListenFor` - when the VFO isn't heard, so a listener just
@@ -139,13 +133,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `tr.choice` (pointer, green VFO cell, tooltip "Listen to this
   (Programme: ...)" / "Select this (...)"), and `tr.sel` when its value is
   the option's value as the receiver last reported it (no optimistic
-  mark; a second page follows the broadcast). A setting that is no row's
-  key - dab's "" (first audio service) or a part of a name - marks no row:
-  the page can't know which service it resolves to, and a wrong mark is
-  worse than none; after a row click or a list pick it is a SId (the dab
-  plugin marks the programme it decodes in a ▶ column of its own - a plain
-  cell). Rows
-  without choices (older receiver, data services) as before. Test:
+  mark; a second page follows the broadcast). A setting that is no row's key
+  marks no row: the page can't know what it resolves to, and a wrong mark is
+  worse than none. Rows without choices as before. Test:
   scratchpad rowclick/t_rowclick.py. A row with details gets a ▸
   toggle (`.dig-det-tog`, `digDetToggle` - stopPropagation, so the row's
   own click isn't fired; open rows in `digDetOpen`, this page only): the
@@ -161,20 +151,19 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `DIGITAL_OPT:id:map:0|1` also asks for a full map push) + `plugin`
   {"<id>.<key>": value} - the plugins' declared options,
   sent to the plugin as OPTION key=value ("" = back to its default). An
-  option declared `hidden` (plugin list `"hidden":true`, 2026-11-17 - dab's
-  Programme) gets no control in `digVfoRowHtml` at any stage; it is still
+  option declared `hidden` (plugin list `"hidden":true`, 2026-11-17) gets no
+  control in `digVfoRowHtml` at any stage; it is still
   saved and set by `DIGITAL_OPT` (a table row click, `digRowChoice`).
   `DIGITAL_OPT:id:verbose|log|pos_s|map|<id>.<key>:value` (log: 0 / 1 / 2 or
-  off / log / all; old keys dmr_slot / p25_nac map to dmr.slot / p25.nac).
-  Persisted as the snapshot field `v=1&l=1&ps=10&dmr.slot=1` (values
+  off / log / all; two old keys are still mapped).
+  Persisted as the snapshot field `v=1&l=1&ps=10&<id>.<key>=1` (values
   percent-encoded; the old `v/slot/nac/inv` form still loads; without `l` -
   stored by an older version - the VFO gets Log, or Log All where the old
   log types had `raw`). The Invert option (a conj before the mixer, for an
   I/Q-swapped source; no use with the KrakenSDR) was removed 2026-11-19:
   a stored `i=` / the old form's 4th field is ignored, `DIGITAL_OPT:id:invert`
-  is refused, the plugins' `kp::Host::rf_inverted()` is always false; the
-  plugins' own video options (`analogtv.invert`, `tempest.invert`: black /
-  white) are a different thing and stay. Both go to the page in `digital_opts` (decimator
+  is refused, the plugins' `kp::Host::rf_inverted()` is always false.
+  Both go to the page in `digital_opts` (decimator
   info) and the status' `opts`; a page that finds no `log` there talks to
   an older receiver. **What the plugin gets as `verbose`**
   (`kp::Host::verbose()`, the OPTION verbose=0|1, `Engine::send_settings`):
@@ -192,10 +181,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   "0" / "1" is an on / off button (`digVfoRowHtml`, `.dig-opt-tog`: "● Label:
   On" highlighted / "○ Label: Off", the choice's text without a trailing
   "(...)", the help + "click to turn on / off" as its tooltip; it sends
-  DIGITAL_OPT with the other value and shows the echoed state) - dtv's Path
-  separation, adsb's Array combining / Overlap separation (its Bit repair
-  is a three-way list since v2.0), dme's DoA per beacon, cells' Cell
-  information; other choice lists stay `<select>`s. The settings rows
+  DIGITAL_OPT with the other value and shows the echoed state) - adsb's
+  Array combining / Overlap separation (its Bit repair is a three-way list
+  since v2.0); other choice lists stay `<select>`s. The settings rows
   (`#info-dec-top`) are rebuilt only while no input / list in them has the
   focus or a mode list is open (`ddOpenSel` - wherever the focus is: the
   list's filter field is in body, not in the rows); a focused BUTTON doesn't hold
@@ -205,10 +193,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   e2e/t_dtv_toggle.py clicks with real mouse events (`.click()` doesn't
   focus, so the first test missed it)
 - Run-time choices (`kp::Host::option_choices`, wire OPTION_CHOICES 42,
-  2026-11-16 - the dab plugin's Programme list): key + value / label pairs
+  2026-11-16): key + value / label pairs
   for one of the plugin's DECLARED options (others ignored). The engine
   (`on_option_choices`) checks them again - it is a child process's text and
-  a DAB label is from the air: at most 100 pairs read, a value the page
+  a label may be from the air: at most 100 pairs read, a value the page
   couldn't set (`DIGITAL_OPT`: > 100 bytes, a control character) or a
   repeated one dropped, a label's control characters made spaces and cut to
   80 bytes at a character boundary ("" = the value) - and `Report` keeps
@@ -238,14 +226,14 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   browser (`digWanted`, per VFO in localStorage), else AUTO. Before
   2026-11 it was only the latter two, so a mode set elsewhere - a debug
   playback's entry, a saved frequency, another page, the AI assistant -
-  came back as AUTO after an untick / tick, and a manual-only decoder (dab,
-  adsb ...) silently stopped) and a mode list
-  (`digSetModeFor`: picking a decoder also switches it on) plus a state line
+  came back as AUTO after an untick / tick, and a manual-only decoder (adsb
+  ...) silently stopped) and a mode list (`digSetModeFor`: picking a decoder
+  also switches it on) plus a state line
   (`digRenderCards`, also run at the end of updateDecimatorList, which
   rebuilds the cards). The mode lists (VFO card + the tab's Mode) are
   two-line dropdowns: a native `<select>` draws options on one line, and
-  the then "SFN Separation (DVB-T/T2, ISDB-T, ATSC 1.0/3.0, DTMB, DAB)" ran past the
-  card. The `<select>` stays as the hidden model (value, options from
+  a long name ran past the card. The `<select>` stays as the hidden model
+  (value, options from
   `digModeOptions`, its onchange) and `ddEnhance(sel)` puts a button
   (`.dd-btn`) after it + a pop-up list (`.dd-pop`, in body, zoomed like the
   sidebar when the button is in it); an option "Name (details)"
@@ -274,8 +262,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   visible options (highlight: the current value while the query is empty,
   else the first visible option whose name or id starts with the query,
   else the first with every word in its name / details / id (`data-n`),
-  else the first visible - "dm" is DMR, not D-STAR above it through its
-  description); Space types a space (on the closed button it still
+  else the first visible); Space types a space (on the closed button it still
   opens); Home / End jump only while the field is empty; keys typed in the
   field stop at the capture handler, so no page shortcut sees them. Width
   and side (below / above the button) are fixed at open; one above is
@@ -398,10 +385,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   error / stale / unbuilt - `#set-tab-dec-n`)
   `DIGITAL_HISTORY:id` is asked once per VFO / mode. Demod "Digital" keeps the
   VFO's bandwidth (widened only below the decoder's need - it used to force
-  NBFM's 16 kHz, too narrow for TETRA / AUTO)
-- Bandwidth: each plugin's `min_vfo_rate` (12 kHz for the 4FSK ones, 24 kHz
-  for TETRA; AUTO = the largest of the ticked set) - the panel warns and
-  offers the narrowest wide-enough option
+  NBFM's 16 kHz)
+- Bandwidth: each plugin's `min_vfo_rate` (AUTO = the largest of the ticked
+  set) - the panel warns and offers the narrowest wide-enough option
 - Offline test harness: `tools/digi_test.cpp` (runs the plugins like a VFO,
   synchronously: waits for slow plugins instead of dropping, SYNC-drains at
   the end; .dis files are FM-modulated again; `--opt <id>.<key>=value`; run from

@@ -32,9 +32,8 @@ plugins/
 │                         every plugin; only what a plugin uses ends up in it):
 │                         dig_fec (Golay/Hamming/BCH/RS/Viterbi/CRCs), dig_fsk4
 │                         (4FSK sync), dig_common (front ends, the Bridge below),
-│                         radar_pri / radar_scan, navaid, acars_msg, video_raster (used by
-│                         decoders removed 2026-12-02; some examples in this guide still
-│                         name those decoders: git history)
+│                         radar_pri / radar_scan, navaid, acars_msg, video_raster (no shipped
+│                         plugin uses these)
 ├── sik/                  SiK telemetry radios + MAVLink: every hop in the 2.4 MHz, a packet talker
 │                         per MAVLink system
 ├── remoteid/             Bluetooth legacy Remote ID (KrakenSDR Wideband): a packet talker per drone
@@ -124,7 +123,7 @@ The fields of `kp::Info` must be given **in this order** (C++20 designated
 initializers); any of them can be left out.
 
 **Category**: the heading the decoder is listed under in the mode lists
-(VFO card, decoder tab, saved-frequency editor). The shipped plugins use
+(VFO card, decoder tab, saved-frequency editor). The known ones are
 `Two-way radio`, `Aviation`, `Marine & distress`, `Paging & packet`,
 `ISM & IoT`, `Telemetry & tracking` and `Broadcast & cellular` (listed in
 that order); pick one of them where it fits - case doesn't matter - or a
@@ -151,19 +150,18 @@ true}`) draws no control for the option. It is set another way: a click on
 a table row whose key is one of its run-time choices (below, *Tables*), a
 saved setting, a debug-playback catalogue's `opts`, the AI assistant's
 `set_decoder_option` (`DIGITAL_OPT` accepts any declared-or-not
-`<id>.<key>`). dab's Programme: the services table is the list, so a second
-control was redundant. Say in the plugin's `description` (shown under the
-settings row) how it is set. `decoder --info` marks it (`"hidden":true`, a
+`<id>.<key>`). Use it when the table is the list. Say in the plugin's
+`description` (shown under the settings row) how it is set. `decoder --info`
+marks it (`"hidden":true`, a
 sixth `options_tsv` field `1`); a kraken_doa from before reads five fields
 and shows the control as usual - fine, the option still works there.
 
-A list that is only known at run time - the programmes of the DAB ensemble
-being received - comes from `host.option_choices(key, {{value, label},
-...})` instead: the panel then draws that option as a list of these
-choices, whatever its declaration says (unless it is `hidden`; dab's
-`service` is declared as a hidden text field, so an older kraken_doa still
-offers a text field / the list, the current one neither). Pairs rather than the `"value=Label|..."` text, so a
-label from the air with `|` or `=` in it can't add entries. A new list
+A list that is only known at run time comes from `host.option_choices(key,
+{{value, label}, ...})` instead: the panel then draws that option as a list of
+these
+choices, whatever its declaration says (unless it is `hidden`). Pairs rather
+than the `"value=Label|..."` text, so a label from the air with `|` or `=` in
+it can't add entries. A new list
 replaces the previous one; `{}` takes it back to the declaration. Limits:
 100 choices, values <= 100 bytes without control characters (others are
 dropped - they couldn't be set), labels <= 80 bytes (cut at a character
@@ -175,11 +173,11 @@ setting itself stays whatever text the user or a saved setting gave: if it
 isn't one of the values (an older setting, a part of a name), the panel adds
 it as an entry of its own so the list shows what is set (you may give it an
 entry yourself that says what it selects; a hidden option needs none -
-say it in a fact instead, as dab's Programme fact does). Use a choice's
+say it in a fact instead). Use a choice's
 value as the key of its table row and the row becomes a way to pick it
 (*Tables* below) - for a `hidden` option the only one in the panel.
-Choose values that stay valid (dab: the service's SId, not its position in
-the list). An older host ignores the message (wire `OPTION_CHOICES` 42); the
+Choose values that stay valid (an identifier, not a position in the list). An
+older host ignores the message (wire `OPTION_CHOICES` 42); the
 offline test prints the final lists in its summary.
 
 **Auto detect**: when a VFO's decoder is on "Auto detect", every plugin the
@@ -199,8 +197,7 @@ selected the VFO is drawn as a single line and can't be dragged; its
 frequency, bandwidth and tuner fields are locked.
 
 **Locked VFO, any frequency.** A decoder of the whole band the tuner
-receives (ism: every ISM device in the 2.4 MHz; radar: every pulse radar in
-it; the cells / Digital TV array plugins: all of a 2.4 MHz VFO) sets
+receives (lora: every channel in the 2.4 MHz) sets
 `.lock_vfo = true`
 instead: picking it does the same - narrowest bandwidth >= `min_vfo_rate`,
 VFO on its tuner's centre, a single line, fields locked - but leaves the
@@ -213,7 +210,7 @@ k's sample i, m = 2..8, at `sample_rate`) whenever kraken_doa has them: in
 coherent mode with DoA on, for a plugin at the VFO's own rate (no
 resampling) and no AFC correction. The antennas are sample-synchronous and
 on one frequency; their phases and gains need not be calibrated (combine
-them blindly - ism uses the main eigenvector of each burst's own spatial
+them blindly, e.g. along the main eigenvector of each burst's own spatial
 covariance). Otherwise - independent / wideband mode (each VFO its own
 tuner), DoA off, an offline test of one channel - it gets `process()` as
 usual, so a plugin must work with either and may switch between them at any
@@ -224,8 +221,7 @@ every antenna; `--channel K`: only antenna K through `process()`). (Array
 plugins, below, get every antenna in bursts instead - for measurements per
 antenna, not decoding.)
 
-**Retuning.** A decoder that searches for its signal beyond the VFO (the
-cells plugin looks for an LTE / NR carrier up to 20 MHz away) sets `.tunes =
+**Retuning.** A decoder that searches for its signal beyond the VFO sets `.tunes =
 true` and calls `host.tune(rf_hz)`: kraken_doa then retunes so that rf_hz
 sits at 0 Hz of the input - the whole receiver in coherent mode (every VFO
 moves along), the VFO's own tuner in independent mode - through the same
@@ -252,8 +248,7 @@ VFO bandwidth the signal needs; the panel warns when the VFO is narrower.
 set, and `host.sample_rate()` says which, from the constructor on (kraken_doa
 starts the plugin as `decoder --serve --rate HZ`; a change of the VFO's
 bandwidth restarts it). For a decoder of signals anywhere in the VFO that
-works at any width - wildlife: a 2.4 MHz band survey or a 10 kHz VFO on one
-collar - instead of a 2.4 MHz input that a narrow VFO would be upsampled to.
+works at any width, instead of a 2.4 MHz input that a narrow VFO would be upsampled to.
 The offline test feeds the file at its own rate (no `--offset` resampling).
 Older hosts refuse such a plugin ("bad sample_rate").
 
@@ -266,7 +261,7 @@ Older hosts refuse such a plugin ("bad sample_rate").
 | `host.valid()` | one frame/message **passed its checks** (sync + CRC/FEC). Drives "Receiving ..." and the frame counter. Never call it for unverified data |
 | `host.valid(start_s, end_s)` | the same, with the frame's samples (`host.time()` of its first sample and of its end) - **prefer it**: the VFO's **Digital squelch** opens only on these frames and takes the DoA from exactly these samples (see below) |
 | `host.audio(pcm, n)` | decoded audio, 8 kHz mono float (+-1). Only played when the user listens (Demod "Digital") or the VFO's "🗣 Transcribe" is on (Voice to Text writes it down); skip the work when `!host.voice_wanted()` |
-| `host.audio_channel(ch)` | optional: the talker channel (`kp::Talker::channel`, e.g. the DMR timeslot) the following `audio()` is from, when several transmissions run at once and you play one - Voice to Text then names the radio on that channel. Call it when it changes; -1 = unknown |
+| `host.audio_channel(ch)` | optional: the talker channel (`kp::Talker::channel`, e.g. the timeslot) the following `audio()` is from, when several transmissions run at once and you play one - Voice to Text then names the radio on that channel. Call it when it changes; -1 = unknown |
 | `host.voice_state(s)` | short call status shown next to the Listen button |
 | `host.freq_error(hz)` | measured carrier offset (+ = above the VFO centre): the host slowly re-centres the input. Optional |
 | `host.verbose()` | also report the messages a control channel repeats constantly: the decoder tab's "Show all messages" tick, or its Logging at "Log All" (while logging to disk is allowed) |
@@ -276,25 +271,25 @@ Older hosts refuse such a plugin ("bad sample_rate").
 | `host.map_point(p)` | a position on the web UI's 🗺 Map (`kp::MapPoint`, below) |
 | `host.map_remove(id)` | takes a point off the map |
 | `host.station(&lat, &lon)` | the receiver's location (sidebar → Station Information), false if it has none |
-| `host.rf_hz()` | the radio frequency (Hz) at 0 Hz of your input - the VFO's centre plus the host's frequency correction - NAN when unknown (offline test without `--rf`); +f in your input is on `rf_hz() + f` (`host.rf_inverted()`, the removed "invert" option, is always false - kept so older plugin sources build). Name the channel you receive (`dme`: a DME channel from its reply frequency), or find the channels inside a wide VFO. A retune also calls `reset()` |
+| `host.rf_hz()` | the radio frequency (Hz) at 0 Hz of your input - the VFO's centre plus the host's frequency correction - NAN when unknown (offline test without `--rf`); +f in your input is on `rf_hz() + f` (`host.rf_inverted()`, the removed "invert" option, is always false - kept so older plugin sources build). Name the channel you receive, or find the channels inside a wide VFO. A retune also calls `reset()` |
 | `host.table_columns(cols)` | headings of a live table in the panel (e.g. the aircraft ADS-B hears) |
 | `host.table_row(key, cells)` | adds / updates (same key) a table row; rows not updated for 10 min (or `table_keep`) drop out |
 | `host.table_remove(key)` | removes a table row |
-| `host.table_keep(seconds)` | how long a row stays without an update (60 s .. 7 days, default 10 min) - things that report rarely want long (ism: its "Keep devices" option, 24 h) |
+| `host.table_keep(seconds)` | how long a row stays without an update (60 s .. 7 days, default 10 min) - things that report rarely want long |
 | `host.table_detail(key, lines)` | a row's details: label / value pairs the panel shows when the row is opened (▸) |
-| `host.message(from, text)` | a free-text message the decoder received (a pager text): kraken_doa looks for a street address in it and shows it as an incident (set `.messages = true`) |
+| `host.message(from, text)` | a free-text message the decoder received: kraken_doa looks for a street address in it and shows it as an incident (set `.messages = true`) |
 | `host.raw_wanted()` / `host.raw(text)` | one raw frame as text for the decoder data log (only while `raw_wanted()` - the VFO's Logging is "Log All"; written to `decoder_logs/<plugin id>/<plugin id>-YYYY-MM-DD.jsonl`) |
 | `host.talker(t)` / `host.talker_end(at_s, channel)` | who is transmitting (`kp::Talker`: radio ID, label, start / confirmed end in `host.time()`, channel, packet): the DoA is split per radio / aircraft (set `.talkers = true`, below) |
-| `host.talker_forget(id)` | drops a talker now - its bearing, history and row in the 📡 DF list (wire TALKER_FORGET 33; ism: its unknown devices when "Unknown signals" is set to Ignore) |
-| `host.option_choices(key, choices)` | the choices of one of your options known only at run time (`{{value, label}, ...}`; dab: the ensemble's programmes): the panel shows the option as that list; `{}` = none (see Options above; wire OPTION_CHOICES 42, ignored by older hosts) |
-| `host.video_frame(f)` | a reconstructed picture (`kp::VideoFrame`: width, height, format, pixels, label) drawn on a canvas in the decoder's tab - analog TV, screen-leakage (TEMPEST); set `.video = true` (see below) |
+| `host.talker_forget(id)` | drops a talker now - its bearing, history and row in the 📡 DF list (wire TALKER_FORGET 33) |
+| `host.option_choices(key, choices)` | the choices of one of your options known only at run time (`{{value, label}, ...}`): the panel shows the option as that list; `{}` = none (see Options above; wire OPTION_CHOICES 42, ignored by older hosts) |
+| `host.video_frame(f)` | a reconstructed picture (`kp::VideoFrame`: width, height, format, pixels, label) drawn on a canvas in the decoder's tab; set `.video = true` (see below) |
 | `host.plot(p)` | a line plot (`kp::Plot`) in the decoder's tab, or several, beside the video display, and one a click on sets an option (see *Array plugins: ... plots* below) |
 
 **Voice.** Set `.voice = true` if the decoder sends audio (`host.audio`):
 only then does its panel tab offer the Listen button.
 
-**Text messages → incidents.** A decoder of text messages (pagers...) can
-pass each one to `host.message(from, text)` and set `.messages = true`.
+**Text messages → incidents.** A decoder of text messages can pass each one to
+`host.message(from, text)` and set `.messages = true`.
 kraken_doa finds a street address in the text and looks it up online
 (OpenStreetMap Nominatim) around the station; the result is an incident in
 the decoder's tab and, with "Plot on map", on the 🗺 Map. The plugin needs
@@ -308,9 +303,7 @@ and map points are logged without any code in the plugin. Under "Log All"
 are written then. Raw frames are the one thing to add: while `host.raw_wanted()` is
 true, pass each frame that passed its checks to `host.raw(text)` - one line,
 printable, compact (hex for binary frames, e.g. ADS-B `"8D4840D6... -14.8"`
-= the Mode S message + level in dB; APRS the TNC2 packet; pagers "POCSAG
-RIC n F<f> <baud>" + the message codewords, "FLEX <speed> <cycle.frame>
-<phase> capcode n V<type>" + the vector and message words). Check `raw_wanted()` first: building
+= the Mode S message + level in dB). Check `raw_wanted()` first: building
 the text costs CPU and it is usually off. The offline test prints raw frames
 with `--raw`. Map points are logged with their `info` lines (as a JSON
 object), so put every detail worth keeping there ("Squawk: 7700"). Start
@@ -318,8 +311,8 @@ the event text of anything unusual or alarming with "⚠" (ADS-B:
 emergencies, squawk changes, extreme climbs) - the log, and anyone reading
 it, can pick those out.
 
-**Map points.** A decoder that learns positions (aircraft, APRS stations,
-vehicles...) puts them on the 🗺 Map in the right-hand pane:
+**Map points.** A decoder that learns positions (aircraft, drones, vehicles...)
+puts them on the 🗺 Map in the right-hand pane:
 
 ```cpp
 kp::MapPoint p;
@@ -345,11 +338,10 @@ when the VFO is retuned or the decoder switched (your `reset()` runs then).
 The offline test prints the final map points; `--station LAT,LON` sets the
 receiver location there. The shared library's decoders (`lib/`, written
 against `dig::Report`) report positions with `Report::map()` and read the
-station with `Report::station()` - the DMR (GPS info LC) and D-STAR (GPS /
-DPRS slow data) plugins do; APRS calls `host.map_point` directly.
+station with `Report::station()`.
 
-**Talkers → DoA per radio.** A decoder that knows WHO transmits (a P25
-unit ID from the link control, a DMR source ID...) reports it, and
+**Talkers → DoA per radio.** A decoder that knows WHO transmits (a
+unit ID, a source ID...) reports it, and
 kraken_doa cuts the VFO's signal at those boundaries: each radio gets a
 bearing computed only from its own samples, its own history and its own
 heat map while driving, picked in the 🗺 Map's 📡 DF panel. Set
@@ -379,12 +371,11 @@ Plugins built on
 `restart_clock()` (call it in `reset()`). The offline test prints the
 transmissions it would cut ("talkers:" in the summary).
 
-Several transmissions at once on one frequency (DMR's two timeslots): give
+Several transmissions at once on one frequency (timeslots): give
 each its own `t.channel` (0..7) and end it with `host.talker_end(at_s,
 channel)`; a new id ends only its own channel's talker. Frames holding two
 channels' radios go to neither. On such a channel, report a transmission
-whose radio isn't known yet with `t.id = "?"` (the dmr plugin does until
-the LC names it, p25 on a Phase 2 timeslot too): its samples then stay out
+whose radio isn't known yet with `t.id = "?"`: its samples then stay out
 of the other channel's talker, and the real id later takes over from the
 same start. A protocol with one transmission at a time needs neither.
 
@@ -402,18 +393,18 @@ report and how to test it: *ID separation* below. Two optional packet
 fields: `t.freq_hz` / `t.bw_hz` = the packet's channel inside your band
 (Hz from what you receive at 0 Hz) - kraken_doa then filters that channel
 out of every antenna first, so talkers on neighbouring channels of the
-same VFO don't mix (the ais plugin: -25 / +25 kHz, 16 kHz wide; on a VFO
-wider than 500 kHz only channels <= 250 kHz wide - the ism plugin's devices -
-are filtered, kraken_doa then keeps the stream as 16-bit samples for 2.5 s:
-120 MB at 2.4 MHz with 5 antennas; wider ones use the whole band; a channel
-<= 10 kHz far narrower than the VFO - a wildlife collar's 1 kHz in 2.4 MHz -
-is mixed down and summed to ~16 x bw first, then filtered: the plain 401-tap
-filter passed ~36 kHz at 2.4 MHz); `t.avg_s`
+same VFO don't mix (on a VFO
+wider than 500 kHz only channels <= 250 kHz wide are filtered, kraken_doa then
+keeps the stream as 16-bit samples for 2.5 s: 120 MB at 2.4 MHz with 5
+antennas; wider ones use the whole band; a channel
+<= 10 kHz far narrower than the VFO is mixed down and summed to ~16 x bw
+first, then filtered: the plain 401-tap filter passed ~36 kHz at 2.4 MHz);
+`t.avg_s`
 = how long to average a talker's packets (default 1.5 s for fast movers
-that send often; ais: 20 s); `t.keep_s` = how long kraken_doa keeps the
+that send often); `t.keep_s` = how long kraken_doa keeps the
 talker - its bearing, history and row in the 📡 DF list - after its last
-packet (default 2 min, or 30 x avg_s; ism: its "Keep devices" option, 24 h;
-at most 500 talkers, the least recently heard go first). A talker that says where it is can also give
+packet (default 2 min, or 30 x avg_s; at most 500 talkers, the least recently
+heard go first). A talker that says where it is can also give
 its position AT THE PACKET'S TIME - `t.lat` / `t.lon` (WGS84) / `t.alt_m`
 (metres above sea level), NAN = unknown: kraken_doa's ✈ array calibration
 uses such packets as transmitters at known directions (the adsb plugin
@@ -451,15 +442,13 @@ take in what proved it (the sync word, a preamble); keep it under 3 s.
 Talker spans and packets (`host.talker`) count as confirmed samples too.
 The squelch stays open 1.5 s after the last valid frame - right for frames
 a few hundred ms apart; a decoder of a continuous signal that reports short
-pieces (analog_id: every 50 ms while the tone is there) sets
-`.squelch_hold_s` (analog_id 0.35), so the squelch closes soon after the
-signal ends instead of passing 1.5 s of noise after every transmission.
-The shipped plugins: the lib protocols report through
+pieces (every 50 ms, say) sets `.squelch_hold_s` (0.35, say), so the squelch
+closes soon after the signal ends instead of passing 1.5 s of noise after
+every transmission.
+Plugins built on `plugins/lib` report through
 `RxContext::valid_at` (`dig::report_valid(ctx, mode, start, end)` with the
 receiver's own sample indexes; `Bridge::clock(rate)` + `restart_clock()`
-map them - `Bridge::talkers(rate)` includes it), pagers reports each synced
-POCSAG batch and each FLEX block, aprs / v23_telemetry each frame from its length, radiosonde each
-frame from its FSK receiver (`FskRx::clock`). `decoder --file` counts
+map them - `Bridge::talkers(rate)` includes it). `decoder --file` counts
 them ("valid frames with their samples: N, covering X s"; each one with
 `--verbose`).
 
@@ -472,7 +461,7 @@ entry's map point: clicking the row then shows it on the map (as the key of
 a talker: selects it in the DF panel). A row whose key is one of the values
 you sent with `option_choices` selects that choice when clicked - the same
 as picking it in the option's list - and, for a `voice` plugin, turns
-Listen on (dab: a programme's row, key = its SId); the page marks the row
+Listen on; the page marks the row
 whose key is the option's current value. The first that applies counts:
 map point, talker, choice. kraken_doa
 empties the rows when the VFO is retuned or the decoder switched. The
@@ -481,14 +470,13 @@ into the row's details: `table_detail(key, {{label, value}, ...})` after
 its `table_row` (a detail for a row that doesn't exist yet is dropped),
 again whenever they change - at most 200 lines (labels <= 80, values <= 400
 characters); they go with the row. The page shows a ▸ in front of such a row
-that opens them under it (the cells plugin: every SIB field of a cell). They
+that opens them under it. They
 ride with the table in every status (about once a second), so keep them to
 what a person reads - not hundreds of rows' worth.
 
 **Array plugins: every antenna, spatial talkers, plots.** A decoder that
-measures something PER ANTENNA (the dtv plugin's path separation: each
-antenna's channel impulse response; the cells plugin: each LTE / NR cell's channel from its
-own reference signals) sets `.array = true`: instead of `process()` it gets
+measures something PER ANTENNA (a channel impulse response, say) sets `.array
+= true`: instead of `process()` it gets
 `process_array(const kp::ArrayBlock&)` - `b.m` antennas (the array's
 elements in coherent mode, 1 outside it), `b.n` samples each in `b.ch[a]`,
 at the VFO's own rate `b.rate` (no resampling, no AFC; `sample_rate` is
@@ -530,7 +518,7 @@ fields of `kp::Plot` (any plugin, not only array ones):
 | `id` | the plot's own name (`[A-Za-z0-9_.-]`, <= 32 chars): each id is a separate plot, replaced only by the next with the same id (at most 8 per plugin); shown in id order. `""` = the plugin's one plot, as before |
 | `place` | `kp::PLOT_TAB` (default: the decoder tab's row of plots) or `kp::PLOT_BESIDE_VIDEO`: in a column right of the VFO's video display (`.video` plugins, *Video frames* below), as tall as the picture, wrapping below it in a narrow panel |
 | `click_option` | the key of one of your `Info::options`: the page shows the value under the pointer and a click sets that option to it - through the same decoder-option path as typing it into the option's field (saved per VFO, shown in every browser, `option(key, value)` in the plugin). The value is sent as a plain number |
-| `click_also` | `"key=value"`: another option the click also sets, when it isn't so already - the one that makes the value take effect (the tempest plugin: `mode=manual`). For a list option the value must be one of its choices. Sent after the clicked value |
+| `click_also` | `"key=value"`: another option the click also sets, when it isn't so already - the one that makes the value take effect (`mode=manual`, say). For a list option the value must be one of its choices. Sent after the clicked value |
 | `click_snap` | > 0: the value snaps to the curve's highest point within +- this many x units of the pointer (the page widens it to at least 4 screen pixels); Shift+click takes the exact position |
 | `click_step` | > 0: the value is rounded to a multiple of this (`1` = whole numbers) and printed with that many decimals |
 
@@ -541,14 +529,11 @@ kraken_doa older than it ignores the message (the plot just doesn't show),
 and a plot without the new fields is still sent as `PLOT`, so it shows on
 older and newer receivers alike. A page older than them never shows a
 named plot. Plots beside the video are only seen while the video display
-is: skip their work while `host.video_wanted()` is false. The tempest
-plugin is the reference (`send_fps_plot` / `send_lines_plot`: its frame
-rate and total-lines graphs, which set its `fps` / `lines` options).
+is: skip their work while `host.video_wanted()` is false.
 
 ### Video frames
 
-A decoder that rebuilds a picture from the signal - analog TV (PAL/NTSC
-luma), screen-leakage reconstruction (TEMPEST) - sets `.video = true` and
+A decoder that rebuilds a picture from the signal sets `.video = true` and
 sends each frame with `host.video_frame(kp::VideoFrame)`: `width` x `height`
 pixels, `format` 0 = GRAY8 (1 byte/pixel, 0 black .. 255 white) or 1 = RGB24
 (3 bytes R, G, B), `pixels` row-major top-left first, and an optional `label`
@@ -609,35 +594,24 @@ code - the decoder MUST report it as a talker (above), so every transmitter
 gets its own bearing on the 🗺 Map's 📡 DF panel instead of one bearing
 mixed from all of them. Every new decoder of such a signal does this.
 
-- **No coded ID?** A transmitter with a SIGNATURE of its own is one too: the
-  radar plugin tells radars apart by their pulses and PRI pattern (id =
-  frequency to 0.1 MHz) and reports only the samples that surely come
-  straight from it (its main beam pointing here, not the reflections it
-  lights). ssr1030 combines both: an interrogator's code where its frames
-  carry a checkable one (an SSR's II / SI from its all-calls, an ACAS's
-  address from its broadcasts), else its signature (a periodic all-call
-  train, a non-rotating one's steady level, whisper-shout).
+- **No coded ID?** A transmitter with a SIGNATURE of its own is one too (a
+  radar by its pulses and PRI pattern): report only the samples that surely
+  come straight from it, not reflections it lights.
 - **Who transmits.** The ID must name the RF transmitter of THESE samples,
-  not a sender further back or a recipient: an APRS frame repeated by a
-  digipeater is the digipeater's (the last path entry marked repeated - "*";
-  an alias-only repeat names nobody: no talker), a repeater output carries
-  every radio at the repeater's bearing, a pager's RIC / capcode is the
-  recipient (POCSAG / FLEX: no talker). A downlink's base station is its cell / site (TETRA
-  MCC-MNC + colour code, the MPT1327 SYS); a signal with no ID of its own
-  (iMet-4 sondes) gets none - one talker would merge every such transmitter.
+  not a sender further back or a recipient: a relayed frame is the relay's, a
+  repeater output carries every radio at the repeater's bearing. A signal with
+  no ID of its own gets none - one talker would merge every such transmitter.
 - **Packets** (`t.packet = true`) for bursts: one call per frame that passed
   its checks, `start_s` / `end_s` = its samples (`host.time()` of the block +
   index / rate; correct for your filters' delays). kraken_doa takes packets
   up to 0.25 s: report <= 0.24 s of a longer frame - the part that is surely
-  the transmitter's (from the sync on: radiosonde; back from the decoded end:
-  APRS). Lib plugins (`plugins/lib`): `RxContext::packet` with receiver
-  sample indexes (`dig::Bridge::clock(rate)` maps them; tetra, mpt1327).
+  the transmitter's. Lib plugins (`plugins/lib`): `RxContext::packet` with
+  receiver sample indexes (`dig::Bridge::clock(rate)` maps them).
 - **Transmissions** (`host.talker` / `talker_end`) for voice calls: the
   frame boundaries of the call, a new id ending the previous one. Also for
-  an analog transmitter named by its radio ID or sub-audible tone
-  (analog_id: `MDC 1234` / `CTCSS 88.5` from the carrier's / tone's onset to
-  its reverse burst / end) - such a plugin decodes no voice (`.voice`
-  false), so Voice to Text transcribes the VFO's analog audio and names
+  an analog transmitter named by its radio ID or sub-audible tone - such a
+  plugin decodes no voice (`.voice` false), so Voice to Text transcribes the
+  VFO's analog audio and names
   each transcript after its talker. A talker whose ID is only known later
   (a post-ID at the end of the transmission) can be reported then, from the
   transmission's start: the host keeps DoA frames no span claims for 6 s
@@ -653,10 +627,9 @@ mixed from all of them. Every new decoder of such a signal does this.
   plugin (`multichannel` + `t.cov`, above - the lora plugin: every decoded
   symbol de-spread with its own chirp on every antenna).
 - **`avg_s`** (packet averaging): 1.5 s default for fast movers; fixed
-  transmitters 10 s+ (sites, navaids), slow / rare ones longer (AIS 20 s,
-  APRS 30 s). **`keep_s`**: how long the talker stays listed after its last
-  packet - as long as the transmitter reports rarely (ISM 24 h, sondes 3 h,
-  APRS 1 h, sites 30 min).
+  transmitters 10 s+, slow / rare ones longer. **`keep_s`**: how long the
+  talker stays listed after its last packet - the longer the more rarely it
+  reports (minutes to 24 h).
 - `t.label`: short, what the user recognises next to the ID (type, talkgroup,
   altitude, location area). Use the SAME id as your map points / table rows:
   the DF panel then shows distance and the DF error against the reported
@@ -671,11 +644,11 @@ at KNOWN bearings:
 
 1. A generator in `plugins/<id>/tools/` writes one transmitter's signal
    (real framing / FEC / CRC, its ID, start times) as cf32 at the plugin's
-   rate; real recordings work too (radiosonde_auto_rx / dsd samples).
+   rate; real recordings work too.
 2. `python3 plugins/sdk/tools/uca_scene.py SCENE.json OUT.cf32` puts each
    transmitter at its own bearing (and frequency, time, level) on
    kraken_doa's UCA (clockwise, ANT0 on +x), with noise - several at once
-   where the protocol allows it (AIS A / B, ISM).
+   where the protocol allows it.
 3. `plugins/<id>/build/decoder --file OUT.cf32 --channels 5 --uca 0.12`:
    antenna 0 is decoded as live, and the summary gives each talker's
    bearing from its own samples of every antenna, with kraken_doa's rules
@@ -717,8 +690,8 @@ least recently played go).
 
 ```json
 [{
- "id": "aprs-three-stations",            [a-z0-9-], unique over all plugins
- "title": "APRS: two stations and a digipeater",
+ "id": "mydec-two-stations",             [a-z0-9-], unique over all plugins
+ "title": "My decoder: two stations",
  "description": "What is in it + what to expect (IDs, bearings, facts)",
  "rf_hz": 144.575e6,                     the band's centre = where the VFO goes
  "tuner_offset_hz": 300000,              the band's place in the tuner's 2.4 MHz
@@ -729,10 +702,10 @@ least recently played go).
                                          the VFO the playback sets up (decoder =
                                          this plugin, opts = its options)
  "commands": ["..."],                    optional extra WebSocket commands
- "steps": [["{tools}/aprs_gen.py", "a.cf32", "--at", "0.5", "SRC>DST:..."]],
+ "steps": [["{tools}/mydec_gen.py", "a.cf32", "--at", "0.5", "--id", "A1"]],
  "scene": {"rate": 48000, "snr_db": 20, "seed": 3, "sources": [
-   {"name": "ZL1AAA-9", "file": "a.cf32", "rate": 48000, "at": 0, "bearing": 40}]},
- "expect": [{"tid": "ZL1AAA-9", "bearing": 40}],
+   {"name": "A1", "file": "a.cf32", "rate": 48000, "at": 0, "bearing": 40}]},
+ "expect": [{"tid": "A1", "bearing": 40}],
                                          also {"bearing": B} (any talker),
                                          {"vfo": 0, "bearing": B} (the VFO's own
                                          DoA), {"event": "text"} (decoded)
@@ -769,10 +742,10 @@ least recently played go).
 - Bearings are array-relative (as the MUSIC plot shows them, CCW from
   ANT0), like everywhere in the scenes. `expect`: per transmitter its
   talker `tid` (exact) and bearing, or only a bearing (any talker within
-  tolerance - radars, DTV paths); `tol` per row overrides `tol_deg`
-  (default 5). A decoder whose signal names no transmitter (pagers,
-  v23_telemetry) checks `{"vfo": 0, "bearing": B}` - the VFO's own DoA
-  (its MUSIC plot; put `DEC_SQUELCH_METHOD:0:DIGITAL` +
+  tolerance); `tol` per row overrides `tol_deg`
+  (default 5). A decoder whose signal names no transmitter checks `{"vfo": 0,
+  "bearing": B}` - the VFO's own DoA (its MUSIC plot; put
+  `DEC_SQUELCH_METHOD:0:DIGITAL` +
   `DEC_SQUELCH_ENABLE:0:1` in `commands`, so it comes from the decoded
   frames only and holds between them - an interferer in the gaps then
   can't move it) - and `{"event": "text"}`: an event of VFO 0's decoder
@@ -787,8 +760,7 @@ least recently played go).
   the VFO, decoder and options must come from the entry
 - A playback never outruns the pipeline: on a machine too busy for 2.4
   MHz x 5 antennas in real time it plays slower (the full raw buffer
-  dropped whole packets - bursts cut in pieces failed the ISM decoders'
-  checks while ADS-B / DME's microsecond packets survived)
+  dropped whole packets, and bursts cut in pieces failed their checks)
 - A new decoder brings its generator + entries
 
 ## Rules for a good decoder

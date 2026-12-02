@@ -153,8 +153,7 @@ Decoders
 - Region-neutral by default: a decoder must work anywhere; region or vendor
   profiles may only add (LoRa plans).
 - Never decode encrypted payloads or guess keys - only published default
-  keys (Meshtastic's default channel). Real people's messages (pager pages
-  and the like) never go into the repo.
+  keys (Meshtastic's default channel). Real people's messages never go into the repo.
 - Writing or rewriting source-available plugin code: work from the
   standards and measurements without consulting GPL decoders (the licensing
   rules are in `../CLAUDE.md`).
@@ -234,7 +233,7 @@ the job's scratch directory (not committed). The established setup:
 | Saved-frequency scan (plan, wideband mode, calibration hold, one VFO per frequency) | `saved-frequency-scan.md` |
 | OpenStreetMap masts layer | `osm-masts.md` |
 | Viewshed; path loss (P.1812, ITM, P.2108, coverage) | `viewshed.md`, `path-loss.md` |
-| Incident map (pager addresses) | `incident-map.md` |
+| Incident map (street addresses in text messages; no shipped decoder sends any) | `incident-map.md` |
 | Mobile direction finding; log replay (with planned missions and the drone's GPS log; uploading a DoA log into Saved recordings) | `mobile-df.md`, `log-replay.md` |
 | Drive mode (the map full-window, one big bearing, big buttons, Day / Night, wake lock) | `drive-mode.md` |
 | Range from signal strength (level -> dBm, calibration, the sweep, the posterior); a VFO's level on mouseover | `range.md` |

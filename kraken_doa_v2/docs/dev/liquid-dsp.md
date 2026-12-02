@@ -67,8 +67,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 - Tests (2026-10-17, job scratch 46eef211 lq/): every catalogue test
   transmission (all 34) decoded offline by the plugins built on Debian's
   liquid and on this one, same arguments: every output identical except
-  the decode-time lines; plugin CPU equal or lower (-8 .. -15 % for the FM
-  front-end decoders p25 / dmr / nxdn / tetra / mpt1327 / radiosonde). Core
+  the decode-time lines; plugin CPU equal or lower. Core
   (t_core_ab.py: fake heimdall, 5-antenna UCA, three VFOs, DoA + then
   beamforming; two runs each): kraken_doa 106.6-107.0 % of a core -> 84.0-
   84.3 % (with beamforming 107.3-107.7 -> 85.8-88.2 %) - the decimators'

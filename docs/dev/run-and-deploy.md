@@ -119,9 +119,9 @@ Flow (run.sh):
    anything built: the ports are free and no running binary is relinked.
 3. Build with the page up (`build_and_report`): a first status file is
    written (a stale "done" would make the page reload at once), the page
-   server is started detached (`os.setsid` through a python one-liner -
-   macOS has no `setsid` command) with `--http 8070 --https 8080 --cert/--key
-   kraken_doa_v2/server.{crt,key} --pidfile logs/build_page.pid`, then
+   server is started detached (`os.setsid` through a python one-liner) with
+   `--http 8070 --https 8080 --cert/--key kraken_doa_v2/server.{crt,key}
+   --pidfile logs/build_page.pid`, then
    `autobuild.sh build --status logs/build_status.json --log logs/build.log`
    runs in the background + `wait` (a TERM / Ctrl+C stops the build and the
    page). If the page server exits at once (ports busy, no ssl...) the build
@@ -307,8 +307,7 @@ and compilers gone, page stopped, status "interrupted"); both page ports
 busy (terminal-only build); cmake missing from PATH, a missing header, an
 unreachable uWebSockets URL (`UWS_REPO=` override), a no-op build.
 Not tested: a real Raspberry Pi (timings, the check's speed there, a boot
-with the service), macOS and its bash 3.2 (the scripts avoid bash 4
-features, but they were only run with bash 5.1), starting the real apps
+with the service), starting the real apps
 after the build (the launch was stubbed; the hand-off is `run_headless`,
 unchanged, and `launch_tmux_stack`, the old inline tmux commands moved into
 a function plus a `window` mode), the page reloading into the real UI in a
@@ -368,10 +367,8 @@ list, so kraken_doa samples it once a second and only for the dashboard (the
 web page's CPU figure is still the machine total). Measured on x86_64 Linux
 (2026-11-15, 5-channel KrakenSDR): one process-list sample takes 1.4 ms with
 ~390 processes; both figures agree with `top` / `ps` (heimdall 50.8 % of a
-core = 3.2 % of 16 cores; kraken_doa 1.7 %, 2.2 % with an RDS decoder
-plugin running, 1.6 % after it stopped). The Windows (Toolhelp snapshot,
-`GetProcessTimes`) and macOS (`sysctl KERN_PROC`, `proc_pid_rusage`)
-versions are compile-checked only, not yet run.
+core = 3.2 % of 16 cores; kraken_doa 1.7 %, 2.2 % with a decoder
+plugin running, 1.6 % after it stopped).
 
 All cout/cerr output is made terminal-safe (`SanitizingBuf` installed in
 each `main()`, and the TUI's log capture): log lines carry client-chosen

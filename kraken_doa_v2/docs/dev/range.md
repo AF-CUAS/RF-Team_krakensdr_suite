@@ -71,17 +71,17 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`).
   moments that lie INSIDE ITS OWN TRANSMISSION by stream position, as its
   MUSIC frames are matched (`TalkerDoa::talker_at(pos -+ LVL_GUARD_S 0.15
   s, settle LVL_SETTLE_S 0.5 s)` on the spans: 1 = one named span holds
-  it, none other touches it, closed or already reported 0.5 s past it - P25
-  extends the old radio's span over a new radio's first frames until its
-  LDU1 names it; 0 = wait - no span yet / "?" / a slot's channel hold; -1 =
+  it, none other touches it, closed or already reported 0.5 s past it - a
+  decoder may extend the old radio's span over a new radio's first frames
+  until it is named; 0 = wait - no span yet / "?" / a slot's channel hold; -1 =
   two spans or across a span's edge: dropped). Each new moment waits in the
   VFO's `lvl_wait` (<= FRAME_WAIT_S 6 s). Until 2026-11-12 the moment went
   to the one talker flagged `active` at that tick - `active` lags the air
   by the decoder's latency and stays up to ACTIVE_MS: a radio keying up
   right after another was averaged into the other's level. Now a talker's
   level comes ~0.65 s + the decoder's latency late and leaves out 0.15 s at
-  each end of a transmission; not measured live (reasoned against
-  talker_doa.cpp / p25.cpp). Packet talkers - aircraft, ships - and spatial
+  each end of a transmission; not measured live (reasoned
+  against talker_doa.cpp). Packet talkers - aircraft, drones - and spatial
   ones have no spans: no level. Sent as `lvl: {dbfs (the signal without the noise),
   noise (the band's), total (the whole tuner band: ADC load - summed by the
   FFT loop itself - `bins_to_db` returns its bins' summed power ->
@@ -90,7 +90,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`).
   (`vlvl::write_json`) in `{"rdf"}` vfos / talkers and in system_status
   `decimator_squelch[]` (every page, 2 Hz)
   Checked (scratch t_bandpower.cpp, the real `process_channel_fft` + pffft +
-  nfloor with stubs, MinGW): a bin-centred tone -30 dBFS -> -29.96, between
+  nfloor with stubs): a bin-centred tone -30 dBFS -> -29.96, between
   bins -50 -> -50.29, NBFM -45 (3 kHz deviation) -> -44.86, an 8 kHz
   64-tone signal -55 -> -54.69, a tone at SNR -2 dB in the band -62 ->
   -61.91; the band's noise within 0.15 dB of the truth in all, the whole

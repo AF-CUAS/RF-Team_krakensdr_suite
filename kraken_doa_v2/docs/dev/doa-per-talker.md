@@ -84,8 +84,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   it), conf, held, frames, gate_m, moved_m, records, hist:[[age, compass |
   null, doa, conf, frames]]}]`, and `tfull`: false = only the talkers
   heard in the last TALKERS_RECENT_MS 10 s (every push but each
-  TALKERS_FULL_EVERY 5th - 2.5 s - and the one after GET_RDF; an ISM
-  receiver keeps hundreds of devices for 24 h, all of them twice a second
+  TALKERS_FULL_EVERY 5th - 2.5 s - and the one after GET_RDF; a
+  decoder can keep hundreds of talkers for 24 h, all of them twice a second
   was a few hundred kB/s per page). Those partial pushes are sent as
   `{"rdf_part":..}` (same fields), the full ones as `{"rdf":..}`: a page
   loaded before partial pushes existed - an open tab reconnects by itself
@@ -111,11 +111,12 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   by press + release like the rows; again = reversed, counts start with
   the most; `mapState.rdfSort[kind] = [col, 1|-1]`, localStorage; ▲ / ▼ on
   the heading), else `RDF_SORT_DEF`: radios newest first; packet talkers
-  (aircraft / ships) NEAREST first by their reported position (Dist
+  (aircraft / drones) NEAREST first by their reported position (Dist
   column; needs the decoder's Plot on map), those without one by name -
-  newest first reshuffled a busy ADS-B list with every packet; DME beacons
-  and ISM devices by name (newest first moved the device the user was about
-  to click on every transmission, and devices heard in the same second
+  newest first reshuffled a busy ADS-B list with every packet; devices without
+  a position by name (newest first moved the one the user was about to click
+  on every
+  transmission, and devices heard in the same second
   swapped places on every push: there was no tie-break). Ties always go by
   name, ID, VFO; empty values last. Radios stay above packet talkers. Name
   and reading cells are clipped (130 / 80 px, `.clip`, full text as the
@@ -160,8 +161,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `add_block()` for every block except while heimdall calibrates / the
   retune hold runs (a gap: packets across it are dropped) - NOT gated by the
   FFT squelch (the decoder confirms each packet itself; until 2026-10-13 it
-  sat inside MUSIC's squelch gate, and on a 2.4 MHz ISM VFO with the FFT
-  squelch on the averaged spectrum opened late or never for a short burst:
+  sat inside MUSIC's squelch gate, and on a 2.4 MHz VFO with the FFT squelch
+  on the averaged spectrum opened late or never for a short burst:
   devices decoded at once took minutes to reach the DF list, or never did)
   -> per CHUNK (16) stream samples the
   upper-triangle covariance into a ring of RING_S 1.5 s (5 ch at 2.4 MHz:
@@ -173,10 +174,13 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (its bearing track), tx = packets, tx_frames = packets in the average;
   forgotten after PACKET_TTL_MS 2 min (or 30 x avg_s, or the plugin's
   `kp::Talker::keep_s` - wire TALKER field 13, `TalkerSpan::keep_s`,
-  `TalkerInfo::keep_s`; ism: its "Keep devices" option, 24 h). No mobile DF
+  `TalkerInfo::keep_s`). No mobile DF
   records. rdf_mapper: `pk:true`, lobe turned with the heading at
-  `spec_ms`, no lobe 60 s after its last packet (a talker with `keep_s` - ISM devices - keeps its lobe as long as it is kept: picked in the DF list hours later it still shows; "Every ..." draws only those heard in the last 60 s). UI: ✈ rows, "Every
-  aircraft", Δ pos column + selected-aircraft line = DF bearing minus the
+  `spec_ms`, no lobe 60 s after its last packet (a talker with `keep_s` keeps
+  its lobe as long as it is kept: picked in the DF list hours later it still
+  shows; "Every ..." draws only those heard in the last 60 s). UI: ✈ rows,
+  "Every aircraft", Δ pos column + selected-aircraft line = DF bearing minus
+  the
   bearing to its ADS-B map point (needs the decoder's Plot on map;
   `rdfPosCheck`), "ADS-B check" = median / quartiles of that over the
   aircraft heard < 30 s (`rdfPosSummary`) - a steady offset = array
@@ -188,10 +192,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   minute, the ring's length, the latest 20 drops with id, reason, lag) ->
   the DF status per VFO `pk` -> the 📡 DF panel's "Dn: N decoded, M with a
   bearing · k too late (reported up to x s after, y s kept), ..." line
-  (`rdfPkLine`, the drops in its tooltip). Added 2026-10-13: ISM devices
-  decoded at once that never reached the DF list could not be told apart
-  (every drop was silent).
-- Channel filtering (AIS): `kp::Talker::freq_hz` / `bw_hz` (packet's
+  (`rdfPkLine`, the drops in its tooltip). Added 2026-10-13: until then every
+  drop was silent.
+- Channel filtering: `kp::Talker::freq_hz` / `bw_hz` (packet's
   centre in the plugin's band - the engine maps it to the VFO's: + afc_hz_),
   `avg_s` (averaging; also TTL = max(2 min, 30
   avg_s) and the lobe kept max(60 s, 15 avg_s)). Wire TALKER fields 7-9.
@@ -200,38 +203,34 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   mixes each antenna by -freq, Hamming-windowed-sinc low-pass (cut-off
   bw / 2, ~3 fs / bw taps, run-in from the samples before the packet),
   covariance over exactly the packet; overlapping packets are only dropped
-  when on the same channel. Above 500 kHz the chunk ring as before (ADS-B,
-  DME; freq ignored) - unless a packet named a channel <= WIDE_CHAN_MAX_BW
-  250 kHz (the ism plugin's devices in 2.4 MHz): `want_wide_` then keeps the
+  when on the same channel. Above 500 kHz the chunk ring as before (ADS-B;
+  freq ignored) - unless a packet named a channel <= WIDE_CHAN_MAX_BW
+  250 kHz (sik's hops in 2.4 MHz): `want_wide_` then keeps the
   samples themselves as 16-bit (`wide_raw_`, x WIDE_SCALE 8192, WIDE_RING_S
   2.5 s: 120 MB at 2.4 MHz with 5 antennas; not released after
-  PACKET_IDLE_MS - a fob / door sensor after a quiet spell lost its
-  transmission - only with the decoder. It was 1 s: the ism plugin reports a
-  device when its burst group ends, up to MAX_LEN_S 1.2 s after the device's
-  rows when other activity keeps the group open, + the queue - live 1.3-1.8
-  s for a weather station on the tuner centre, 8 of 19 transmissions without
-  a bearing, seen with the drop counters below) and `packet_cov_wide` applies the
+  PACKET_IDLE_MS - a transmitter heard after a quiet spell lost its transmission - only
+  with the decoder. It was 1 s: a plugin that reports a transmitter when its
+  burst group ends came 1.3-1.8 s late live and lost 8 of 19 bearings, seen
+  with the drop counters below) and `packet_cov_wide` applies the
   same channel filter as complex taps h[t] e^(-iwt) (mixing first differs
   only by a phase common to all antennas) at <= WIDE_MAX_OUT 1024 points
   spread over the packet, at most one per fs / (3 bw) - the filter at all
   576k samples of a 0.24 s packet was ~1 G multiply-adds; ~2 M now; without
   a channel (digital squelch) <= 16384 samples spread over the piece. A
   channel <= 10 kHz that the 401 taps can't resolve (2 ceil(3 fs / bw) + 1 >
-  401: a wildlife collar's 1 kHz in 2.4 MHz - the taps passed ~36 kHz)
-  goes through `narrow_cov` in both raw modes: mixed down and summed over D
-  = fs / (16 bw) samples, then the Hamming sinc at fs / D (<= WIDE_MAX_OUT
+  401: 1 kHz in 2.4 MHz - the taps passed ~36 kHz) goes through `narrow_cov`
+  in both raw modes: mixed down and summed over D = fs / (16 bw) samples, then
+  the Hamming sinc at fs / D (<= WIDE_MAX_OUT
   outputs) - no existing plugin's channel is that narrow. The
   16-bit ring costs less per sample than the chunk ring (3.6 vs 7.8 % of a
   Pi 5 core, scratchpad bench/ring_bench). Why (scratchpad e2e/ab.sh, 7
   devices across the 2.4 MHz, transmissions overlapping): filtered 7/7
-  bearings exact in every run, whole band 5-6/7 (Schrader read the
-  LaCrosse's 90 deg, a fob 96 deg) at the same kraken_doa CPU (~130 %).
-  PACKET_IDLE_MS 5 min; MAX_PACKET_S 0.25 (5 AIS slots).
-  Status `pl` = the talker's plugin (UI: ✈ / ⛴ / 📡 beacon for `dme` / 📟
-  device for `ism` - `rdfKind`; "Every aircraft / ship / beacon / device",
-  "Position check"; beacons and devices have no reported position: no Dist
-  / Δ pos columns, no Plot-on-map hint; beacons counted in pulse pairs,
-  devices in transmissions; both listed by name. A bearing whose lobe has
+  bearings exact in every run, whole band 5-6/7 at the same kraken_doa CPU (~130 %).
+  PACKET_IDLE_MS 5 min; MAX_PACKET_S 0.25.
+  Status `pl` = the talker's plugin (UI: the kind's icon -
+  `rdfKind`; "Every aircraft / ...", "Position check"; a kind without reported
+  positions has no Dist / Δ pos columns and no Plot-on-map hint and is listed
+  by name. A bearing whose lobe has
   gone - 60 s after the last packet - is the compass bearing from the
   station heading when the station is static (`rdfStaticCompass`), else
   the DoA plot's angle "arr")
@@ -250,8 +249,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   path, as before
 - ID separation added 2026-10-15 (packets, the channel always named):
   - `dig::RxContext::packet` (dig_common.hpp): packets for the lib plugins
-    in receiver sample indexes, mapped by `Bridge::clock(rate)` (tetra,
-    mpt1327)
+    in receiver sample indexes, mapped by `Bridge::clock(rate)`
   - UAT (`plugins/uat`, task 4 of the batch): every ADS-B message an
     aircraft / vehicle / beacon sends itself (address qualifier 0 / 1 / 4 /
     5) = a packet of its address (sync .. last parity bit, the whole band,
@@ -274,15 +272,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     altitude · type / Pkts", position columns, nearest first;
     `RDF_KIND_WORD` names it "aircraft" in "Every ..." / counts) - see
     *FLARM / OGN*
-  - UI (kraken_doa.html): `RDF_PK_KIND` plugin -> kind (station 📻 aprs,
-    sonde 🎈, site 🗼 tetra + mpt1327, navaid 🧭 ils, radar 📡 radar - list
-    "Radar / PRF · pulse · scan / Pulses", by name; ship / aircraft /
-    beacon / device as before), `RDF_PK_UNIT` (slot, frame, block, pulse ...),
-    `RDF_POS_KINDS` (aircraft, ship, station, sonde: Dist / Δ pos columns,
-    position check, "Plot on map" hint), list headings, `RDF_SORT_DEF`
-    (stations / sondes nearest first, sites / navaids by name). The AIS
-    base-station / aid-to-navigation icons only for ais talkers (an APRS
-    point is no ⚓)
+  - UI (kraken_doa.html): `RDF_PK_KIND` plugin -> kind (it still lists
+    kinds of removed decoders), `RDF_PK_UNIT`, `RDF_POS_KINDS` (Dist / Δ pos
+    columns, position check, "Plot on map" hint), list headings,
+    `RDF_SORT_DEF`
 - Test 3 (scratchpad e2e3/: gen_air.py + t_air.py + cdp3.py): six
   synthetic aircraft (DF17 ident / position / velocity + DF11, random
   sample timing, some colliding) at compass 20..320 deg, 25-80 km, steered

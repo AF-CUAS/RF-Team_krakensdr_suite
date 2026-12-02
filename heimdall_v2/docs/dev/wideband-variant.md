@@ -8,8 +8,8 @@ names refer to sections of the other files in this folder (index:
 **KrakenSDR Wideband (downconverter) variant (`--wideband` / `-w`):**
 - Hardware variant with per-tuner mixers driven by ONE shared LO: an on-board
   synthesizer speaking the Othernet moRFeus USB HID protocol (`10c4:eac9`,
-  custom "WB fw" firmware; driver in `src/sdr/downconverter.cpp` - hidraw /
-  Windows HID, no extra library). SET/GET frequency are implemented and the
+  custom "WB fw" firmware; driver in `src/sdr/downconverter.cpp` - hidraw,
+  no extra library). SET/GET frequency are implemented and the
   LO output is always on. heimdall programs the LO drive current (`WB_LO_CURRENT` default
   3; runtime `set_lo_current` control command, 0-7, surfaced as the "Cur"
   selector in the client UI next to Mix) and the frequency; the stock-moRFeus
@@ -33,7 +33,7 @@ names refer to sections of the other files in this folder (index:
   `[cmd][addr][8 data bytes]` (or "Invalid param."). `query_locked()` writes
   the report and waits up to `WB_HID_REPLY_MS` for the matching reply,
   skipping stale ones (the queue is drained when the device is opened:
-  non-blocking reads on hidraw, `HidD_FlushQueue` on Windows). A missing reply
+  non-blocking reads on hidraw). A missing reply
   to `'s'` is counted (`fw.no_reply`) but not fatal.
 - **Firmware probe:** `'r'` 136 at start: low word date code, high word build
   number; "Invalid param." = older than fw20261109. Older firmware saved its

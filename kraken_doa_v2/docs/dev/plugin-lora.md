@@ -104,8 +104,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   after 124 / 124 coded, 0 dropped, 8 / 8 at 0.0 deg; `scene_two_gw` /
   `lora-two-gateways`: split after 12 packets, 60.0 / 220.0 (3 / 3); every
   other scene / entry unchanged frames, bearings within 0.1 deg; the real
-  single-channel capture's frame dump byte-identical; dtv / cells / ism
-  rebuilt with the new SDK host: identical output. CPU: +3.8 % (antennas'
+  single-channel capture's frame dump byte-identical. CPU: +3.8 % (antennas'
   ring) +0.5-3 % (de-spreading) of a core, +21 MB; kraken_doa -45 MB (no
   wide ring for coded packets)
 - Watched channels, REGION-NEUTRAL (the user's rule 2026-10-15; reworked

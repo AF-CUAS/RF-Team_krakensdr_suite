@@ -271,13 +271,13 @@ loader's search path than `/usr/local/lib`, so a dynamic link could silently
 load the stock library; linked in, it can't (`ldd heimdall` shows no
 librtlsdr). `make` clones/builds the static library if it's missing, and
 fast-forwards a clone older than krakenrf/librtlsdr 578b43d (or stops with
-instructions; `RTLSDR_FIX_MARK` = `rtlsdr_finish_tune`, every platform -
+instructions; `RTLSDR_FIX_MARK` = `rtlsdr_finish_tune` -
 CMakeLists.txt checks the same); do NOT install `librtlsdr-dev` (distro
 rtl-sdr packages may stay installed).
 The fork's retune changes in 578b43d, on top of 00606c0 (skip-unchanged
 register writes, one N / SDM write, the I2C repeater left on,
 `rtlsdr_set_center_freq_fast` / `rtlsdr_finish_tune`, the stalled control
-OUT retry) apply on every platform and to the installed `rtl_*`
+OUT retry) apply to the installed `rtl_*`
 tools too (only fewer USB transfers for them): docs/dev/librtlsdr-fork.md,
 *Drag retunes* above.
 `init_rtlsdr_device()` fails a channel whose sample rate, center frequency or

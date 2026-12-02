@@ -200,7 +200,7 @@ with its registration, a no-track paraglider, an owner-encrypted tracker, a
 relay; packets at the same moment on 868.2 / 868.4 / 869.25 MHz) is the
 debug-playback entry `flarm-six` (`tools/testsignals.json`).
 
-Run 2026-10-21 (the Windows build on an x86 PC), against the 1.0 binary's
+Run 2026-10-21 (on an x86 PC), against the 1.0 binary's
 outputs on the same files:
 
 | test | result |

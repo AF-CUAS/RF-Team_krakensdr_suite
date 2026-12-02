@@ -155,7 +155,7 @@ Hardware and replies
 - A failed retune or gain change replies an error carrying the previous
   value (`SdrUpdateResult`); the bool `update_sdr_settings()` returns means
   "hardware written, recalibrate".
-- 8092: `TCP_NODELAY` on every platform, no auth but it hangs up on HTTP
+- 8092: `TCP_NODELAY`, no auth but it hangs up on HTTP
   requests, and only `get_status` is answered during an element-count
   change. 8091 / 1234 stream bulk data and keep Nagle.
 - Downconverter HID reports are exactly 17 bytes with a leading 0

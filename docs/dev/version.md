@@ -81,11 +81,9 @@ mutex: never git on the uWS loop or in a status broadcast. git calls time out
 (5 s; the diff 15 s, a Pi's SD card) and are killed.
 
 Processes: kraken_doa spawns git through `kproc::run_capture` (search_path:
-PATH only, never the cwd on Windows; `Console::None`). heimdall has its own
-small `core/run_capture` (posix_spawnp, stdin / stderr to /dev/null,
-close-on-exec pipe + glibc's `closefrom` file action; Windows: CreateProcessW
-with an explicit inherited-handle list, PATH lookup of `git.exe`, PeekNamedPipe
-polling, TerminateProcess at the timeout). No shell anywhere.
+PATH only). heimdall has its own small `core/run_capture` (posix_spawnp, stdin
+/ stderr to /dev/null,
+close-on-exec pipe + glibc's `closefrom` file action). No shell anywhere.
 
 Shared code: `version_info.hpp` / `.cpp`, identical in
 `heimdall_v2/src/core/` and `kraken_doa_v2/include/utils/` +
@@ -174,6 +172,5 @@ headless Chromium over the DevTools protocol.
   the test PC): a context copy with `.git` -> the VERSION file, a context
   without `.git` / with a worktree `.git` file -> empty VERSION. The image
   itself was not built.
-- Not tested: a Pi (timing of the diff on an SD card), the Windows build
-  (no MinGW on the test PC - `run_capture.cpp`'s Windows part is unverified),
-  macOS, a Docker image build.
+- Not tested: a Pi (timing of the diff on an SD card), a Docker
+  image build.

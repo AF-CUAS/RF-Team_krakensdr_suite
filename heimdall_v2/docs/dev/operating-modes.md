@@ -44,24 +44,22 @@ decided once in main() before the dongles open, never changed (no hotplug).
   `--ext_noise`; `count_expected_devices_present()` < 2; fewer than 2 attached
   dongles carry an expected serial (anywhere in the list) and not 1 of them
   plus a dongle whose serial can't be read (`survey_rtlsdr_usb`) - a KrakenSDR
-  with a dead or busy channel, or without the WinUSB driver on some dongles,
-  keeps the old failure; at least one RTL-SDR on USB. Otherwise exactly as
-  before. `-n 1` is accepted only here (`-n` caps the count opened).
+  with a dead or busy channel keeps the old failure; at least one RTL-SDR on
+  USB. Otherwise exactly as before. `-n 1` is accepted only here (`-n` caps
+  the count opened).
 - Opening (`init_generic_rtlsdr_devices`, sdr_init.cpp): by USB index, one by
   one, up to `-n` / `NUM_DEVICES`; a dongle that fails to open is skipped
   (stderr) and the channels stay contiguous. `devices` gets one SDRDevice per
   dongle OPENED, `expected_serials` their (display-sanitised) serials and
   `active_num_elements` N, so `max_elements == N`. Nothing reopens by serial:
-  `open_active_devices()` refuses, the element-count change is refused, and
-  Windows' stream-loss reopen uses the serial only if it is unique among the
-  opened dongles, else the same USB index. index.html is reloaded after the
+  `open_active_devices()` refuses and the element-count change is refused.
+  index.html is reloaded after the
   open so `{{SERIALS}}` lists the generic dongles.
 - No GPIO is ever written (GPIO0 is the ANTENNA bias tee on an RTL-SDR Blog
   dongle): `init_rtlsdr_device()` skips the noise-source call,
   `set_bias_tee_all_devices()` returns at once (`bias_tee_enabled` false
-  from detection on), `apply_antenna_bias_tees()` refuses, and the Windows
-  reopen skips its GPIO block. The persisted `antenna_bias_tee_mask` is the
-  KrakenSDR's and stays as saved.
+  from detection on), `apply_antenna_bias_tees()` refuses. The persisted
+  `antenna_bias_tee_mask` is the KrakenSDR's and stays as saved.
 - No calibration: `enter_generic_independent_mode()` (main, right after the
   open, before any thread starts) switches to INDEPENDENT, so every "stands
   down" check applies; `recover_coherence` is flush-only and the periodic

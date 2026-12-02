@@ -10,7 +10,7 @@ Linux.
 and macOS ports (`_WIN32` / `__APPLE__` code, `win/`, `mac/`, `windows/`, the
 Makefiles' `WINDOWS` / `MACOS` parts) were removed that day: don't add such
 code back, don't build or test there, and don't list a missing Windows or
-macOS check as open work. `docs/dev/` notes that mention them are history.
+macOS check as open work.
 The development machine may still be Windows:
 Linux builds and tests run in WSL (`kraken_doa_v2/tools/doa_track/wsl_setup.sh`).
 Never run git from WSL in the Windows checkout: it has no autocrlf and
@@ -194,8 +194,8 @@ mode unavailable). Every consumer masks the low byte.
 
 ### Decoders
 - Shipped: `sik` (drone telemetry), `remoteid`, `adsb`, `uat`, `flarm`, `lora`
-  (`sik` and `remoteid` are tested on synthetic signals only). 29 others were removed 2026-12-02 (the team tracks drones): don't add them back. Docs that name
-  them are history.
+  (`sik` and `remoteid` are tested on synthetic signals only). 29 others were
+  removed 2026-12-02 (the team tracks drones): don't add them back.
 - Every decoder is an out-of-process plugin; kraken_doa itself contains no
   protocol code. Plugins move between receivers as source folders only -
   there is deliberately no web upload or rebuild.

@@ -124,10 +124,9 @@ and the sub-buffer offset of the starts. Now:
   "USB streams released together: completed at ... us (spread N us)", and
   the drain each stream's first packet, "Sample drain: first packets at
   ... us" - first lag ~= -2.4 x that difference - so a Pi's spread can be
-  read from a verbose log. Not on Windows (control transfers 3-4 ms, one at
-  a time: the releases would spread the starts by ~14 ms) or macOS (not
-  measured), nor with an unpatched fork: those use the reader gate below.
-- **Startup flush** (every platform): the drain, before its first set of
+  read from a verbose log. Not with an unpatched fork: that uses the reader
+  gate below.
+- **Startup flush**: the drain, before its first set of
   each pipeline start, waits for every stream's second packet
   (`STARTUP_FLUSH_WAIT_MS`) and flushes once at a quiet point
   (`startup_flush()`, the existing `flush_l1_now()` + `flush_downstream()`),
@@ -194,7 +193,7 @@ failed start in all of these except the slow-mapping starts marked "no lock"
 (those warned, as designed). Retunes, gain changes, a Full Recalibration,
 wideband-scan and independent mode and back and a calibration hold with the
 final code: all reconverged as before, `coherence_events` 0. Not measured:
-any Raspberry Pi, Windows, macOS, the `--wideband` and `--kerberos`
+any Raspberry Pi, the `--wideband` and `--kerberos`
 variants. The lag servo removes ~858 samples/s, so the ~600 samples saved
 on a normal start are worth well under a second of the ~21-25 s; what the
 change buys is the stress cases, where a held-up reader used to start a

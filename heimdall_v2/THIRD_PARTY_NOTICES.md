@@ -8,7 +8,7 @@ Inc.
 
 It contains or links the components below, which keep their own licences.
 Every one of them is compatible with GPL-3.0-or-later, so heimdall as a
-whole - including a statically linked `heimdall` / `heimdall.exe` - is
+whole - including a statically linked `heimdall` - is
 distributed under GPL-3.0-or-later. (Not GPL-2.0-only: uWebSockets'
 Apache-2.0 licence is incompatible with version 2.) Binary packages of the
 suite carry the complete licence texts in their `licenses/` folder and say

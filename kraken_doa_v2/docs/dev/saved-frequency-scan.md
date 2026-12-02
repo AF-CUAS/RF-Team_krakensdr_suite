@@ -23,8 +23,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 - Plan (`sf_scan_plan.cpp`, no receiver state - tested offline): entries
   outside the tunable range (R820T, or the Wideband variant's union) or with
   a decoder that holds its VFO (`fixed_freq_hz` / `lock_vfo` plugins: ADS-B,
-  AIS, ism, cells, dtv, lora, radar ...) are `skipped` with a reason. The rest
-  go into BANDS = one tuner centre (whole kHz, clamped to the range) whose
+  lora ...) are `skipped` with a reason. The rest go into BANDS = one tuner
+  centre (whole kHz, clamped to the range) whose
   usable span (edge clip x 2.4 MHz) holds every member's VFO (its bandwidth
   around its frequency: the entry's, else its demod's usual - WBFM 240 kHz,
   NBFM / AM 16 kHz, what the page's demod buttons set -, else the VFO's,
@@ -285,8 +285,5 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   mixed state and -1 / 0 / 1, counts, ▶ / ■ / Hold / Skip, the 🔊 row, the
   status + "left out" tooltip, the settings inputs, the multi tick + a
   status line and 🔊 row per frequency, tick all / none, the editor keeping
-  a tick, no page exceptions). On a Windows PC with the live
-  stack running the test build gets its own ports, cwd and exe name (the
-  launcher's stale-process sweep), builds through `C:\msys64\usr\bin\bash
-  -lc` (Git Bash's runtime loses TMP for gcc)
+  a tick, no page exceptions)
 

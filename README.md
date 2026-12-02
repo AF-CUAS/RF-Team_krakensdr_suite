@@ -283,7 +283,7 @@ Direction finding needs Coherent mode.
   constants can be tuned live. Not yet tested with real hardware. Details:
   [doa-tracking.md](kraken_doa_v2/docs/dev/doa-tracking.md).
 - **A bearing per transmitter.** When a signal names its transmitter (a
-  radio ID, callsign, aircraft address, ship, sonde serial, cell ID ...),
+  MAVLink system, drone serial number, aircraft address, LoRa node ...),
   each one gets a bearing from its own transmissions only. Several radios
   on one channel no longer blur into one bearing. Pick a transmitter in the
   map's **DF** panel. On a repeater's output every radio's bearing is the

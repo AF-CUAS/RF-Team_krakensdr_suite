@@ -8,7 +8,7 @@ session automatically; read the one for the area you are changing.
 |---|---|
 | `suite-reference.md` | Long-form overview: architecture, configuration, every client feature in summary, operating modes and hardware variants, key algorithms, dependencies, testing, performance |
 | `run-and-deploy.md` | run.sh / install.sh behaviour, Docker, logging, network access checks, git secret guards |
-| `librtlsdr-fork.md` | The krakenrf/librtlsdr fork: WinUSB fixes, fast retunes, USB transfer counts and measurements |
+| `librtlsdr-fork.md` | The krakenrf/librtlsdr fork: fast retunes, USB transfer counts and measurements |
 | `compiler-flags.md` | Compiler flags of every component and the measurements behind them |
 | `licensing.md` | Licence of each part, the GPL rules, audits, clean-room rewrites |
 

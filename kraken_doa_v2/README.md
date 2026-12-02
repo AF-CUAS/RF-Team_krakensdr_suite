@@ -137,7 +137,7 @@ the screen awake and gives the page back as it was (`docs/dev/drive-mode.md`).
 | **Display** | FFT **size** (1024–65536): bigger = finer detail when zoomed in, more CPU. Spectrum **averaging** (smoothing) and **edge clip** (trim filter roll-off at band edges). The spectrum is sent at about one point per pixel of the plot (zoomed in: more detail, same data); **Slow link** halves that for a slow connection (per browser). Shows the points sent. |
 | **Squelch** | Per-decimator signal-present detection (in each decimator's panel): **FFT Peak** (the strongest FFT bin in the VFO's band vs a dB level, draggable on the spectrum) or, with the VFO's digital decoder on, **Digital** (opens only on frames the decoder confirms - FEC / CRC passed - and stays open 1.5 s after the last; the VFO's DoA is then computed from exactly the confirmed samples, so noise, other signals and interference between the frames never get into the bearing). Gates audio, scanner dwell, the web mapper and the DoA output (a closed squelch freezes the bearing display/logs at the last open frame, beamforming included; DoA is also frozen automatically whenever heimdall runs a calibration). The eigenvalue methods were removed (too hard to set up); saved settings fall back to FFT Peak. |
 | **DoA Recording** | Logs the DoA results (bearing, confidence, lobe of every VFO) to a CSV / SQLite file on the receiver (was "Local Recording"). **Raw frames** (SQLite) adds every MUSIC frame with its covariance and the bearing tracker's output, for testing tracking filters offline. **Replay** plays a saved one back on the map (the map's Layers → Replay, which also opens the KrakenSDR Android app's logs). |
-| **Decoder Logging** | Saves what the decoders report to JSON Lines files on the receiver: a folder per decoder, one file per day (`decoder_logs/adsb/adsb-YYYY-MM-DD.jsonl`; transcripts in `transcripts/`). A finished day stays plain for **Keep** days (7), then gzipped for **Then compressed** days (30; read with `zcat` / `zgrep`), then deleted. Allow it once in ⚙ Setup Settings → Decoder Logging ("Allow logging to disk"), then pick per decoder in its tab: **Logging** **Log** (events, text messages, positions, incidents) or **Log All** (also raw frames and the messages a control channel repeats); voice transcripts by the Transcription panel's **Logging**. Decoders that report positions (ADS-B, AIS ...) have **Positions every** beside it: how often one aircraft's / ship's position is written. |
+| **Decoder Logging** | Saves what the decoders report to JSON Lines files on the receiver: a folder per decoder, one file per day (`decoder_logs/adsb/adsb-YYYY-MM-DD.jsonl`; transcripts in `transcripts/`). A finished day stays plain for **Keep** days (7), then gzipped for **Then compressed** days (30; read with `zcat` / `zgrep`), then deleted. Allow it once in ⚙ Setup Settings → Decoder Logging ("Allow logging to disk"), then pick per decoder in its tab: **Logging** **Log** (events, text messages, positions, incidents) or **Log All** (also raw frames and the messages a control channel repeats); voice transcripts by the Transcription panel's **Logging**. Decoders that report positions (drone telemetry, ADS-B ...) have **Positions every** beside it: how often one aircraft's position is written. |
 | **IQ & Audio Recorder** | Records **IQ of every antenna** (coherent mode: the full 2.4 MHz or one VFO's band, as a SigMF collection - see `SIGMF.md`) or the **audio of one or more VFOs** (WAV / Opus), for 10 s .. 24 h or until the drive's reserve; refuses what can't fit. **Open** plays an IQ recording back through the receiver (spectrum, VFOs, decoders, DoA, map); download as one `.sigmf` archive, upload one from elsewhere. |
 | **Scanner** | Discrete frequency-list scanner (needs wideband mode). Load/save/new scan files, per-frequency enable, squelch, dwell time; locks onto and reports active frequencies. Start / Next controls. |
 | **Continuous Scanner** | Sweeps for active signals automatically — either within the current bandwidth or across a **wideband MHz range** (e.g. 88–108). Adjustable squelch, dwell, and signal-decay; lists tracked signals as they appear. |
@@ -195,7 +195,7 @@ receiver → decimation processor → 8 FFT workers → FM processor → web ser
 DoA HTTP server (8081) → status monitor. ~23–28 threads total — intentional
 oversubscription on 4 cores, since most are I/O-bound.
 
-**Key design choices** (details in `OPTIMIZATION_SUMMARY.md`, `CLAUDE.md`, `docs/dev/`):
+**Key design choices** (details in `CLAUDE.md`, `docs/dev/`):
 - Compiler auto-vectorization for IQ conversion (beats hand-written NEON here).
 - Per-VFO decimator: integer decimation only, the cheapest split into stages of 2-8
   (a cost model of the kernels picks it; halfband stages for 2), the mixer folded into
@@ -262,8 +262,9 @@ commit and built by `make` as a static library without FFTW / libfec
 | `AUDIO_SAMPLE_RATE` | `48000` | **Must match the browser's native rate** (see console) |
 | `VFO_BW_MIN_HZ` / `VFO_BW_MAX_HZ` | 1 kHz / 2.4 MHz | A VFO takes any width in between; integer decimation only (by a divisor of 2.4 MHz), no resampling |
 
-For deeper architecture and tuning notes, see `CLAUDE.md` (rules), `docs/dev/` (one file per feature), `OPTIMIZATION_SUMMARY.md`,
-and `../docs/dev/suite-reference.md` (full server + client system).
+For deeper architecture and tuning notes, see `CLAUDE.md` (rules), `docs/dev/`
+(one file per feature) and `../docs/dev/suite-reference.md` (full server +
+client system).
 
 ## Licence
 

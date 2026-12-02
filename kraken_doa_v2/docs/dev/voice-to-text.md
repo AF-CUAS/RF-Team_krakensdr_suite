@@ -24,25 +24,23 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   DECODER ON and the decoder decoding voice (`DigitalDecoder::takes_voice()`:
   the lead plugin's `kp::Info::voice`; Auto detect still searching: any of
   its plugins; set by the engine's housekeeping) the decoder's voice; a
-  decoder of NO voice (analog_id, pagers, adsb ...) leaves the ANALOG path below
+  decoder of NO voice (every shipped one) leaves the ANALOG path below
   to the VFO, as without one - and names the transcript after the
   decoder's talker (`DigitalDecoder::lead_talker`: the lead plugin's open
-  talker that started first, e.g. "CTCSS 88.5" / "88.47 Hz" as from / to;
-  `feed_analog(.., tid, tlabel)`; another talker after it while the gate
-  stayed open splits the transcript where the first one was last named, as
+  talker that started first as from / to; `feed_analog(.., tid, tlabel)`;
+  another talker after it while the gate stayed open splits the transcript
+  where the first one was last named, as
   `Worker::digital` does) - `dig::set_voice_tap_handler` (one
   global handler) gets the lead plugin's W_AUDIO 8 kHz + plugin id + its
   talker + RF, on the decoder's worker thread. The talker: the open one on
   the channel the plugin says its audio is from (`kp::Host::audio_channel`
   -> wire AUDIO_CHANNEL 34 -> `Runner::audio_channel`, reset on a restart;
-  the dmr plugin sends the timeslot it plays via `RxContext::voice_channel`),
-  else the open talker that STARTED first (decoders play the first to
-  talk). It was the most recent one across channels: with both DMR slots
-  busy, slot 1's speech was named after slot 2's radio and split when that
-  call ended (review 2026-10-13). `voice_tap()` also counts as VOICE_WANTED, so the
-  vocoder runs while nobody listens (a pager / non-voice decoder gives
-  nothing). Otherwise ANALOG: data_receiver feeds `v2t::feed_analog` after
-  the digital push (same stream: beamformer output when it ran, else the
+  `RxContext::voice_channel` in plugins/lib), else the open talker that
+  STARTED first (decoders play the first to talk). `voice_tap()` also counts
+  as VOICE_WANTED, so voice is
+  decoded while nobody listens. Otherwise ANALOG: data_receiver feeds
+  `v2t::feed_analog` after the digital push (same stream: beamformer output
+  when it ran, else the
   listened-to channel) with the VFO's demod and a gate = its squelch_open
   when the squelch is on (FFT or Digital), else
   `check_squelch_in_range(.., AUTO_SQUELCH_DB 10 dB)` - the same FFT test as
@@ -63,7 +61,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   digital ends `DIGITAL_GAP_MS` 1.5 s after the last voice, or at a talker
   change. Unnamed audio ("" / "?") after a named talker only marks where it
   began (`Tap::anon_from`): the next name decides - the same radio = one
-  transmission (P25 closes a talker after a 0.75 s pause), another radio =
+  transmission (a decoder may close a talker after a short pause), another
+  radio =
   `split()` there (the next radio's first frames come before the plugin
   names it); a transmission that starts unnamed adopts the first name.
   RF move > 500 Hz / demod / rate change ends the transmission. < 0.4 s
@@ -297,8 +296,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   ptest/voicetest (scripted decoded voice + talkers through the real plugin
   protocol): unit 1234567 -> TG 100 11.0 s, 7654321 right after (split at
   the change), "?" then 5550001 (adopted) - texts right, from / to in the
-  log; call 2 named only 0.6 s in -> call 1 exactly 11.0 s; `VT_MODE=dmr`:
-  slot 2's radio keys up during slot 1's call (talker with a later end,
+  log; call 2 named only 0.6 s in -> call 1 exactly 11.0 s; two
+  timeslots: slot 2's radio keys up during slot 1's call (talker with a later end,
   audio played after) -> 1001 one 11.0 s transcript, 2002 its own.
   run_dl.sh: empty models folder -> "no model", `VOICE2TEXT_DOWNLOAD:tiny.en`
   (progress, the VAD model too, a 2nd refused while running) -> model ->
@@ -308,9 +307,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (headless Chromium, 34 checks): box, cards, tab, search, filter, escaping
   of injected markup, CSV formula guard, clip play / stop (native Ogg Opus
   and the forced decoder fallback - the whole clip decoded), "audio is
-  gone", the clip line, toggles, settings, tab kept over a reload. No P25
-  voice recording here and no mbelib (DMR / D-STAR / NXDN): real vocoders
-  not tried. Cutting + clips (make_bc.sh / run_bc.sh, 3 antennas): a 36 s
+  gone", the clip line, toggles, settings, tab kept over a reload. Cutting +
+  clips (make_bc.sh / run_bc.sh, 3 antennas): a 36 s
   WBFM station (JFK + Apollo + Micro Machines, no pre-emphasis in the
   generator) -> 5.5 / 11.9 / 7.9 / 11.4 s pieces, the first cut at JFK's
   pause ("... ask not" | "what your country ..."); a 25 s two-way -> 22.2 +

@@ -23,10 +23,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   Invert option went, 2026-11-19 - an older host sent "rf_hz,inv"), sent by
   `send_settings` when it moves > 10 Hz and after a (re)start; offline
   `--rf HZ` or the sidecar's `rf_hz`) / option_choices (an option's list
-  known only at run time - dab's programmes - as value / label pairs, wire
+  known only at run time, as value / label pairs, wire
   OPTION_CHOICES 42; *Digital decoders* has the host side; the offline test
   prints the final lists); `kp::Option` key/label/default/choices "v=Label|..."/help/hidden
-  - hidden: no control in the panel, set by a table row click; dab's Programme),
+  - hidden: no control in the panel, set by a table row click),
   helpers `plugins/sdk/kraken_dsp.hpp`, the shared library `plugins/lib/`,
   guide `plugins/SDK.md` (written for LLMs too)
 - `plugins/Makefile` builds `lib/build/libkrakendig.a`, then links each

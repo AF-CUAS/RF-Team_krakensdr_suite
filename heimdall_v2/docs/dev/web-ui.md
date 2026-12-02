@@ -212,7 +212,7 @@ and touch events:
   the controls locking and unlocking); a drifted / no-verdict check and a
   broken STATE; KerberosSDR uncalibrated / calibrating / stale / calibrated /
   with switches; the Wideband variant (badge, card, 6668 MHz range, an
-  alarm); wideband scan and independent mode; `--ext_noise`; Windows; 4, 5
+  alarm); wideband scan and independent mode; `--ext_noise`; 4, 5
   and 8 channels; generic RTL-SDRs with 3 and 1 dongles; server text with
   HTML in it everywhere (escaped); the file with its placeholders unreplaced;
 - text: nothing over 40 characters outside tips, readouts and banners;

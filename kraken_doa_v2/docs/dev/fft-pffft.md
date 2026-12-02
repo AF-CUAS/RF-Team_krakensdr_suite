@@ -28,8 +28,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `kfft_simd()`. Results = FFTW's: forward e^-, unscaled, natural bin order
   (`pffft_transform_ordered`). ANY n: pffft takes n = 2^a 3^b 5^c and a
   multiple of 16 (real: 32) directly; any other n (lora's narrow channels,
-  dtv / cells OFDM sizes at the VFO rate, primes) goes through BLUESTEIN
-  on a pffft of the nearest valid m >= 2n - 1 (chirp angles from k^2 mod 2n
+  primes) goes through BLUESTEIN on a pffft of the nearest valid m >= 2n - 1
+  (chirp angles from k^2 mod 2n
   in integers + double, the filter's FFT kept in pffft's z-domain,
   `pffft_zconvolve_scale`) - ~3 transforms of m. In place and unaligned
   buffers work (unaligned ones are copied through an aligned scratch).
@@ -37,10 +37,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `FFTProcessor::export_wisdom` and the wisdom file are gone); one plan per
   executing thread (it owns its scratch)
 - Ported: fft_processor (per-channel spectra, beamformed FFT), beamformer
-  (SNR FFT, FD-DAS 256 forward / inverse), plugins beacon406, cells
-  (dsp_util Fft + tools/cell_gen), analog_id (r2c), dme, dtv (dsp_util Fft),
-  flarm, ils (incl. r2c), ism, lora (channelizer, phy, search, decoder),
-  wildlife; `sdk/tools/make_testsignal.py` compiles .cpp generators with
+  (SNR FFT, FD-DAS 256 forward / inverse), plugins flarm, lora
+  (channelizer, phy, search, decoder); `sdk/tools/make_testsignal.py` compiles
+  .cpp generators with
   `-I../external/pffft` + libkrakendig.a. heimdall_v2 followed the same day
   (its own copy of these files, `FftPlan` on pffft directly - heimdall_v2/
   CLAUDE.md *FFT (pffft)*); gr-krakensdr_v2 keeps FFTW (the user's call: GNU
@@ -68,7 +67,5 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   every frame; audio tones and beamformed (FD-DAS) tones identical; the
   beamformer's SNR-boost estimate the same spread; kraken_doa CPU 106.5-
   106.8 vs 106.6-107.5 % (equal). Debug playback through the pffft build
-  (t_pb_pf.py): ism-six-devices 6 / 6, lora-mesh-five 6 / 6, dtv-dvbt-paths
-  3 / 3, beacon406-five 5 / 5, cells-two-lte 2 / 2, wildlife-five-survey
-  5 / 5 talkers at their bearings
+  (t_pb_pf.py): lora-mesh-five 6 / 6 talkers at their bearings
 

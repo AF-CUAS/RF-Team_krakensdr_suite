@@ -24,13 +24,10 @@ the component files win.
   reassociation would change results. `std::abs` of a complex stays a
   `hypotf` call without fast-math: heimdall's correlation uses
   `std::sqrt(std::norm(z))` / a norm compare for its whole-array loops.
-  macOS: Apple clang has no `-fcx-fortran-rules`, and libc++ writes the
-  recovery into `<complex>` itself; `mac/fast_complex.h` (force-included)
-  supplied `*`, `*=` and `norm` without it (removed with the macOS port, 2026-12-02)
   Measured 2026-10-23 (the user's question): the plugins with `-ffast-math
   -fno-finite-math-only` decoded 34 / 35 test transmissions identically (one
   printed time 1 ms off) for 1.8 % less CPU, with `-ffinite-math-only` too
-  32 / 35 changed (adsb altitudes `nan m`, cells found no cell); heimdall's
+  32 / 35 changed (adsb altitudes `nan m`); heimdall's
   correlation benchmark -1 % - not taken
 - kraken_doa: `-Ofast` (= `-O3 -ffast-math` + `-ffinite-math-only` +
   `-fallow-store-data-races`) replaced by `-O3 -ffast-math
@@ -51,11 +48,10 @@ the component files win.
   `"hz": NaN` - the -Ofast build took both (the broadcast list and
   saved_frequencies.json then held `nan`: invalid JSON), the new one refuses
   them ("bad position" / "bad frequency"). A build from before recompiles
-  every object once (`obj/.flags`), on the Pi and on Windows
+  every object once (`obj/.flags`)
 - A stamp of the compiler flags (`build/.flags`, `plugins/lib/build/.flags`,
-  kraken_doa's `obj/.flags` since 2026-10-23; every platform - it was
-  `WIN_MARCH` on Windows only) recompiles everything when the flags change,
-  so an existing build picks new flags up
+  kraken_doa's `obj/.flags` since 2026-10-23) recompiles everything when the
+  flags change, so an existing build picks new flags up
 - `-mcpu=native` / `-march=native` builds run only on the kind of CPU they
   were built on (a Pi 5 build on a Pi 4: illegal instruction) - build on
   the device (install.sh, the Dockerfile do). Since 2026-11-15 the flags
@@ -81,10 +77,6 @@ the component files win.
   coherence events; converged 13.8 vs 14.0 % of a core (3 rounds, ranges
   overlapping: unchanged). Plugins: all 34 debug-playback test
   transmissions decoded offline by A and B - outputs identical 34 / 34 (bar
-  timing lines), CPU 41.0 -> 38.1 s (-7 %): lora -12..-23 %, p25 -19 %,
-  adsb -13 %, cells -7 %, dtv -6 %, the rest within +-5 %. Build on the Pi:
-  heimdall 51 -> 41 s, plugins 151 -> 158 s. -O3 found two snprintf
-  truncations (`fmt()` 64-byte buffers in dme and cells: the "not a DME
-  frequency" fact and the cells "the VFO sees N % ..." note were cut off) -
-  fixed
+  timing lines), CPU 41.0 -> 38.1 s (-7 %): lora -12..-23 %, adsb -13 %. Build
+  on the Pi: heimdall 51 -> 41 s, plugins 151 -> 158 s
 

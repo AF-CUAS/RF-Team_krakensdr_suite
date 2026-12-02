@@ -11,12 +11,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (kraken_plugin.hpp; `kp::Info::map = true` makes the decoder tab offer
   "🗺 Plot on map" - also shown once a decoder has points; off until the
   user ticks it). Stored per decoder in its `Report` (above), sent only
-  while ticked. Reporting today: adsb (aircraft), aprs (stations / objects /
-  items, marker from the APRS symbol, course / speed from `ccc/sss`, killed
-  objects removed, ttl 1 h), dmr (GPS info LC -> the talking radio: id =
-  radio ID from the slot's voice LC, label = talker alias), dstar (GPS
-  slow data: NMEA RMC / GGA with a valid checksum, DPRS with a valid
-  CRC-16/X.25 -> the MY callsign / DPRS callsign). The lib decoders use
+  while ticked. Reporting today: adsb, uat and flarm
+  (aircraft), sik and remoteid (drones), lora (nodes). The lib decoders use
   `dig::Report::map()` / `station()` (dig_common.hpp)
 - `MessageBuilders::build_map_message()`, 1 Hz on TOPIC_CTL (websocket_server
   map_timer, sent even when empty - it carries the station):

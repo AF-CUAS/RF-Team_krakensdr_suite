@@ -128,12 +128,12 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   by another FFT worker doesn't move it back)
 - DRAGS (2026-10-21, the user's "dragging is laggy and glitchy, it takes
   time to equalize after a retune"): heimdall's wideband scan retune
-  (`setup_wideband_frequencies`) is the full `rtlsdr_set_center_freq` per
-  tuner - not the coherent drag fast path -, one by one on Windows (~110 ms
+  (`setup_wideband_frequencies`) was the full `rtlsdr_set_center_freq` per
+  tuner - not the coherent drag fast path -, one by one then (~110 ms
   for 5), each tuner's 8091 header frequency flipping as it finishes, no
-  retuning flag, no cooldown; 8092 coalesces queued `set_frequency`s. The
-  first version froze the fill decisions for the settle time after every
-  retune (renewed by every drag step) and dropped them after 1 MHz: a
+  retuning flag, no cooldown. The first version froze the fill decisions for
+  the settle time after every retune (renewed by every drag step) and dropped
+  them after 1 MHz: a
   DVB-T drawn at 0 dB for most of a drag, 0.4-3.6 s to recover. Steps were
   dropped when a neighbour went out of reach: in a fast drag (~0.5 MHz per
   sweep) a moved tuner and the next unmoved one are > 2.4 MHz apart for a
@@ -149,8 +149,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (<= ~2 dB at the band edges); a few frames after a retune carry old
   samples under the new header frequency (heimdall's pipeline) - averaged
   in at the new place with weight alpha each. heimdall's wideband scan
-  retunes take the drag fast path since 2026-10-21 (Windows 114 -> 74 ms per
-  step on the KrakenSDR - heimdall_v2/CLAUDE.md *Drag retunes*). Not done:
+  retunes take the drag fast path since 2026-10-21 (heimdall_v2/CLAUDE.md *Drag
+  retunes*). Not done:
   the page panning locally while dragging (it waits for frames: the display
   follows the receiver - 140-210 ms behind in the drag test, modelled on the
   full path's ~110 ms sweep; the fast path's 40 ms less per step not measured
@@ -202,9 +202,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   more than 0.47 dB (one display step) over 60 s, carriers on the 4
   boundaries; the main build 4.24 dB in tuners 1-3. kraken_doa CPU 7.7 vs
   9.9 s over 91 s (the stitch's sort gone). DRAG (fake_wbd.py = heimdall in
-  wideband scan mode following each retune like the Windows one - tuners
-  one by one, 22 ms each, header per tuner, data 8 ms after it, latest
-  command wins; 16384-sample packets; a 7.6 MHz block 20 dB over the noise
+  wideband scan mode following each retune - tuners one by one, 22 ms each,
+  header per tuner, data 8 ms after it, latest command wins; 16384-sample
+  packets; a 7.6 MHz block 20 dB over the noise
   fixed in RF; t_wb_drag.py plays drags as WIDEBAND_FREQ steps every 50 ms -
   600 -> 604 MHz in 50 kHz, back in 100 kHz, a 6 MHz jump, 606 -> 596 MHz in
   250 kHz = 5 MHz/s - and reads every type 7 frame of the whole band): the

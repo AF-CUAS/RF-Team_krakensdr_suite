@@ -92,10 +92,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   one there; Esc / Cancel = back
 - Tuning `sfTune(id | entry, {tuner})`: checks first (connected, in
   FREQ_MIN..FREQ_MAX unless the decoder is a fixed-frequency one, a VFO
-  held on a FIXED frequency - `sfFixedLock`: ADS-B, AIS - needs the entry to
+  held on a FIXED frequency - `sfFixedLock`: ADS-B - needs the entry to
   have a decoder) - nothing changes when refused; then on the SELECTED VFO:
   the decoder (`digSetModeFor`, OFF = `digToggle`; a fixed-frequency plugin
-  tunes by itself and ends there; a `lock_vfo` one - ism - puts the VFO on
+  tunes by itself and ends there; a `lock_vfo` one - lora - puts the VFO on
   its tuner's centre), the demod (`setDecimatorDemodMode`, which sets that
   mode's usual bandwidth) and the bandwidth (exactly - any width) -
   both skipped on a locked VFO -, then `sfTuneHz` (was mkTune): a VFO

@@ -449,7 +449,7 @@ sends):
 | Scanner: + Add without one | alert | No scanner configuration | create or load one first | OK | - |
 | Scanner: + Add | 3 x prompt + 2 alerts | Add frequency | fields Frequency (MHz, 24-1766), Bandwidth (kHz, 0.1-2400), Label (empty = the frequency) - the old error texts under the fields | Add | `SCANNER_LOAD_CONFIG:{...}` |
 | Scanner: Remove (a row) | confirm | Remove frequency | `<label> (<MHz>) from the scanner list?` | Remove | `SCANNER_LOAD_CONFIG:{...}` without it |
-| Decoder tab (Pagers): incidents' Clear | confirm (inline) | Clear incidents | Remove every incident (N)? | Clear | `INCIDENTS_CLEAR` |
+| Decoder tab (text messages): incidents' Clear | confirm (inline) | Clear incidents | Remove every incident (N)? | Clear | `INCIDENTS_CLEAR` |
 | Assistant: a conversation's x | confirm | Delete conversation | `"<title>" and its files?` | Delete | `AI_SESSION_DELETE:<id>` |
 | Assistant: an identification's Forget | confirm (inline) | Forget identification | `<name> at <MHz> MHz?` | Forget | `AI_MARK_DELETE:<id>` |
 | Array calibration: Reset | confirm | Reset array calibration | Forget the N aircraft packets collected so far? (nothing collected: no question) | Reset | `ARRAY_CAL_RESET` |
@@ -660,8 +660,8 @@ downwards without a limit worth worrying about, a strip does not. So:
 - **Voice to Text** (`v2t`; the sidebar box `voice-to-text` until
   2026-11-17 - *voice-to-text.md*). On top a card in the same look
   (`#v2t-card`, `v2tRenderSetup`) with the state from the voice2text
-  status: *Checking…* / *Not set up* (`v2tInstallHtml()`: the command for
-  the receiver's OS, or the Windows package's note) / *No speech model* /
+  status: *Checking…* / *Not set up* (`v2tInstallHtml()`: the command to
+  run) / *No speech model* /
   *Set up* (the model, how many are downloaded); the box's `?` is in the
   card's header. Then the box's controls in the dialog's own rows (`.lbl`
   above, `.row`, `.sec` headings): *Speech model* - Model, Download + Get
@@ -703,9 +703,9 @@ every moved control once and inside the tab; the cog's tooltip, the title,
 the four tabs in order, on one line inside the dialog at 1700 and 400 px
 and wrapped, uncut and inside at 320 px (also with the warning on the tab); the
 receiver's "not set up" card, the `?` on screen; simulated states (set up,
-no model, error with escaped text, multilingual, a download running,
-Windows source tree / package) with the receiver's messages held: card,
-rows, controls filled, the tab's warning only while VFOs are ticked; every
+no model, error with escaped text, multilingual, a download running) with the
+receiver's messages held: card, rows, controls filled, the tab's warning only
+while VFOs are ticked; every
 control's command from a click, Enter or a change (Enter in Words to expect
 doesn't close the dialog); a real Transcribe tick on D0 -> the card's
 "Not installed" link and the panel's link open the tab; a stored layout

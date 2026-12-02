@@ -154,9 +154,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   track (`lrHit`, 8 px; after markers / decoder points / masts / AI layers)
   jumps there; ⤢ (fit all) includes the drive; the status line's "No
   positions yet" hint is left out while the strip is open
-- Tests (job scratch ae566749 lr/; node = Pinokio's v24, MSYS2 g++ for the
-  C++): the SQLite reader vs Python's sqlite3 on 512 B / 4 / 64 KB pages,
-  overflow BLOBs, WITHOUT ROWID, ALTER TABLE, UTF-16, an uncheckpointed WAL
+- Tests (job scratch ae566749 lr/): the SQLite reader vs Python's sqlite3 on
+  512 B / 4 / 64 KB pages, overflow BLOBs, WITHOUT ROWID, ALTER TABLE, UTF-16,
+  an uncheckpointed WAL
   (12 / 12); every Android sample CSV (krakensdr_rdf_android root +
   travelsimulator/) parsed - three drives of the same "redoubt" transmitter
   (2021 400 MHz, 2021 "home", 2022 416.588 MHz) agree within ~150 m (r95

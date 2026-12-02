@@ -8,7 +8,7 @@ the component files win.
 Architecture, configuration, every client feature in summary, key
 algorithms, dependencies, testing, performance. The topic files next to
 this one hold the sections that were moved out of it (run-and-deploy,
-windows, librtlsdr-fork, macos, compiler-flags, licensing).
+librtlsdr-fork, compiler-flags, version, licensing).
 
 ## Project Overview
 
@@ -168,7 +168,7 @@ See `heimdall_v2/CLAUDE.md` → *Coherence-Loss Detection and Recovery* and *Pip
 7. MUSIC processor → Direction of arrival estimation
 8. WebSocket → Broadcast to browser (port 8080)
 
-**Optimizations** (see OPTIMIZATION_SUMMARY.md):
+**Optimizations**:
 - Compiler auto-vectorization for IQ conversion (faster than manual NEON)
 - Per-VFO decimator: block FIR stages, split as a cost model finds cheapest
   (halfband stages, the mixer folded into the first stage)
@@ -434,7 +434,7 @@ decoders `kraken_doa_v2/plugins/`
   waterfall (its settings + data); ⚙ Setup Settings → Decoders shows
   the plugin list
   (Auto detect ticks, ↻ re-scan); WS
-  `DIGITAL_MODE:id:OFF|AUTO|PLUGIN:<id>` (old names P25/DMR/... still map),
+  `DIGITAL_MODE:id:OFF|AUTO|PLUGIN:<id>` (old names still map),
   `DIGITAL_OPT:id:verbose|log|pos_s|map|<plugin>.<key>:value` (plugin-declared
   options); persisted in the VFO snapshot. See
   `kraken_doa_v2/CLAUDE.md` for the design
@@ -455,7 +455,7 @@ them (soft-limited) into the one Opus stream the page plays. WS
 DECIMATORS snapshot head as list positions ("0,2", "-1" = none). LATENCY
 CONTROL (2026-10-23 - after a CPU spike the audio stayed late against the
 spectrum for good): the audio timer sends the packets due by the steady
-clock on every platform (Linux's uSockets ran one callback for any number
+clock (uSockets ran one callback for any number
 of missed timerfd ticks), and both jitter buffers - each VFO's ring and the
 page's AudioWorklet - drop what they held beyond their floor for a whole
 window (2 s / 3 s; 0.1 s / 0.15-1 s floors, the page's adapting to feed
@@ -463,9 +463,7 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
 
 **Web Mapper output (built-in)**:
 - The DoA client streams legacy "doapost" records to the KrakenSDR web mapper
-  directly (`kraken_doa_v2/src/networking/web_mapper.cpp`) — the old Node.js
-  `web_mapper_middleware/` is DEPRECATED and no longer needs installing or
-  running (run.sh / install.sh never referenced it; Node is not required)
+  directly (`kraken_doa_v2/src/networking/web_mapper.cpp`)
 - Configure from the client web UI sidebar ("🌐 Web Mapper" panel): enable
   toggle, mode (KrakenPro Cloud via WSS to map.krakenrf.com:2096, or Local
   Network WS broadcast on port 8021), KrakenPro API key, server URL, local
@@ -603,8 +601,8 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   Enter, <= 1 request a second; a pin with the position in every form + 📍
   Add as marker. 🏠 = the station (was ⌖), 🎯 = the estimated transmitter
   (📡 DF heat map / ⏯ replay; again = the next)
-- Shows the positions decoder plugins report (`kp::Host::map_point`: ADS-B
-  aircraft, APRS stations, DMR GPS, D-STAR GPS / DPRS) per VFO decoder whose
+- Shows the positions decoder plugins report (`kp::Host::map_point`: drones,
+  aircraft, LoRa nodes) per VFO decoder whose
   "🗺 Plot on map" is ticked in its decoder tab (off by default,
   `DIGITAL_OPT:id:map:0|1`, saved with the VFO), plus the station and range
   rings. kraken_doa pushes `{"map":...}` once a second (changed points + the
@@ -732,10 +730,10 @@ leaves it out) with the models in `docker-data/whisper_models/`
 - Source per VFO, not what the 🔊 speakers play: its digital decoder's voice when the
   decoder is on and decodes voice (no shipped one does; its output via `dig::set_voice_tap_handler`, with the talker's unit ID /
   talkgroup; cut at talker changes), else - no decoder, or one of no voice
-  (`DigitalDecoder::takes_voice()`: analog_id, pagers ...) - its analog demod
+  (`DigitalDecoder::takes_voice()`) - its analog demod
   (NBFM / AM / WBFM) of the same stream, cut by its squelch (squelch off: 10
   dB over the noise in the FFT), named after the decoder's talker if it has
-  one (analog_id: "MDC 1029", "CTCSS 88.5"; `DigitalDecoder::lead_talker`). Bearing during
+  one (`DigitalDecoder::lead_talker`). Bearing during
   each transmission in coherent mode with DoA on
 - `src/voice2text.cpp`: one worker thread (taps, queue <= 40 / 10 min,
   helper process); the helper (`PluginProcess`, nice 10, one job at a time,
@@ -876,7 +874,7 @@ uca_scene.py` (scenes on the UCA), `decoder --file x.cf32 --channels 5
 --uca 0.12` (each talker's bearing offline). A decoder plugin that knows who
 transmits reports it (`kp::Host::talker` / `talker_end`, `Info::talkers`,
 with the frames' exact sample times; `kp::Talker::channel` for concurrent
-transmissions - DMR timeslots; id "?" = a busy channel whose radio isn't
+transmissions - timeslots; id "?" = a busy channel whose radio isn't
 named yet). adsb: every accepted message as a
 `kp::Talker::packet` (exact samples) - the VFO keeps per-16-sample
 covariances for 1.5 s while packets come, each aircraft's lobe = its
@@ -953,7 +951,7 @@ format: `kraken_doa_v2/SIGMF.md`): `src/recorder.cpp`, `recorder_audio.cpp`,
 `kraken_doa_v2/CLAUDE.md` *Digital squelch*): squelch methods are FFT Peak
 and Digital (the eigenvalue methods were removed - saved values map to
 FFT). Digital opens while the decoder reports valid frames (+1.5 s, or the
-plugin's `kp::Info::squelch_hold_s` - analog_id 0.35 s) and the
+plugin's `kp::Info::squelch_hold_s`) and the
 VFO's DoA is published from exactly the confirmed samples
 (`TalkerDoa::set_digital` -> `MUSICProcessor::publishFromCovariance`; MUSIC's
 own frames held) - interference / noise between the frames never reaches
@@ -1192,13 +1190,13 @@ control-port status JSON as `channel_comp` (`amp_db` is always 0).
 
 **Drag retunes**: coherent and wideband scan retunes close together (a drag,
 within 400 ms - up to 1 s while the previous step isn't finished; wideband
-scan since 2026-10-21: 114 -> 74 ms per step on Windows) use the librtlsdr fork's
+scan since 2026-10-21) use the librtlsdr fork's
 `rtlsdr_set_center_freq_fast` (PLL autotune clock left at 128 kHz between
 steps, lock still read every step); the coherence watchdog (400 ms quiet)
 and every noise-source switch-on (`set_bias_tee_all_devices(true)`, which
 every calibration goes through) finish them with `rtlsdr_finish_tune`.
-8092 drag step, 5 tuners (2026-10-19): Windows (one by one) 114 -> 74 ms
-(fast path off / on); Raspberry Pi 5 (parallel threads) 19.0 -> 14.4 ms
+8092 drag step, 5 tuners (2026-10-19), fast path off / on: Raspberry Pi 5
+(parallel threads) 19.0 -> 14.4 ms
 (00606c0: 48.1), since the noise-source off write runs in parallel too
 (5 dongles 18.3 -> 3.8 ms; before: 33.4 -> 28.7, 00606c0 62.5), see
 heimdall_v2/CLAUDE.md *Drag retunes*

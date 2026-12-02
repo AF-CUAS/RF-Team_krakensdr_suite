@@ -95,8 +95,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   demodulates with its own `FMDemodulatorRobust` per VFO (the live audio's
   demodulator: filters, de-emphasis, levels) at 48 kHz; demod DIGITAL = the
   decoder's voice via the new record tap (`DigitalDecoder::set_record_tap`,
-  `dig::set_record_voice_handler`; the vocoder runs as for Voice to Text;
-  the worker sets the tap on every recorded VFO's decoder each second, so a
+  `dig::set_record_voice_handler`; the
+  worker sets the tap on every recorded VFO's decoder each second, so a
   decoder switched on later is tapped too) x6 to 48 kHz, put on the VFO's
   clock (silence where there is none). Squelch on and closed = silence, or
   left out (`RECORDER_AUDIO_SKIP`). Files `<name>_D<vfo>_<MHz>.wav|.opus`:
@@ -205,8 +205,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   GPS track 29 points -> playback moves the station, rdf "gps" 15 m/s;
   shutdown mid-recording -> final metadata "kraken_doa shut down"; foreign
   sigmf-python recordings (3-antenna ci16 collection with spatial geometry
-  only -> 130.0 deg; 1-channel cf32 at 240 kHz interpolated); debug playback
-  regression (ais-four-ships 4/4 within 0.1 deg)
+  only -> 130.0 deg; 1-channel cf32 at 240 kHz interpolated)
 
 **DoA recording with an IQ recording (`RECORDER_DOA:0|1`, 2026-12-02):** persisted
 `recorder_doa`, default off; checkbox "DoA recording too" in the IQ options. Start

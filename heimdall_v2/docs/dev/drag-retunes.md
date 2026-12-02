@@ -26,7 +26,7 @@ inside a wideband drag) and `fast_tune_pending`; `fast_wideband_allowed()`
 settled -, no recovery, no downconverter); a failed wideband drag step goes
 once more on the full path (logged); `finish_fast_retunes` retunes a tuner
 it finds unlocked at its wideband scan frequency when the library lost it.
-Measured on the KrakenSDR (Windows, 5 tuners, 8092 `set_frequency` reply,
+Measured on the KrakenSDR (tuners one by one, 5 tuners, 8092 `set_frequency` reply,
 steps 50 ms apart; job scratch 0d0a7cca hw_*): 114.0 -> 74.0 ms median per
 step (max 123 -> 83) for 25 / 100 / 250 kHz steps in the FM band, a drag
 across the 109.5 MHz divider boundary and 100 kHz steps at 595 MHz; the
@@ -48,9 +48,9 @@ drag state - a new calibration entry point that skips that call (noise
 already on) must call `finish_fast_retunes()` itself. A tuner the finish
 finds unlocked is retuned on the full path (twice), else
 `signal_coherence_lost("PLL not locked after a drag")`. Closing the handles (element-count change, reopen) drops the
-pending state. Windows tunes the dongles one by one, Linux in parallel threads
+pending state. The dongles are tuned in parallel threads
 (`for_each_tuner`; each thread only its own handle and result slot, the
-atomics written only under `device_io_mutex`), both with the fast path. A
+atomics written only under `device_io_mutex`). A
 step after the finish (0.4-1 s stepping) goes back to the full path: the
 finish + the next 128 kHz write would cost more than it saves.
 `RTLSDR_TUNE_SPAN_AUTOTUNE` (128 kHz inside the N / SDM write) is NOT
@@ -58,23 +58,12 @@ passed: it saved only a drag's first step (72.7 -> 61.7 ms, measured with an
 earlier library), later steps cost the same. Measured 2026-10-19 (5
 streaming tuners, 40 steps of 25 kHz 50 ms apart, 8092 `set_frequency`
 reply; library details docs/dev/librtlsdr-fork.md):
-- Windows (one by one): first step 112.8 ms (full path, 5 transfers per
-  tuner), step 2 writes 128 kHz once (4), later steps 74.0 ms median (3: `R5`
-  register 4, `W15+2` N / SDM, `R3` lock; fast path off 114.0 ms, 5); the
-  watchdog's finish (`R3` lock read, `W1a` 8 kHz, 2 per tuner) 0.41-0.45 s
-  after the last step; a recalibration started mid-drag finished the tuners
-  0.11-0.14 s after the last step, before the noise-source GPO write; steps
-  during a recovery took the full path and left nothing pending; typed jumps
-  7-8 transfers per tuner (full path); a gain change 7, no PLL write; 0
-  coherence events. With the 5000 us PLL settle wait (Pi numbers below
-  too): later steps 73.9 ms, typed jumps +12-13 ms (5 tuners x ~3 ms at
-  divider crossings)
 - Raspberry Pi 5 (parallel threads; transfers per dongle incl. the dummy
   read and the noise-source GPIO read + write; 3 runs): first step 18.5-19.5
   ms (8), step 2 7, later steps 14.3-14.5 ms median (6; fast path off 19.0
   ms, 8; 00606c0 48.1 ms, 20); the tuners are done 10.1 ms into a step (fast
   off 14.8, 00606c0 43.9). begin_retune_cooldown re-asserts noise-off on
-  every retune (its skip when already off is `#ifdef _WIN32` only), and
+  every retune, and
   set_bias_tee_all_devices switches the dongles through for_each_tuner
   (results logged after the loop; ext_noise / wideband / kerberos switches
   stay sequential after it): the 5 dongles' `Sr3001` / `S3001` take 3.8 ms,
@@ -88,9 +77,9 @@ reply; library details docs/dev/librtlsdr-fork.md):
   ms); phases reconverged in 2.6-3.6 s; 0 coherence events
 - Pi, FIXED (Nagle): every ~10th step used to reply ~12 ms later with the
   same USB span - a 2 Hz status broadcast fell inside each slow step and
-  the reply came 40.1-47.0 ms after it: Nagle + Linux's 40 ms delayed ACK,
-  as TCP_NODELAY on 8092 was set only on Windows; TCP_QUICKACK on the
-  client removed it. heimdall now sets TCP_NODELAY on every platform
+  the reply came 40.1-47.0 ms after it: Nagle + Linux's 40 ms delayed ACK;
+  TCP_QUICKACK on the
+  client removed it. heimdall now sets TCP_NODELAY on 8092
   (tcp_control_server.cpp; 8091 / 1234 stream bulk samples and keep
   Nagle). Measured 2026-10-20, no TCP_QUICKACK on the client: 0 late
   replies in 3 fast-path runs (4 of each 40-step drag's steps had a
@@ -118,17 +107,14 @@ reply; library details docs/dev/librtlsdr-fork.md):
   channel(s) X - tuners inconsistent, coherence recovery forced"`), a
   failed Wideband LO retune and an independent-mode tuner that failed (the
   others took it). Measured 2026-10-20 with injected tuner-write failures
-  (LIBUSB_ERROR_IO, never retried; Windows also drop / land / 4 PIPE
-  stalls in a row) on Windows and the Pi 5: set_frequency, set_gain and a
+  (LIBUSB_ERROR_IO, never retried) on the Pi 5: set_frequency, set_gain and a
   drag step replied the error with the previous frequency / gain (a drag
   step: the step before's; the next steps went through), every tuner's
   registers afterwards equal to those before the command (a drag step:
   only 0x1a differs, the full-path rollback's 8 kHz), all locked; cooldown
-  + recalibration, reconverged in 3.9-4.1 s (Windows drag: 2.1 s after
-  its end), 0 coherence events; a failed
-  restore: coherence_events 0 -> 1, recovered in 11.5 s (Windows) / 13.3
-  s (Pi); heimdall kept running. Windows replies 193-330 ms (normal drag
-  steps 74). A single PIPE stall was retried by the library and replied
+  + recalibration, reconverged in 3.9-4.1 s, 0 coherence events; a failed
+  restore: coherence_events 0 -> 1, recovered in 13.3 s;
+  heimdall kept running. A single PIPE stall was retried by the library and replied
   success. Not tested: independent mode, the Wideband LO failure, the web
   UI path, a failed restore that leaves the tuners really on different
   frequencies (the forced recovery flushes and recalibrates, it doesn't
@@ -140,8 +126,8 @@ reply; library details docs/dev/librtlsdr-fork.md):
 
 Needs a fork with the call (`#ifdef RTLSDR_TUNE_KEEP_AUTOTUNE`: the code
 still compiles the full path only against an older one, but the Makefile and
-CMake now require krakenrf/librtlsdr 578b43d - `RTLSDR_FIX_MARK`, every
-platform, the Dockerfile pins it); they also rebuild / check
-`../librtlsdr/build/src/librtlsdr.a` against the fork's sources on every
-platform, since a new header with an old library would fail the link.
+CMake now require krakenrf/librtlsdr 578b43d - `RTLSDR_FIX_MARK`, the
+Dockerfile pins it); they also rebuild / check
+`../librtlsdr/build/src/librtlsdr.a` against the fork's sources, since a new
+header with an old library would fail the link.
 

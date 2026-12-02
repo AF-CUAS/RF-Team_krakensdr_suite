@@ -18,7 +18,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   itself that need it (like ads-b, AIS etc)." So:
   - **A folder per decoder**: `<dir>/<name>/<name>-YYYY-MM-DD.jsonl`, `<name>`
     = the record's `dec` (the plugin id: `adsb/adsb-2026-11-19.jsonl`,
-    `ais/`, `pagers/` ...). Per decoder, not per VFO: two VFOs running ADS-B
+    `sik/` ...). Per decoder, not per VFO: two VFOs running ADS-B
     write one file, told apart by each line's `vfo` / `mhz` (the record
     format did not change; `dec` stays in every line, files get copied
     around). **Incidents** go to the file of the decoder whose page it was
@@ -35,8 +35,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     reserves (con, prn, aux, nul, com1-9, lpt1-9) and on our own folders
     (`transcripts`, `voice_clips`) so a plugin of that name can't mix with
     them. No path can leave `<dir>`. Folders are created with
-    `diskutil::mkdirs` (the compat layer's call: `create_directories` on
-    Windows).
+    `diskutil::mkdirs`.
   - **The old combined files** (`<dir>/decoders-YYYY-MM-DD.jsonl[.gz]`,
     written before this) stay where they are, are not split, stay
     searchable, and age by the same rule (below). Today's, if the program is
@@ -131,8 +130,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   - The page shows it in the decoder's head row right after the Logging
     select, **only for decoders that report positions**: the plugin's
     static capability `kp::Info::map` ("map" in the plugin list; the same
-    capability that offers "Plot on map" - ADS-B, AIS, APRS, UAT, FLARM,
-    radiosonde, VDL2, DMR / D-STAR GPS, LoRa, 406 MHz), not "a point was
+    capability that offers "Plot on map"), not "a point was
     seen" (`digReportsPositions(tab, st)`; the status' `map_capable` only
     when the plugin isn't in the list). "Positions every [10] s", the
     meaning in its tooltip; greyed and disabled (the value still shown)
@@ -243,9 +241,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `dig::set_log_allowed(enabled)` + the VFO's Log All -> its Runners send
   OPTION `log_raw=0|1` (handled in plugin_host.cpp, not passed to the
   decoder; `set_raw_wanted` and the "Raw frames" tick until 2026-11-19) ->
-  `kp::Host::raw_wanted()`. ADS-B: Mode S hex + level dB; APRS: TNC2;
-  pagers: "POCSAG RIC n Ff baud" + message codewords' 20 data bits, "FLEX
-  <speed> <cycle.frame> <phase> capcode n V<type>" + vector + message words
+  `kp::Host::raw_wanted()`. ADS-B: Mode S hex + level dB
 - File: `<dir>/<decoder>/<decoder>-YYYY-MM-DD.jsonl` (LOCAL date;
   `<dir>/decoders-YYYY-MM-DD.jsonl` before 2026-11-19), one JSON object per
   line: `t` (local ISO 8601 with ms + UTC offset), `vfo`, `mhz` (VFO RF; not
@@ -352,8 +348,9 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   beside it to the section (`setDlgOpen('declog')` - a disabled option
   can't be clicked)
 - Test (scratchpad h/t_declog.py + e2e3): a TEST build (ports 1808x) fed
-  synthetic POCSAG, started with `TZ` set so local midnight came 2 min later:
-  5 s write steps, rotation + gzip at midnight with the boundary records on
+  synthetic decoder data, started with `TZ` set so local midnight came 2 min
+  later: 5 s write steps, rotation + gzip at midnight with the boundary
+  records on
   the right side, retention (7-day-old kept, 8+ deleted, foreign files kept),
   startup gzip of an unfinished old day, folder change / refusal, type and
   on/off changes, no writes while off
@@ -385,8 +382,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   and D1 without -> Log (verbose kept / off), a VFO without a decoder ->
   Off, a stored list without `position` still writing positions, a list
   with `raw` -> Log All with raw frames, the stored master switch off ->
-  nothing written. Incidents were checked by reading only (no pager signal
-  with a geocodable address on the test receiver)
+  nothing written. Incidents were checked by reading only
 - Test of the files, retention and Positions every (2026-11-19, scratch
   `test_logfiles.py` + two C++ harnesses). Harness 1 (`names_test.cpp`,
   64): `safe_folder_name` on plugin ids, odd ids (`..`, slashes, `/abs`,
@@ -395,15 +391,15 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   age 0-60 at (7, 30), (7, 0), (0, any), (1, 1), young gz, parts, today,
   and the option string's `ps` (missing / bad / round trip). Harness 2
   (`declog_harness.cpp`, 29): the real decoder_log.cpp with the decoder
-  and playback calls stubbed - transcripts from NBFM and dmr in
+  and playback calls stubbed - transcripts from NBFM and a voice decoder in
   `transcripts/` only, an incident in its plugin's folder, the odd ids'
   folders and nothing outside the log folder, idle files closed (fds read
   from /proc), a playback / not allowed / Logging Off writing nothing,
   `day_files`, and no pass before `settings_restored()`. End to end, the
-  TEST build behind the fake heimdall streaming the ADS-B test transmission
-  (then the AIS one, converted to 2.4 MS/s cu8): ADS-B on two VFOs -> one
-  file `adsb/adsb-<today>.jsonl` with both VFOs, nothing combined; AIS on a
-  third -> `ais/ais-<today>.jsonl`; D0 at 1 s and D1 at 10 s -> per aircraft
+  TEST build behind the fake heimdall streaming an
+  ADS-B test transmission (then another decoder's): ADS-B on two VFOs -> one
+  file `adsb/adsb-<today>.jsonl` with both VFOs, nothing combined; the other on a
+  third -> its own file; D0 at 1 s and D1 at 10 s -> per aircraft
   positions >= 0.99 s / >= 9.9 s apart and D0 >= 3x D1; the file open while
   logging and closed 20 s after the last record (`KRAKEN_DECLOG_IDLE_S=20`);
   nothing written during a debug playback; retention on fabricated day
@@ -415,7 +411,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   gz ratio for that set; Disk lasts for known numbers; the assistant's
   search (decoder folders plain and gz, transcripts, old combined plain and
   gz, the decoder filter); the page's field (only for decoders with
-  positions - Pagers has none -, greyed states, real typing, clamping),
+  positions, greyed states, real typing, clamping),
   the Files block, the old receiver, the old command, the migration of a
   stored global (25) and a stored `ps` winning over it.
 

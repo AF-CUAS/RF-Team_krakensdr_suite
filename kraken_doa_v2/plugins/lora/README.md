@@ -265,10 +265,7 @@ one channel as before, no bearings). Antenna 0 is decoded exactly as before;
 the antennas' input is kept 0.87 s in 8 bits per I / Q (`despread.hpp`
 `RawRing`, 2^21 samples - the RTL's own resolution, 21 MB for 5 antennas;
 long enough for the search's probes, which decode up to 0.8 s of history).
-(A kraken_doa from before 2026-10-16 fed one antenna on a VFO where a
-decoder that corrects its frequency - D-STAR, P25, ... - had run before,
-e.g. this playback after another: the fact then says "one antenna" in
-coherent mode with DoA on; fixed in kraken_doa's AFC mixer.)
+
 
 Before, each frame was a packet whose covariance kraken_doa cut out of its
 stream through the frame's channel filter - and it DROPPED both packets
@@ -507,8 +504,8 @@ SAMPLES_MC cost about what it saves).
 - Several packets on the SAME channel overlapping in time cannot both be
   decoded (one receiver per channel); collisions are lost.
 - With every antenna, antenna 0 is decoded (as the spectrum's antenna selector defaults to; a
-  weaker antenna 0 decodes less - combining the antennas for decoding, as
-  ism does, isn't done). A frame decoded without enough clean de-spread
+  weaker antenna 0 decodes less - combining the antennas for decoding isn't
+  done). A frame decoded without enough clean de-spread
   symbols (the input already gone, a probe's oldest history) gives no
   bearing. An ID shared by transmitters < ~30 deg apart, or by three, is not
   split.

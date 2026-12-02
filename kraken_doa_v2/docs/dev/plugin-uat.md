@@ -18,7 +18,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (+ = ADS-B 0xEACDDA4E2, - = uplink, its complement); peak refined to 0.1
   sample, levels from the sync (<= 4 bit errors), Gardner timing loop (mu
   0.03 sample per transition; +-80 ppm clocks fine)
-- RS (`rs.cpp` = radiosonde's generic GF(256) decoder; on-air byte i =
+- RS (`rs.cpp` = a generic GF(256) decoder; on-air byte i =
   x^(n-1-i), a "correction" into the shortened zeros = failure): long
   RS(48,34) with type != 0 first, then basic RS(30,18) type 0; uplink 6 x
   RS(92,72) de-interleaved (on-air 6 i + b). poly 0x187, fcr 120, prim 1

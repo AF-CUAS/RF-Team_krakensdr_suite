@@ -27,7 +27,7 @@ for (size_t i = 0; i < num_samples; i++) {
 - Zero function call overhead
 - Predictable memory access for cache optimization
 
-**NEVER replace this with arm_neon.h intrinsics!** See `OPTIMIZATION_SUMMARY.md` for benchmarks.
+**NEVER replace this with arm_neon.h intrinsics!**
 
 **DC correction** (`convert_uint8_to_complex_float_tracked_dc`, used by the
 data receiver): each channel's DC offset is an EMA of packet means (k = 0.05
@@ -86,9 +86,9 @@ vectorized: a libm `log2f` per bin, 8.5 ns on the Pi 5 (its comment's
 "hardware log2f / VLOG2" doesn't exist on ARMv8), ~29 % of kraken_doa's CPU
 with no VFO decimated (~2.6 % of a core; per tuner FFT'd, so 5x that in
 independent mode). Now 2.7 ns a bin on the Pi (glibc would vectorize
-std::log2f in the straight loop too: 2.5), 0.39 ns on the dev PC's Ryzen
-(MinGW has no vector log2f: 2.6 there) - one implementation, the same values
-on every platform. `tools/fast_log_test.cpp` (93.6 M values 1e-15 .. 1e6 +
+std::log2f in the straight loop too: 2.5), 0.39 ns on the dev PC's Ryzen - one
+implementation, the same values everywhere. `tools/fast_log_test.cpp` (93.6 M
+values 1e-15 .. 1e6 +
 the three loop shapes timed)
 
 ### 4. FM Demodulation
@@ -402,7 +402,7 @@ make deps  # Ubuntu/Debian
 
 ## Additional Documentation
 
-- `OPTIMIZATION_SUMMARY.md`: Detailed performance analysis and benchmark results
+
 - `AGENTS.md`: Development workflow and contribution guidelines
 - `../CLAUDE.md`: suite-wide rules; `../docs/dev/`: the long-form suite notes (suite-reference.md, run-and-deploy.md, librtlsdr-fork.md, compiler-flags.md, licensing.md)
 - `../heimdall_v2/CLAUDE.md`: Heimdall server architecture

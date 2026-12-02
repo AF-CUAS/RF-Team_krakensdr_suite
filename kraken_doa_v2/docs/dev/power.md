@@ -314,14 +314,9 @@ documented rule for this user, mode 0440, checked before install,
 idempotent, `--power-only --uninstall` / `POWER_BUTTONS=0` remove only the
 rule, a refused check installs nothing, root and unknown options are
 refused, nothing else is called; `bash -n` (no shellcheck on the dev box).
-No MinGW / zig here: the Windows and glibc syntax checks of power.cpp were
-not run (the change is plain C++20, no new headers).
 
 Not tested: anything with real privileges (no real `systemctl poweroff` /
 `reboot`, no sudo rule installed, `install-pi-service.sh` not run), a
 Raspberry Pi, the boot service, Docker (compose file and restart policy
-reviewed only), Windows (`shutdown.exe`, the launcher's supervisor and the
-SeShutdownPrivilege check are compile-checked nowhere - no MinGW on the dev
-box) and macOS (its probe branch only syntax-checked by forcing it on
-Linux), heimdall's restart end to end with dongles (its command is
+reviewed only), heimdall's restart end to end with dongles (its command is
 unit-tested, its shutdown path is the existing one).

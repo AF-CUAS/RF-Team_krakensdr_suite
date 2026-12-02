@@ -20,10 +20,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   reported a valid frame within `DIGITAL_SQUELCH_HOLD_MS` 1.5 s - or the
   plugin's own hold, `kp::Info::squelch_hold_s` (`--info`
   "squelch_hold_s", `PluginInfo::squelch_hold_s`, the engine's
-  `hold_ms_by_`; analog_id 0.35 s: it reports a valid span every 50 ms while a
-  tone is there, and 1.5 s would pass 1.5 s of noise after every
-  transmission) (`digitalSquelchOpen` -> `DigitalDecoder::squelch_open`,
-  the engine's `last_valid_by_` per plugin) - the pipeline's squelch_open,
+  `hold_ms_by_`; for a decoder of a continuous signal, where 1.5 s would pass
+  1.5 s of noise after every transmission) (`digitalSquelchOpen` ->
+  `DigitalDecoder::squelch_open`, the engine's `last_valid_by_` per plugin) -
+  the pipeline's squelch_open,
   the audio gate, the web mapper
 - The DoA (coherent, `dig_doa` in the pipeline): MUSIC runs with its publish
   held (`setPublishHold`) and `TalkerDoa::set_digital(true)` keeps the
@@ -32,7 +32,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (`dig_confirm`: only what wasn't taken yet - `dig_done_` - and is still in
   the ring; >= 16 samples): valid frames with their samples (wire VALID with
   a payload -> `TalkerSpan::signal`), talker transmissions (as they grow;
-  "?" too), packets (their own covariance, channel-filtered for AIS).
+  "?" too), packets (their own covariance, filtered to their channel).
   `TalkerDoa::update` (rdf sampler, 10 Hz) publishes at most every
   `DIG_PUBLISH_MS` 200 ms: R of the samples confirmed since, averaged with
   the previous like the processor's frames (`getCovarianceAveragingAlpha`)
@@ -52,11 +52,11 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   frames)" only while the decoder is on (`sqEffMethod`, `digDecoderOn`;
   the card rebuilds when the decoder goes on / off); Digital hides the dB
   slider (and the spectrum's squelch line) and shows a one-line note
-- Tests (scratchpad acal/): `dig_sim.py` (POCSAG bursts from 60 deg every
+- Tests (scratchpad acal/): `dig_sim.py` (data bursts from 60 deg every
   4 s + an FM interferer in the gaps from 200 deg, 5-element UCA r 0.5 m at
   145 MHz; `file` / `serve` = a fake heimdall) + `t_dig.py` against the
-  test build: no squelch 47 / 53 % pager / interferer bearings, Digital 100 %
-  pager, open 50 % of the time (expected 49 %), FFT at 5 dB 44 / 56 %,
+  test build: no squelch 47 / 53 % burst / interferer bearings, Digital 100 %
+  burst, open 50 % of the time (expected 49 %), FFT at 5 dB 44 / 56 %,
   Digital with the decoder off = FFT, EIGEN_AUTO -> FFT; `t_sq_ui.py`
   (headless Chromium: methods offered, rows, OPEN / CLOSED following the
   bursts, decoder off / on).

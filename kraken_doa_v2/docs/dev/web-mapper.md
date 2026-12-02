@@ -6,18 +6,16 @@ loaded automatically. *Italic* topic names refer to the other files in this
 folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 "above" / "below" meant elsewhere in the old file.
 
-**Web Mapper output (built-in, replaces web_mapper_middleware):**
+**Web Mapper output (built-in):**
 - `src/networking/web_mapper.cpp` streams one legacy "doapost" record per VFO
   to the KrakenSDR web mapper — the record is built from the SAME capture
   helpers as DOA_value.html / the DoA logger (`capture_doa_records()`), so it
   stays byte-compatible with the external contract with map.krakenrf.com and
-  the Android app. The old Node.js `web_mapper_middleware/` is deprecated and
-  no longer needed (no Node/npm install, nothing extra to run)
+  the Android app
 - Two modes: `remote` (WSS client to the KrakenPro cloud map; hand-rolled
   TLS WebSocket client over OpenSSL — uWS is server-only) and `local` (plain
   WebSocket broadcast server, default port 8021, for LAN map clients). The
-  local-mode HTTP settings endpoint the middleware had (port 8042) is gone:
-  config lives in the sidebar now
+  config lives in the sidebar
 - Remote mode also REGISTERS the station: the legacy flat settings.json
   schema is pushed on connect/change (1 s hash-guarded check) with a ping
   every 10 s, and settings pushed BACK by the cloud are applied to the
@@ -44,9 +42,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `web_mapper:{enabled,mode,state,clients,records,error}`; the sidebar
   "🌐 Web Mapper" panel drives it all
 - The cloud connection VERIFIES the server certificate (system CA store +
-  hostname; map.krakenrf.com serves a valid `*.krakenrf.com` cert). The
-  legacy middleware didn't, which let anyone on the network path pose as
-  the map server and collect the API key. `KRAKEN_WEB_MAPPER_INSECURE=1`
+  hostname; map.krakenrf.com serves a valid `*.krakenrf.com` cert). Without it
+  anyone on the network path could pose as the map server and collect the API
+  key.
+  `KRAKEN_WEB_MAPPER_INSECURE=1`
   (environment) turns verification off for a self-hosted server with a
   self-signed certificate. A cloud settings push can NOT change the server
   URL (`mapping_server_url` is ignored) - that stays a local, web-UI-only

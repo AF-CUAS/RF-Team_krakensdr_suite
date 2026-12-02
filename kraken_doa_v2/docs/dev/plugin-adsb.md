@@ -105,6 +105,5 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     busy 55 -> 89 %, ~6 dB more sensitive, noise 0, 0 wrong anywhere;
     numbers in the README. `adsb_gen.py` got `replies` (DF4/5/20/21 per
     aircraft) and `moving` (scene) - both opt-in, the playback's cache
-    unchanged. digi_test's Windows build line needs src/ai_sandbox.cpp +
-    src/geo_address.cpp now (dig_plugin.cpp calls aisandbox)
+    unchanged. digi_test's build line: *digital-decoders.md*
 
