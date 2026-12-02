@@ -19,7 +19,8 @@
 #
 # Usage:
 #   ./install.sh                # install deps + librtlsdr fork + build both apps
-#   JOBS=2 ./install.sh         # override parallel build jobs (default: by RAM, 1-3)
+#   JOBS=2 ./install.sh         # override parallel build jobs (default: by RAM, 1-3;
+#                               # x86_64: up to every core)
 #   CLEAN=1 ./install.sh        # force a clean rebuild of the apps
 #   SKIP_DEPS=1 ./install.sh    # skip apt install (still builds librtlsdr + apps)
 #   SKIP_RTLSDR=1 ./install.sh  # skip the librtlsdr fork build/install (heimdall's
@@ -51,6 +52,12 @@ if [[ -z "${JOBS:-}" ]]; then
     if   (( MEM_MB >= 7000 )); then JOBS=3
     elif (( MEM_MB >= 3500 )); then JOBS=2
     else                            JOBS=1
+    fi
+    # an x86_64 PC (not a Pi): every core, at 2 GB of RAM a job
+    if [[ "$(uname -m)" == x86_64 ]]; then
+        JOBS=$(( MEM_MB / 2000 )); CORES="$(nproc 2>/dev/null || echo 1)"
+        if (( JOBS > CORES )); then JOBS=$CORES; fi
+        if (( JOBS < 1 )); then JOBS=1; fi
     fi
 fi
 

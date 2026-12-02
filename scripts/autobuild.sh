@@ -22,7 +22,8 @@
 #       apt: missing dependencies fail the build with a hint to run
 #       ./install.sh once.
 #   JOBS=2 scripts/autobuild.sh build ...   parallel jobs (default: by RAM,
-#                                           1-3, like install.sh)
+#                                           1-3, x86_64 up to every core;
+#                                           like install.sh)
 #
 # Bash 3.2 compatible.
 set -uo pipefail
@@ -242,6 +243,12 @@ if [[ -z "${JOBS:-}" ]]; then
     if   (( MEM_MB >= 7000 )); then JOBS=3
     elif (( MEM_MB >= 3500 )); then JOBS=2
     else                            JOBS=1
+    fi
+    # an x86_64 PC (not a Pi): every core, at 2 GB of RAM a job
+    if [[ "$(uname -m)" == x86_64 ]]; then
+        JOBS=$(( MEM_MB / 2000 )); CORES="$(nproc 2>/dev/null || echo 1)"
+        if (( JOBS > CORES )); then JOBS=$CORES; fi
+        if (( JOBS < 1 )); then JOBS=1; fi
     fi
 fi
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "autobuild.sh: JOBS must be a positive number" >&2; exit 2; }

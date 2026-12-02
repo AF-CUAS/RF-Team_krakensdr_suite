@@ -35,7 +35,7 @@ else ifeq ($(findstring arm,$(ARCH)),arm)
 else
     # x86 and others
     CXXFLAGS += -march=native -mtune=native
-    $(info Detected $(ARCH) architecture - using scalar optimizations)
+    $(info Detected $(ARCH) architecture - compiling for this CPU (-march=native))
 endif
 
 # Check if uWebSockets exists locally

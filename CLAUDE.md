@@ -67,7 +67,7 @@ make -C kraken_doa_v2/plugins PLUGIN=<id>                         # one plugin
 ```
 
 - Use at most 3 parallel jobs on a Pi (`-j3`, never `-j4` / `nproc`): more
-  can crash it (install.sh picks 1-3 jobs by RAM).
+  can crash it (install.sh picks 1-3 jobs by RAM; on x86_64 up to every core, 2 GB each).
 - The web UIs need no rebuild. kraken_doa reads its page per request (edit,
   refresh the browser); heimdall reads `index.html` once at startup (edit,
   restart heimdall).
