@@ -18,13 +18,14 @@ It is made of two programs:
 | **Heimdall** | Reads the tuners and keeps them coherent (sample and phase calibrated) | `http://krakensdr.local:8070` |
 | **KrakenSDR DOA** | Everything you use: spectrum, VFOs, audio, direction finding, decoders, map, recorder | `https://krakensdr.local:8080` |
 
-It runs on the Raspberry Pi 4 / 5 (the main target), x86_64 Linux,
-natively or in Docker.
+It runs on Linux only: the Raspberry Pi 4 / 5 and x86_64 PCs (such as a
+mini PC), natively or in Docker. Any computer's browser can open the web pages.
 
 ## Contents
 
 - [Install](#install)
 - [Run](#run)
+- [Update](#update)
 - [Features](#features)
 - [Optional setup](#optional-setup): voice codecs, Voice to Text, the AI assistant, plugins
 - [More documentation](#more-documentation)
@@ -35,13 +36,15 @@ natively or in Docker.
 ### Raspberry Pi and Linux
 
 ```
-git clone https://github.com/krakenrf/krakensdr_suite
+git clone https://github.com/AF-CUAS/RF-Team_krakensdr_suite.git krakensdr_suite
 cd krakensdr_suite
 ./install.sh
 ```
 
 This installs the packages it needs and builds both programs and every
-decoder. You may need to reboot afterwards. `WHISPER=1 ./install.sh` also
+decoder. It needs a Debian-based system (Raspberry Pi OS, Debian, Ubuntu).
+Reboot afterwards, so that the realtime limits apply. Build on the computer
+that will run it: a build is made for that computer's CPU. `WHISPER=1 ./install.sh` also
 sets up [Voice to Text](#voice-to-text).
 
 ### Docker (Linux)
@@ -58,7 +61,7 @@ sudo usermod -aG docker $USER          # then log out and back in
 echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/blacklist-dvb_usb_rtl28xxu.conf
 sudo modprobe -r dvb_usb_rtl28xxu
 
-git clone https://github.com/krakenrf/krakensdr_suite
+git clone https://github.com/AF-CUAS/RF-Team_krakensdr_suite.git krakensdr_suite
 cd krakensdr_suite
 docker compose up -d                   # first run builds the image (~5 min on a Pi 5)
 ```
@@ -103,6 +106,9 @@ shows the error (for missing packages, run `./install.sh` once).
 **Start at boot (Pi).** `./install-pi-service.sh` installs a service that
 runs `run.sh` at every boot; `./install-pi-service.sh --uninstall` removes
 it. For a hardware variant: `VARIANT_FLAGS=--wideband ./install-pi-service.sh`.
+If the suite isn't in `~/krakensdr_suite`, put `APP_DIR=$PWD` in front. On a
+PC also add `BOOT_MODE=keep` (leaves the desktop / console choice alone; the
+script is written for the Pi and not yet tested on a PC).
 
 **Version.** The bottom of the KrakenSDR DOA sidebar and the top right of
 Heimdall's page show the version of the code, e.g. `r294 · 63a4917` (commit count and commit;
@@ -133,6 +139,27 @@ switches). Not with generic RTL-SDRs or the KrakenSDR Wideband. After
 updating, rebuild and restart **both** programs (`./run.sh stop`, then
 `./run.sh`): a heimdall that is still running has the old control port, and
 the button then says "heimdall is too old for this".
+
+## Update
+
+Clone once, then pull. In the suite's folder:
+
+```
+./run.sh stop
+git pull --ff-only
+./run.sh                               # rebuilds what changed, then starts
+```
+
+With the boot service, use `sudo systemctl stop krakensdr` and
+`sudo systemctl start krakensdr` instead of the `run.sh` commands. Run
+`./install.sh` again only when an update needs new packages. Settings,
+recordings and logs are not in git, so a pull leaves them alone.
+
+If the pull is refused, `git status` shows files edited on this computer:
+`git stash`, pull, then `git stash pop` to get the edits back.
+`git remote -v` should show `AF-CUAS/RF-Team_krakensdr_suite`.
+
+Docker: `git pull --ff-only && docker compose up -d --build`.
 
 ## Features
 
@@ -260,6 +287,11 @@ Direction finding needs Coherent mode.
 
 - **Live bearing.** MUSIC DoA for every VFO, as a plot and as a lobe and
   bearing line on the map.
+- **Bearing tracker for moving transmitters** (a drone, for example). Set
+  **Tracking** in the MUSIC DoA box: a Kalman filter per VFO smooths the
+  bearing, shows how fast it turns and keeps it going between bursts. Its
+  constants can be tuned live. Not yet tested with real hardware. Details:
+  [doa-tracking.md](kraken_doa_v2/docs/dev/doa-tracking.md).
 - **A bearing per transmitter.** When a signal names its transmitter (a
   radio ID, callsign, aircraft address, ship, sonde serial, cell ID ...),
   each one gets a bearing from its own transmissions only. Several radios
@@ -374,7 +406,12 @@ active frequency, so that all are heard, decoded and transcribed at once.
   compressed day with `zcat adsb/adsb-2026-11-01.jsonl.gz` (or `zgrep`).
   How often an aircraft's or a ship's position is written is the decoder's
   **Positions every** (in its tab, beside Logging).
-- **DoA Recording**: the bearings to CSV or SQLite.
+- **DoA Recording**: the bearings to CSV or SQLite. With SQLite, tick **Raw
+  frames** before starting to also log every MUSIC frame (bearing,
+  covariance, power, the tracker's output), for testing tracking filters
+  offline. The columns are in
+  [doa-tracking.md](kraken_doa_v2/docs/dev/doa-tracking.md). **Upload** adds
+  a log from your computer to the saved recordings.
 - **Voice to Text**: tick **Transcribe** on a VFO and what is said there
   is written down by a speech-to-text model running on the receiver. No
   account, nothing sent anywhere. It works on analog voice and on decoded
