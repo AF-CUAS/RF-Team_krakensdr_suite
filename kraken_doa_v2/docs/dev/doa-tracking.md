@@ -162,7 +162,8 @@ Map (the DF section's drawing, `rdfDrawTracks`): layer **Track**
 default) - per VFO selected in the DF card, from the station: the tracked
 COMPASS bearing (`doaToCompass(az, station heading)`, like the lobes; no
 heading -> nothing drawn) as an amber line to the map edge with a dark
-casing, a +-2 sigma wedge out to the lobe radius (200 m on the ground: `mapLobeR`), dashed while coasting,
+casing, a +-2 sigma wedge out to the lobe radius (200 m on the
+ground: `mapLobeR`), dashed while coasting,
 grey once lost, a label (`D0 294deg +33.4deg/s (coasting)`, the rate in
 compass sense) and the last 10 s as fading lines (`doaTrackHist`, a
 bearing every 0.5 s). Not with a talker selected in the DF card. The

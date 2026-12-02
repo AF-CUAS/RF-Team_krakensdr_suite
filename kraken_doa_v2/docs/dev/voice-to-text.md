@@ -271,7 +271,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   opened (`mapToggle` / `rpShow('map')` from the DoA tab), centred on the
   place when it is off screen. `v2tLobeDraw` (after `rdfDraw`): from
   slat / slon, else the station now (`mapStationPos`); `rdfLobePath` at the
-  live lobes' radius (0.3 of the map), fill 0.16, dark edge + the colour
+  live lobes' radius (`mapLobeR`: 200 m), fill 0.16, dark edge + the colour
   DASHED (live lobes: solid in the VFO's colour); a tag (`.v2t-ltag` in
   `#map-v2t` over the canvas, made once per lobe, moved every draw: past
   the tip along the peak, kept inside the map) "● D0 17:18:19 · 🧭 60°"

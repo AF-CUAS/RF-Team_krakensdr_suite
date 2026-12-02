@@ -47,7 +47,7 @@ kraken_doa_v2/    client: spectrum, VFOs, audio, MUSIC DoA, decoders, map, recor
   liquid.mk  transcribe/ (whisper.cpp helper)  ai/ (assistant bridge)
 gr-krakensdr_v2/  GNU Radio source for heimdall's stream
 librtlsdr/        krakenrf/librtlsdr checkout (gitignored; built by make / install.sh)
-docker/ scripts/ .githooks/   container entrypoint; git clean filter + licence collection; pre-push hook
+docker/ scripts/ .githooks/   container entrypoint; git clean filter, licence collection, pre-flight check, offline map download; pre-push hook
 install.sh  run.sh  install-pi-service.sh  Dockerfile  docker-compose.yml
 ```
 

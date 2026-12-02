@@ -52,7 +52,7 @@ make -C plugins PLUGIN=<id>    # one plugin (a plugin that fails to compile only
 - `plugins/<id>/` decoders, `plugins/lib/` (libkrakendig), `plugins/sdk/`
   (plugin API `kraken_plugin.hpp` + `plugin_host.cpp`); the plugin guide is
   `plugins/SDK.md`.
-- `kraken_doa.html`: the whole UI (~24,500 lines). The `// Globals` block
+- `kraken_doa.html`: the whole UI (~32,700 lines). The `// Globals` block
   sits near the top; sections are marked by comment titles ("📡 STATION ON
   THE MAP", "👁 VIEWSHED", ...), which the topic files cite.
 - `tools/`: offline benches and validators (`decim_bench.cpp`,
@@ -229,14 +229,14 @@ the job's scratch directory (not committed). The established setup:
 | Plugins: ACARS, VDL Mode 2, ADS-B, AIS, ISM, LoRa, Pagers, RDS, DAB / DAB+, Radiosonde, FLARM / OGN, Digital TV, LTE / 5G NR, Pulse radar, 1030 MHz, UAT, DME, ILS / VOR, Analog FM IDs, 406 MHz, 121.5 MHz beacons, Wildlife | `plugin-acars.md`, `plugin-vdl2.md`, `plugin-adsb.md`, `plugin-ais.md`, `plugin-ism.md`, `plugin-lora.md`, `plugin-pagers.md`, `plugin-rds.md`, `plugin-dab.md`, `plugin-radiosonde.md`, `plugin-flarm.md`, `plugin-dtv.md`, `plugin-cells.md`, `plugin-radar.md`, `plugin-ssr1030.md`, `plugin-uat.md`, `plugin-dme.md`, `plugin-ils.md`, `plugin-analog-id.md`, `plugin-beacon406.md`, `plugin-beacon121.md`, `plugin-wildlife.md` |
 | Analog TV (PAL/NTSC luma + display); TEMPEST screen reconstruction (auto/manual video-mode detection, display, source DoA); deep-reconstruction plan | `plugin-analogtv.md`, `plugin-tempest.md`, `tempest-deep-plan.md` |
 | Plugin video display channel (`host.video_frame`, the per-VFO canvas) | `plugins/SDK.md` *Video frames* |
-| Map pane and decoder map points | `map.md` |
+| Map pane and decoder map points; offline map (`/offline_map/*`) | `map.md` |
 | Station on the map; map search | `station-on-map.md`, `map-search.md` |
 | Saved frequencies and map markers | `saved-frequencies.md` |
 | Saved-frequency scan (plan, wideband mode, calibration hold, one VFO per frequency) | `saved-frequency-scan.md` |
 | OpenStreetMap masts layer | `osm-masts.md` |
 | Viewshed; path loss (P.1812, ITM, P.2108, coverage) | `viewshed.md`, `path-loss.md` |
 | Incident map (pager addresses) | `incident-map.md` |
-| Mobile direction finding; log replay (and uploading a DoA log into Saved recordings) | `mobile-df.md`, `log-replay.md` |
+| Mobile direction finding; log replay (with planned missions and the drone's GPS log; uploading a DoA log into Saved recordings) | `mobile-df.md`, `log-replay.md` |
 | Drive mode (the map full-window, one big bearing, big buttons, Day / Night, wake lock) | `drive-mode.md` |
 | Range from signal strength (level -> dBm, calibration, the sweep, the posterior); a VFO's level on mouseover | `range.md` |
 | Array calibration from ADS-B (experimental) | `array-calibration.md` |

@@ -736,7 +736,8 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   Thunderforest, Stadia Maps, HERE or a custom XYZ URL with the user's own
   API key (⚙ Setup Settings in the top bar, per browser; `kraken_doa_v2/docs/dev/map.md`)
   (no map library, no CDN): without internet it keeps working on
-  a lat/lon grid with a notice. Shown with the 🗺 DoA & Map button on the right-hand
+  a lat/lon grid with a notice, or on the offline map install.sh downloads
+  (USGS tiles, `GET /offline_map/*`; `map.md` *Offline map*). Shown with the 🗺 DoA & Map button on the right-hand
   rail (it shows / hides the whole right pane, MUSIC DoA included); a tab
   next to MUSIC DoA in coherent mode, the whole right pane otherwise; resizable; view settings per browser (localStorage)
 - 🔍 Search (2026-10-21; kraken_doa_v2/CLAUDE.md *🔍 Map search*):
@@ -1002,7 +1003,8 @@ mobile DF engine PORTED from `src/rdf_engine.cpp` (keep the two alike:
 `kraken_doa_v2/tools/replay_validate.mjs --cpp` + `tools/rdf_cmp.cpp`)
 fed like rdf_mapper.cpp. The strip at the bottom of the map plays it back
 (0.5-500x, scrub, step, click the track): track, vehicle, the moment's lobe
-+ bearing, bearing lines, power dots, the heat map + 95 % ellipse as known
++ bearing, a planned mission and the drone's GPS log (*Mission*, *Truth*: the
+DoA error), bearing lines, power dots, the heat map + 95 % ellipse as known
 at that moment (snapshots along the drive), Follow centring the vehicle
 every frame; long pauses shortened. A CSV a
 spreadsheet re-saved (timestamps as 1.68843E+12 = rounded to 2.8 h, padded

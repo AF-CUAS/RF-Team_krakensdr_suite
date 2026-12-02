@@ -123,7 +123,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   transparent below 8 %) drawn by `rdfGridDraw` - a square of 2 x half
   around c, turned by rot (nw / se from an older receiver), bearing lines (1.5x the
   range, older fainter), estimate X + 2.45-sigma (95 %) ellipse (dashed at the
-  edge), lobes (radius 0.3 of the map, dashed when held) + the peak line,
+  edge), lobes (radius 200 m on the ground, at least 40 px: `mapLobeR`; dashed when held) + the peak line,
   the heading tick. Heat map: the selected VFO's, or in All the only VFO
   that has one
 - Simulator (`tools/rdf_sim.cpp`, `g++ -std=c++20 -O2 -Iinclude

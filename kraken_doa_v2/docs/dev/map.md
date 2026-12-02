@@ -45,7 +45,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   tile drawn from a loaded lower-zoom tile; underneath always a lat/lon
   graticule, so with no internet the markers sit on a plain grid + an
   "offline" notice (tile errors in the last minute and no tile loaded for
-  30 s). Station = yellow mast + range rings (step to suit the zoom; the
+  30 s) - unless the receiver's offline map covers the place (*Offline map*
+  below). Station = yellow mast + range rings (step to suit the zoom; the
   mast can be selected and dragged - *📡 Station on the map*).
   Markers by `kind` (aircraft rotated by heading, vehicle, ship, station,
   person, point) in the VFO's colour, label + altitude, greyed after 30 s
@@ -305,3 +306,8 @@ nothing and the menu does not open. Its Layers are `mapLayHtml(['base',
   topo under light base maps, else satellite. The offline notice stays away and
   the attribution says so while it is drawn (`mapLocalAt`). No manifest (an older
   receiver, not installed): as before. kraken_doa itself still fetches nothing
+- Tests (WSL TEST build; headless Edge with every host but localhost
+  unreachable): satellite at z 11 - 20 and street at 15.5 drawn, the notice only
+  outside the area, no page errors; the route refuses `..` paths, other files and
+  a foreign Host; install.sh's step alone: complete, off, no internet (24 s, the
+  install goes on), bad place. Not tested: a whole install.sh run, the Beelink

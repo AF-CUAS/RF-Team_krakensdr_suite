@@ -13,7 +13,10 @@ git secret guards.
 - `./install.sh` installs apt dependencies, builds the librtlsdr fork (see
   *Dependencies*) and both apps. It does NOT remove distro RTL-SDR packages -
   heimdall links the fork statically, so gqrx, gr-osmosdr, rtl_433 etc. can
-  stay installed on the stock library.
+  stay installed on the stock library. It also downloads the offline map
+  (`scripts/offline_map.py`; `OFFLINE_MAP=0` = not, `OFFLINE_MAP="LAT,LON ..."`
+  = other places; resumes; a failure only warns; `kraken_doa_v2/docs/dev/map.md`
+  *Offline map*).
 - `./run.sh [--wideband|-w] [--kerberos] [--kerberos_sw|--kerberos-sw] [--ext_noise|--ext-noise]` starts
   both apps in a tmux split (`NO_TMUX=1` = headless, logs in `logs/`);
   `./run.sh check` is the pre-flight check (`scripts/preflight.py`, python3

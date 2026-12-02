@@ -123,7 +123,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     dup / nopos / nohdg / nolobe)
 - Page (globals block: `lrUi` - localStorage `kraken_lr` {speed, follow,
   track, lines (s: 0 off, 30, 120, 600, -1 all), lobe, heat, power, range
-  km}, rebuilt field by field -, `lr` the log, `lrOpen`, `lrReady`;
+  km, live, mission}, rebuilt field by field -, `lr` the log, `lrOpen`, `lrReady`;
   mapDrawNow -> `lrDraw` (after v2tLobeDraw: heat snapshot <= t, track -
   driven solid amber, to come dashed on a dark underlay, broken at pauses -,
   power dots, bearing lines of the window, the estimate's 95 % ellipse +
@@ -258,7 +258,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 **⏯ Logs without a position, Live on the map, missions and truth (2026-12-02):**
 - The team's replays "only show up on the compass like view": a recording made
   with no station location has lat / lon 0,0 in every row, the map drew
-  nothing (the DoA plot needs no position). `lrPlace`: a log with NO
+  nothing (the DoA plot needs no position). Reproduced with a simulated log;
+  the team's own recordings were not looked at. `lrPlace`: a log with NO
   positioned row takes the station's current position and, if its headings are
   all 0 / missing, its heading (a static station's field, else the live GPS /
   compass one); placed again when the station moves; the strip says so, or asks

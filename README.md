@@ -47,6 +47,10 @@ Reboot afterwards, so that the realtime limits apply. Build on the computer
 that will run it: a build is made for that computer's CPU. `WHISPER=1 ./install.sh` also
 sets up [Voice to Text](#voice-to-text).
 
+Run it with an internet connection: it also downloads the [offline map](#map)
+of the test area (~70 MB, ~7 minutes). `OFFLINE_MAP=0 ./install.sh` leaves it
+out, `OFFLINE_MAP="LAT,LON" ./install.sh` takes another place.
+
 ### Docker (Linux)
 
 Use this instead of `install.sh` / `run.sh`:
@@ -159,8 +163,10 @@ git pull --ff-only
 
 With the boot service, use `sudo systemctl stop krakensdr` and
 `sudo systemctl start krakensdr` instead of the `run.sh` commands. Run
-`./install.sh` again only when an update needs new packages. Settings,
-recordings and logs are not in git, so a pull leaves them alone.
+`./install.sh` again only when an update needs new packages, or
+`python3 scripts/offline_map.py` (with internet) if the offline map is not
+there yet. Settings, recordings, logs and the offline map are not in git, so
+a pull leaves them alone.
 
 If the pull is refused, `git status` shows files edited on this computer:
 `git stash`, pull, then `git stash pop` to get the edits back.
@@ -381,8 +387,8 @@ that `install.sh` downloads (USGS satellite and topo, US only, ~70 MB). The
 receiver serves it and the page uses it by itself when the online map can't be
 loaded: Satellite shows the imagery, Street the topo map. Another place:
 `python3 scripts/offline_map.py LAT,LON`, then reload the page (Docker: add
-`--out docker-data/kraken_doa/offline_map`). The DoA lobes keep their size on the ground (200 m),
-so they grow and shrink with the zoom.
+`--out docker-data/kraken_doa/offline_map`). The DoA lobes keep their size on
+the ground (200 m), so they grow and shrink with the zoom.
 
 ### Saved frequencies and scanning
 
