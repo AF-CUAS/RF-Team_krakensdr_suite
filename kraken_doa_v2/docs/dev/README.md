@@ -13,9 +13,8 @@ every session needs and points here.
 | `debug-playback.md` | Debug playback |
 | `decoder-log.md` | Decoder data log |
 | `decoder-plugins.md` | Decoder plugins |
-| `digital-decoders.md` | Digital voice / data decoders (engine, protocol receivers, decoder tabs) |
+| `digital-decoders.md` | Decoders (engine, decoder tabs) |
 | `digital-squelch.md` | Digital squelch |
-| `digital-voice.md` | Digital voice |
 | `doa-per-talker.md` | DoA per talker |
 | `doa-tracking.md` | Bearing tracker for moving emitters (Kalman, coasting, `DOA_TRACK:`) |
 | `drive-mode.md` | Drive mode: DF from a vehicle (the map full-window, one big bearing, big buttons, Day / Night) |

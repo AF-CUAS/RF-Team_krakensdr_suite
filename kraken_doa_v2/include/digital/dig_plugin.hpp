@@ -90,13 +90,6 @@ private:
     std::mutex scan_mu_;   // one scan at a time
 };
 
-// Digital voice codecs as the decoder plugins find them (runs
-// plugins/lib/build/codecs; blocks ~ms - call it off the uWS thread):
-// {"codecs":{"checked":true,"imbe_ok":..,"imbe":"..","ambe_ok":..,"ambe":"..","acelp_ok":..,"acelp":"..",
-//            "aac_ok":..,"aac":".."}}   (aac: the dab plugin's AAC library, DAB+; only when the
-//                                        codec check was built with plugins/dab/ there)
-std::string codec_status_message();
-
 // Runs argv (argv[0] = path; a bare name with search_path), returns its
 // stdout; false on failure/timeout (kproc::run_capture)
 bool run_and_capture(const std::vector<std::string>& argv, int timeout_ms, std::string* out,

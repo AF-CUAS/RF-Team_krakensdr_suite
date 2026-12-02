@@ -27,7 +27,7 @@ mini PC), natively or in Docker. Any computer's browser can open the web pages.
 - [Run](#run)
 - [Update](#update)
 - [Features](#features)
-- [Optional setup](#optional-setup): voice codecs, Voice to Text, the AI assistant, plugins
+- [Optional setup](#optional-setup): Voice to Text, the AI assistant, plugins
 - [More documentation](#more-documentation)
 - [Licence](#licence)
 
@@ -334,8 +334,8 @@ The map's **Layers** button (top left) picks the base map and turns on or off
 what is drawn on it - tracks, masts, the DoA lobes, bearing lines and heat
 map - and the tools with a panel of their own: Viewshed, Replay and Range.
 
-- **Decoded positions**: aircraft, ships, APRS stations, radios sending
-  GPS, sondes and more, with their tracks. Click a marker for its details.
+- **Decoded positions**: drones, aircraft and radios sending their
+  position, with their tracks. Click a marker for its details.
 - **Your own markers**: right-click (long press on a touch screen) →
   **Add Marker**. A marker lists the saved frequencies at that place.
 - **Search** (the magnifier): coordinates in any usual form, UTM, MGRS, Maidenhead
@@ -348,7 +348,8 @@ map - and the tools with a panel of their own: Viewshed, Replay and Range.
   beyond the line of sight (ITU-R P.1812, Longley-Rice or free space), and a
   path loss analysis between two points with the terrain profile and the
   link budget.
-- **Incident map**: street addresses in pager messages, looked up online
+- **Incident map**: street addresses in text messages a decoder plugin sends (no
+  shipped one does), looked up online
   and shown as markers for 24 hours.
 - **The station**: click and drag it to move it, or right-click →
   **Set station here**.
@@ -427,8 +428,7 @@ active frequency, so that all are heard, decoded and transcribed at once.
   a log from your computer to the saved recordings.
 - **Voice to Text**: tick **Transcribe** on a VFO and what is said there
   is written down by a speech-to-text model running on the receiver. No
-  account, nothing sent anywhere. It works on analog voice and on decoded
-  digital voice, and keeps each transmission's time, radio ID, bearing and
+  account, nothing sent anywhere. It works on analog voice, and keeps each transmission's time, radio ID, bearing and
   audio. Set it up once: [Voice to Text](#voice-to-text).
 
 ### AI assistant

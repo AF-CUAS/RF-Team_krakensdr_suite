@@ -177,8 +177,7 @@ the internet and writes / changes decoder plugins):
   a folder whose ctime moved during a turn (`turn_started` - 2 s ..
   `turn_finished`) is added to `ai/state/sandboxed_plugins.json`; its
   `--info` scan, its decoder process (`PluginProcess::start`) and a debug
-  playback generator (and, for `dab`, the codec check `lib/build/codecs`,
-  which compiles in its AAC loader - `codec_status_message`) are wrapped in `bwrap --ro-bind / / --dev /dev --proc
+  playback generator are wrapped in `bwrap --ro-bind / / --dev /dev --proc
   /proc --tmpfs /tmp [--bind <rw>] --unshare-net --unshare-ipc
   --die-with-parent --new-session` (read-only filesystem, no network).
   Without bwrap such a plugin doesn't run ("install bubblewrap"). A crash
@@ -293,7 +292,7 @@ the internet and writes / changes decoder plugins):
 - WS: `AI_STATE` (-> `ai_state`: enabled, backend, model, model_sel,
   effort, defaults, cli, version,
   sandbox + why, busy, readonly, job, session {id,title,state}, log; +
-  plugins, marks, sessions, codecs), `AI_ASK:{json}`, `AI_NEW`, `AI_TEST`,
+  plugins, marks, sessions), `AI_ASK:{json}`, `AI_NEW`, `AI_TEST`,
   `AI_CANCEL`, `AI_READONLY`, `AI_MODEL`, `AI_EFFORT`, `AI_SESSIONS`,
   `AI_SESSION_GET / SELECT / DELETE:id`, `AI_MARKS` (-> `ai_marks`),
   `AI_MARK_DELETE:id`, `AI_PAGE:<id>`, `AI_PAGE_REPLY:{json}`, `AI_MAP_GET`

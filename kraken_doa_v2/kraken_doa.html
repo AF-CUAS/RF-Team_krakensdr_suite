@@ -212,9 +212,6 @@ body.pb-rec #pb-overlay span {color:rgba(199,175,245,.8);border-color:rgba(154,1
 .dig-info td {padding:2px 3px;border-bottom:1px solid var(--l1);vertical-align:top;word-break:break-word}
 .dig-info td:first-child {color:var(--t5);white-space:nowrap;width:40%}
 .dig-info tr.stale td:last-child {color:var(--t5)}
-/* a voice codec that is missing: a voice plugin's "Voice codec" fact, its voice state
-   next to Listen (digCodecFactBad / digVoiceStateBad) and Setup Settings' codec list */
-.dig-info td.dig-bad,.dig-info tr.stale td.dig-bad,.info-dec-settings .v.dig-bad,.dig-codec.missing .s {color:var(--bad-t)}
 .dig-log {max-height:240px;overflow-y:auto;font-family:monospace;font-size:10.5px;background:var(--s1);border:1px solid var(--l1);border-radius:3px;padding:3px 4px;line-height:1.35}
 .dig-log div {white-space:pre-wrap;word-break:break-word;border-bottom:1px solid var(--s4)}
 .dig-log .t {color:var(--t5)}
@@ -366,8 +363,6 @@ body.pb-rec #pb-overlay span {color:rgba(199,175,245,.8);border-color:rgba(154,1
 .dig-codec .h b {color:var(--t0)}
 .dig-codec .i {width:12px;text-align:center}
 .dig-codec.ok .i {color:var(--ok-t)}
-.dig-codec.missing {border-color:#5a4520}
-.dig-codec.missing .i {color:var(--bad-t)}
 .dig-codec .u {margin-left:auto;color:var(--t5);font-size:11px;text-align:right}
 .dig-codec .s {color:var(--t3);font-size:11px;margin:2px 0 0 18px;word-break:break-word}
 .dig-codec details {margin:4px 0 0 18px}
@@ -3633,7 +3628,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
 
 <!-- ⚙ Setup Settings (see ⚙ SETUP SETTINGS): everything about setting the
      software up, one section each, listed down the left - the map provider, the
-     digital decoders (voice codecs, plugins), Decoder Logging, Voice to Text, the
+     digital decoders' plugins, Decoder Logging, Voice to Text, the
      AI assistant and System -->
 <div class="sf-dlg-bg" id="set-dlg-bg" style="display:none" onpointerdown="if(event.target===this)setDlgClose()">
   <div class="sf-dlg set-dlg" id="set-dlg" role="dialog" aria-modal="true" aria-labelledby="set-dlg-title">
@@ -3675,11 +3670,8 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
       <button type="button" class="btn sm primary" onclick="setDlgSave()">Save</button>
     </div>
     </div>
-    <!-- Decoders: the voice codecs (digOnCodecs) and the decoder plugins (aiRenderPlugins) -->
+    <!-- Decoders: the decoder plugins (aiRenderPlugins) -->
     <div class="set-pane" data-t="dec" role="tabpanel">
-      <div class="sec"><span>Voice codecs<span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">The voice codecs the digital decoders can use. The AMBE and TETRA codecs are not shipped (licensing): you build them yourself, for personal use - whether that is allowed where you live is your responsibility.</span></span></span>
-        <button class="btn sm" type="button" onclick="send('PLUGIN_CODECS')" title="Look for the voice codecs again after installing one - then switch the decoder off and on"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span>Check</span></button></div>
-      <div id="dig-codecs-box"><div class="dig-help">Checking the voice codecs…</div></div>
       <div class="sec"><span>Decoder plugins <span id="dig-plug-count"></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip"><b>Auto detect</b> on a plugin = it runs when a VFO's decoder is on Auto detect (untick the ones you never need: each costs CPU). Plugins are plain source folders (plugins/&lt;id&gt;/): to add one, copy its folder into kraken_doa_v2/plugins/, run make in kraken_doa_v2 and press <b>Rescan</b>. To decode a VFO, tick <b>Digital decoder</b> on it in the Decimators box and pick <b>Auto detect</b> or a decoder; any number of VFOs can decode at once, each with its own tab in the panel under the waterfall. Voice plays with Demod "Digital" (or Listen in the VFO's tab).</span></span></span>
         <button class="btn sm" type="button" onclick="send('PLUGINS_RESCAN')" title="Re-read the plugins folder (after copying a plugin in and running make)"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span>Rescan</span></button></div>
       <div id="ai-plugins"><div class="dig-help">No plugins yet.</div></div>
@@ -11261,7 +11253,6 @@ function connect() {
           else if(msg.rdf_part) { rdfOnStatus(msg.rdf_part, true); }
           else if(msg.rdf_grid) { rdfOnGrid(msg.rdf_grid); }
           else if(msg.plugins) { digOnPlugins(msg.plugins); }
-          else if(msg.codecs) { digOnCodecs(msg.codecs); }
           else if(msg.declog) { dlOnStatus(msg.declog); }
           else if(msg.playback) { pbOnMessage(msg.playback); }
           else if(msg.recorder) { recOnStatus(msg.recorder); }
@@ -13893,19 +13884,6 @@ function addTouchHandlers(el, down, move, up) {
   }
   // Is this VFO's decoded audio heard (the tab's "🔊 Listening")?
   function digListening(d) { return !!(d && decAudioOn(d) && d.demod_mode === 'DIGITAL' && fmEnabled); }
-  // A voice plugin's codec is missing (docs/dev/digital-voice.md) - shown in red. Its
-  // "Voice codec" fact: "not installed (libfdk-aac2)", "AMBE+2: not installed (see README...)",
-  // "disabled (KRAKEN_AAC_LIB=none)", "... lacks the AMBE functions", "... - too old, not used)"
-  // (not "built in", "libfdk-aac.so.2 (FDK AAC decoder 3.2.0)", "ACELP: <path> + <path>");
-  // ysf's fact names two codecs, "VW: IMBE (built in); DN, V/D mode 1: AMBE+2: not installed
-  // (...)" (red when the AMBE part is missing, or the mbelib is "..., without
-  // mbe_processAmbe2450Dataf (no DN voice)");
-  // its voice state: "<who>: AMBE+2 codec not installed (...)" (ysf: "<who>: this mbelib lacks
-  // mbe_processAmbe2450Dataf (DN voice)"), dab's "<programme>: AAC codec disabled (...)" /
-  // "... codec not usable: ..."
-  function digCodecFactBad(v) { return /(?:^|: )(?:not installed|disabled)\b|\blacks the\b|\bnot used\)$|\(no DN voice\)$/.test(String(v)); }
-  function digVoiceStateBad(s) { return /\bcodec (?:not installed|disabled|not usable)\b|\bmbelib lacks\b/.test(String(s)); }
-
   // Does the decoder send text messages (kp::Info::messages - pagers)? Their
   // street addresses become incidents (kraken_doa incidents.cpp)
   function digHasMessages(mode, st) {
@@ -14673,7 +14651,7 @@ function addTouchHandlers(el, down, move, up) {
     for (const p of Object.keys(info).filter(p => p === tab)) {
       for (const [k, v, age] of info[p])
         rows += `<tr class="${age > 30 ? 'stale' : ''}" title="updated ${age} s ago"><td>${digEsc(k)}</td>` +
-                `<td${k === 'Voice codec' && digCodecFactBad(v) ? ' class="dig-bad"' : ''}>${digEsc(v)}</td></tr>`;
+                `<td>${digEsc(v)}</td></tr>`;
     }
     return rows;
   }
@@ -14720,62 +14698,6 @@ function addTouchHandlers(el, down, move, up) {
       if (fe && fe.disabled !== lock) { fe.disabled = lock; fe.title = lock ? why : VFD_ED_TIP; }
     }
   }
-
-  // ⚙ Setup Settings, Decoders tab: the voice codecs the decoders can use,
-  // as the plugins find them ({"codecs":{...}}, plugins/lib/tools/codecs.cpp)
-  // and how to install the missing ones (same steps as the README)
-  const DIG_CODECS = [
-    {key: 'imbe', name: 'IMBE', used: 'P25 Phase 1, Yaesu Fusion VW'},
-    {key: 'ambe', name: 'AMBE / AMBE+2 (mbelib)', used: 'P25 Phase 2, DMR, D-STAR, NXDN, Yaesu Fusion DN / V/D 1',
-     install: `sudo apt-get install -y git cmake build-essential
-git clone https://github.com/szechyjs/mbelib.git
-cd mbelib && mkdir build && cd build
-cmake .. -DDISABLE_TEST=ON
-make -j3
-sudo make install
-sudo ldconfig`},
-    {key: 'acelp', name: 'ACELP (ETSI TETRA codec)', used: 'TETRA',
-     install: `sudo apt-get install -y git build-essential unzip patch wget
-git clone https://github.com/osmocom/osmo-tetra.git
-cd osmo-tetra/etsi_codec-patches
-wget -O etsi_tetra_codec.zip https://www.etsi.org/deliver/etsi_en/300300_300399/30039502/01.03.01_60/en_30039502v010301p0.zip
-md5sum etsi_tetra_codec.zip     # must be a8115fe68ef8f8cc466f4192572a1e3e
-sh ./download_and_patch.sh
-cd ../codec/c-code
-make
-sudo install -m 755 cdecoder /usr/local/bin/tetra-cdecoder
-sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
-    // DAB+ audio: Fraunhofer FDK AAC, loaded by the dab plugin at run time
-    // (plugins/dab/audio_aaclib.hpp, KRAKEN_AAC_LIB) - reported only by a
-    // receiver whose codec check was built with that plugin
-    {key: 'aac', name: 'HE-AAC v2 (libfdk-aac)', used: 'DAB+',
-     install: `sudo apt-get install -y libfdk-aac2   # Debian: needs the non-free component; Ubuntu: multiverse`},
-  ];
-  function digOnCodecs(c) {
-    const el = $id('dig-codecs-box');
-    if (!el) return;
-    let html;
-    if (!c || !c.checked) {
-      html = `<div class="dig-warn" style="display:block">${digEsc((c && c.error) || 'The codec check failed.')}</div>`;
-    } else {
-      // a codec the receiver doesn't report is left out (aac: an older
-      // receiver, or one without the dab plugin)
-      html = DIG_CODECS.filter(k => (k.key + '_ok') in c).map(k => {
-        const ok = !!c[k.key + '_ok'];
-        // "not installed (libfdk-aac2)": the hint stays, "not installed" once
-        const st = String(c[k.key] || '').replace(/\s*\(see README[^)]*\)/, '').replace(/^not installed(?= \()/, '');
-        const inst = k.install;
-        return `<div class="dig-codec ${ok ? 'ok' : 'missing'}">` +
-          `<div class="h"><span class="i">${icon(ok ? 'ok' : 'no')}</span><b>${digEsc(k.name)}</b><span class="u">${digEsc(k.used)}</span></div>` +
-          `<div class="s">${ok ? digEsc(st) : 'Not installed' + (st && st !== 'not installed' ? (st.startsWith(' (') ? '' : ' — ') + digEsc(st) : '')}</div>` +
-          (!ok && inst ? `<details><summary>How to install</summary><pre>${digEsc(inst)}</pre>` +
-            '<div class="dig-help">Then switch the decoders off and on, or restart the KrakenSDR software.</div></details>' : '') +
-          '</div>';
-      }).join('');
-    }
-    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
-  }
-
 
   // ===========================================================================
   // 🤖 AI ASSISTANT - the docked right-hand column (ai_manager.cpp runs
@@ -15925,7 +15847,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         about +
         `<label>Mode <select class="dig-mode-sel" data-vfo="${id}" onchange="digSetModeFor(${id}, this.value)">${digModeOptions(mode)}</select></label>` +
         (hasVoice ? `<button class="btn sm${listening ? ' primary' : ''}" type="button" onclick="digListenFor(${id})" title="${digEsc(listenTip)}">${icon('speaker')}<span>${listening ? 'Listening' : 'Listen'}</span></button>` : '') +
-        (voice ? `<span class="v${listening && vs && digVoiceStateBad(vs) ? ' dig-bad' : ''}">${digEsc(voice)}</span>` : '') +
+        (voice ? `<span class="v">${digEsc(voice)}</span>` : '') +
         opts + digLogCtlHtml(id, o, digReportsPositions(tab, st)) +
         (st && (st.map_capable || st.map_points > 0 || hasMessages)
           ? `<label title="Show this VFO's positions (e.g. aircraft) / incidents on the Map in the right-hand pane"><input type="checkbox" ${o.map === true ? 'checked' : ''} onchange="digSetOptFor(${id}, 'map', this.checked ? 1 : 0); if (this.checked) mapToggle(true)"> ${icon('map', 't')}<span>Plot on map${st.map_points ? ' (' + st.map_points + ')' : ''}</span></label>` +
@@ -18487,8 +18409,8 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
 
   // --- ⚙ SETUP SETTINGS (the top bar's ⚙; "⚙ Settings" until 2026-11-17):
   // everything about setting the software up, a tab each - the map provider
-  // and its API key (below), the decoders' voice codecs and plugins
-  // (digOnCodecs, aiRenderPlugins), Decoder Logging (dlOnStatus), Voice to
+  // and its API key (below), the decoder plugins
+  // (aiRenderPlugins), Decoder Logging (dlOnStatus), Voice to
   // Text (v2tRenderBox, in the "🗣 VOICE TO TEXT" section), the assistant's
   // setup state (setDlgAi) and
   // System: restart / shut down from the page (setDlgSys, ⏻ POWER) --

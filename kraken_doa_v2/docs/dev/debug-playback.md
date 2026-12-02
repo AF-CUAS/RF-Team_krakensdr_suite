@@ -6,14 +6,13 @@ loaded automatically. *Italic* topic names refer to the other files in this
 folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 "above" / "below" meant elsewhere in the old file.
 
-**2026-12-02: only LoRa's four 902-928 MHz entries are left** (`lora-mesh-five`,
+**2026-12-02: only LoRa's four 902-928 MHz entries and one of sik's are left** (`lora-mesh-five`,
 `lora-au915-gateway`, `lora-au915-busy`, `lora-two-gateways`; `sik-three-915` was added later
 that day): the team tracks
 drones at 915 MHz and asked for the rest to be cleared out. The other 32
 catalogues were deleted (git has them); the generators went with their
 plugins later that day. The playback code is
-unchanged: the recorder's Open (IQ recordings) uses it. Below, entries no
-longer in the repo are history.
+unchanged: the recorder's Open (IQ recordings) uses it.
 
 **🧪 Debug playback of the decoders' test transmissions (`src/playback.cpp`, `include/playback.hpp`, sidebar "🧪 Debug Playback"):**
 - What: a decoder's synthetic multi-antenna scene (known IDs / bearings,
@@ -21,18 +20,7 @@ longer in the repo are history.
   8091 packets - spectrum, waterfall, VFO, decoder, DoA, the 📡 DF panel.
   Catalogue IN THE PLUGINS: `plugins/<id>/tools/testsignals.json` (a list;
   format + how to add one: plugins/SDK.md *Test transmissions for the debug
-  playback*). 49 entries in 32 catalogues (2026-11-19) - EVERY decoder:
-  acars, vdl2, ais, aprs, dstar, nxdn, ysf, tetra, mpt1327, ils (VOR), analog_id (two: the
-  CTCSS tones + `analog-ids-six`, radio IDs), radar,
-  ssr1030, uat, flarm, beacon406, lora (six), wildlife (five), dtv, cells,
-  adsb, dme, ism, pocsag, v23_telemetry, p25 (three: Phase 1
-  `p25-three-units`, Phase 2 `p25p2-inbound-three-radios` and
-  `p25p2-site-two-timeslots` since 2026-11-18), dmr, radiosonde (the last
-  three since 2026-10-16 - their earlier tests used public recordings),
-  rds (2026-10-22), dab (2026-11-16: two WIDE entries, `dab-sfn-three` /
-  `dab-single-offset` - the generator writes the 5-antenna cu8 itself;
-  talkers + `{"event"}` rows - *DAB / DAB+*), ysf (2026-11-16), analogtv,
-  tempest (four)
+  playback*). Catalogues: lora, sik
 - Generation: `PLAYBACK_GEN:<id>` forks `python3 -I
   plugins/sdk/tools/make_testsignal.py <id> --plugins DIR --cache
   testsignal_cache --lat --lon` (nice 10, own process group; PROGRESS lines
@@ -164,46 +152,6 @@ longer in the repo are history.
   talkers of the previous one. UI (headless Chromium, real mouse): box,
   delete + Generate (progress, cached), Play -> banner + overlay, Check 3 / 3,
   DF talkers, toast, banner Stop. Live stack: see the commit
-- Tests 2026-10-16 (scratch pb1/: a TEST build on ports 4708x / 4709x with
-  nothing on 47091 - the playback needs no heimdall -, run_pb.sh + t_pb2.py
-  - talkers, the VFO DoA from the multi-DoA binary message, the session's
-  decoder events; jscheck.py - the page's scripts + pbCheckRows on mocked
-  state): the five new entries 29 / 29 rows (adsb 6 aircraft, dme 2
-  beacons + 2 idents + the TACAN, ism 6 devices - all 0.0-0.2 deg; pocsag
-  6 pages + VFO 60.0, v23 4 packets + VFO 135.0), 0 packets dropped,
-  doa_settings.json identical after Stop. VFO DoA over the last 27 s of
-  the pocsag run: 60.0 .. 60.0 with the Digital squelch, 17.7 .. 352.7 with
-  the squelch off (the FM interferer and the noise between the pages)
-- Tests 2026-10-16, the WHOLE catalogue (scratch pb2/: the same test
-  build, niced below the live stack, every entry generated fresh or taken
-  from a cache generated after its generator last changed; 45 s per entry,
-  80 s for ils and the wildlife entries): 31 of 32 entries pass every row -
-  adsb 6/6, ais 4/4, aprs 3/3, beacon406 5/5, cells 2/2, ctcss 4/4 (151.4
-  +3.6 deg, as offline), dme 5/5, dmr 4/4, dstar 2/2, dtv 3/3, flarm 5/5,
-  ils 2/2, ism 6/6, lora-mesh-five 6/6, lora-au915-gateway 6/6, lora-eu868
-  4/4, mpt1327 2/2, nxdn 2/2, p25 4/4, pocsag 7/7, radar 3/3, radiosonde
-  2/2, ssr1030 4/4, tetra 2/2, uat 5/5, v23 5/5, wildlife-five 5/5,
-  -survey 5/5, -one-collar 1/1, -na-collars 4/4, -motus-tags 4/4 (talkers
-  0.0 deg except the wildlife ones, within 5); `lora-private-search` 1 / 5
-  (also alone for 120 s): through the playback the plan-free search
-  learns only the 446.1 MHz SF10 link, while the same file offline (`lora
-  decoder --file <cache>.dat --format cu8 --channels 5 --rf 446e6`) learns
-  all five within 4 s. Its facts: "Search ... 14.0 % CPU · 151 candidates,
-  4 probed · paused (CPU budget)" - the search's share is wall-clock time
-  per stream time, and with the live stack + the test build on the Pi
-  (load 5-9) it passed its 12 % limit and stopped probing (once the one
-  link learned at 446.069 instead of 446.100: 0 / 5) - open, for the lora
-  plugin. Settings file identical after every run, 0 notices
-- Test 2026-11-16 (ysf, x86_64 scratch test build, ports 4708x, no
-  heimdall): `ysf-three-radios`, 45 s, Check 3 / 3 - talkers ZL1AAA 50.0,
-  ZL2BBB 170.0, ZL3CCC 285.0 (each +0.0), 0 packets dropped, the plugin
-  running with 0 dropped, every call's start / end event in the decoder log
-  (generator then still with random VW voice bits; regenerated with real
-  IMBE frames the same 50.0 / 170.0 / 285.0 offline)
-- Test 2026-11-18 (p25 3.0, Phase 2, a scratch TEST build of kraken_doa):
-  `p25p2-inbound-three-radios` - talkers 6001 40.0, 6002 160.0, 6003
-  280.0 deg, 718 packets, 716 used, 2 dropped at the loop wrap, none for
-  overlap; `p25p2-site-two-timeslots` - 2101, 2102
-  and 2104 (the Phase 1 call) at 120.0 deg; `p25-three-units` still 60 /
-  200 / 300 deg. The page's own Check button (headless browser) was not
-  run
+- Open, found 2026-10-16 (lora): an entry with the plan-free search played on a
+  loaded Pi paused the search at its 12 % CPU limit (wall-clock share), so it
+  learned fewer channels than the same file offline

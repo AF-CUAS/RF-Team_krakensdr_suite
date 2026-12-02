@@ -1,13 +1,11 @@
 #pragma once
-// One child-process API for kraken_doa and its plugins (kproc).
+// kraken_doa's child-process API (kproc).
 // posix_spawn / fork + exec, pipe2(O_CLOEXEC), closefrom(3), poll, waitpid,
 // kill / killpg (src/utils/process_posix.cpp).
 // No POSIX headers here.
 // Thread rules: one thread at a time drives a Process (spawn, I/O, try_wait,
 // close); kill(), terminate() and pid() may be called from any thread, also
 // while another thread blocks in wait() / read().
-// plugins/Makefile compiles the same sources into libkrakendig.a (the TETRA
-// codec helpers of plugins/lib/dig_vocoder.cpp).
 #include <cstddef>
 #include <cstdint>
 #include <memory>

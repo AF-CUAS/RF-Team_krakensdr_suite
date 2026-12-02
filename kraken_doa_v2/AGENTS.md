@@ -46,7 +46,7 @@ or settings.
 
 ## Commits
 
-Subject `area: what changed`, in the present tense (for example `pagers:
-FLEX pages added to the POCSAG plugin`, `Web UI: Safari fixes - decoder tab
+Subject `area: what changed`, in the present tense (for example `lora:
+SF5 and SF6 added`, `Web UI: Safari fixes - decoder tab
 strip`); the body says why and how the change was checked. Include
 screenshots or CPU / latency figures for UI or performance changes.

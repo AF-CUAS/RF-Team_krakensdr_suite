@@ -257,8 +257,7 @@ LC_CTYPE untouched) and reads its output.
    on the x86_64 dev box at -j3 (one kraken_doa object = 3.2 s of one job
    slot): heimdall object 0.55, pffft 0.2, plugins/lib object 0.6, a plugin
    0.3 + 0.021 per KB of its .cpp/.hpp (its single g++ run measured 1 s +
-   0.065 s/KB across the 28 plugins, ism 310 KB = 22 s, v23_telemetry 18 KB
-   = 1.2 s), liquid-dsp 7 (fetch + configure + 159 C files), a git clone
+   0.065 s/KB across the 28 plugins there were then), liquid-dsp 7 (fetch + configure + 159 C files), a git clone
    1.5 (network bound, so worth relatively less on a slow CPU), uSockets
    0.5, librtlsdr 2, a link 0.5. A fresh build plans ~134 steps.
 3. Live: "Compiling X..." / the plugin g++ lines (`-o <id>/build/decoder.tmp`,

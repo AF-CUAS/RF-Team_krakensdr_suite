@@ -49,10 +49,8 @@ Set up 2026-10-21 (the user's request): the root `LICENSE` maps the parts.
   ones in SOURCE.txt. The AI assistant may not edit `plugins/*/LICENSE*`
   (deny rule + its system prompt). Docs: root LICENSE, kraken_doa_v2/LICENSE
   section 6, THIRD_PARTY_NOTICES 1a, SDK.md *Licensing a plugin*, README.
-  `plugins/ism` = GPL-2.0-or-later (it follows rtl_433's device decoders;
-  every file names the rtl_433 decoders it follows + their authors, README
-  *Licence*) - the first such plugin. `plugins/flarm` = GPL-3.0 (2026-10-23,
-  the user's call): its OGN LDPC matrix is the one in the OGN project's
+  `plugins/flarm` = GPL-3.0 (2026-10-23,
+  the user's call), the only such plugin now: its OGN LDPC matrix is the one in the OGN project's
   glidernet/diy-tracker (GPL-3.0; LDPC_ParityCheck_n208k160 identical, 48 / 48
   rows, committed there by its author Pawel Jalocha himself, after the
   licence was added) - `ogn_ldpc_matrix.hpp` GPL-3.0-only, KrakenRF's files
@@ -76,76 +74,11 @@ Set up 2026-10-21 (the user's request): the root `LICENSE` maps the parts.
   the Dockerfile ->
   `/usr/share/doc/krakensdr/`, with `SOURCE.txt` = where the GPL programs'
   source is)
-- Audit 2026-10-21, both findings settled 2026-10-22: `plugins/ism`
-  (follows rtl_433's decoders one by one) = GPL-2.0-or-later, its own licence
-  (above); `cells/lte_tables.hpp` (was srsRAN's AGPL transcription of the
-  3GPP tables) is written by `cells/tools/lte_tables_gen.py` from the 3GPP
-  Word files themselves (TS 36.212 V19.3.0 / 36.213 V19.5.0, every entry
-  equal in the Release 8 versions; srsRAN's values were right - its
-  "corrected" TBS[6][0] 88 back to the standard's 328). Also done in the audit:
-  p25's NID BCH encoder (was Morelos-Zaragoza's non-commercial bch3.c form)
-  and the TETRA scrambler / interleaver / depuncturer (osmo-tetra's form)
-  rewritten from the standards - bit-identical output (all 65536 NIDs,
-  random TETRA blocks)
-- Audit of main's additions (2026-10-23, merged into worktree-licensing;
-  token-level similarity against the open-source decoders + table checks,
-  job scratch): `analog_id` (MDC1200 / FleetSync / selcall / DTMF / 1750 Hz)
-  - its FleetSync block check (+ the generator's) restated Matthew Kaufman's
-  GPL-2.0 `_fsync_crc` and the payload / FleetSync II assembly echoed its
-  structure: rewritten as the MPT 1327 codeword check (the mpt1327 plugin's)
-  and with arithmetic of their own, bit-identical results (2.5 M words, 6000
-  generator streams, both catalogue scenes + 4 FleetSync variants); MDC1200,
-  selcall, DTMF, bursts = own / facts. `rds`: no GPL code; redsea (MIT /
-  ISC) behind its tables + call-sign rules got its full notices, a
-  THIRD_PARTY_NOTICES row + text I and credits for two design ideas. Map
-  search: Nominatim on Enter only (its usage policy), credit linked like the
-  other OSM credits
-- `dab` plugin (2026-11-16), written from the ETSI standards without
-  consulting any GPL DAB implementation; third-party content: minimp3
-  (CC0, `plugins/dab/minimp3.h`, commit ea99364, vendored unchanged and
-  compiled into the plugin for Layer II PCM - THIRD_PARTY_NOTICES row + text
-  J, `scripts/collect-licenses.sh` copies its dedication) and VisualOn
-  vo-aacenc's AAC code book / scale-factor band tables (Apache-2.0,
-  `plugins/dab/tools/dab_gen_aac_tables.hpp`, the test-signal generator only
-  - row + text K with the full Apache text, since the Windows package
-  carries the prebuilt generator). DAB+ needs Fraunhofer FDK AAC
-  (libfdk-aac, FDK licence): like mbelib it is never vendored, linked or
-  shipped - `audio_aaclib.cpp` dlopens the user's system library
-  (`KRAKEN_AAC_LIB`); THIRD_PARTY_NOTICES section 3. The GPL receivers used
-  to check the generator (welle.io, dablin, eti-stuff) ran only as black
-  boxes in job scratch; their sources were not opened
-- CLEAN-ROOM REWRITES (2026-10-22, the user's request): `radiosonde` v2.0
-  (v1.x had code translated from rs1729/RS) and `flarm` v2.0 (v1.0 was built
-  on the unlicensed OGN tracker's source) - spec writer (old code + permitted
-  sources, no code in the spec) -> a separate implementer (spec only) -> a
-  similarity audit vs the old plugin and the third-party code: none of their
-  expression. Remaining third-party content, documented: radiosonde follows
-  ra-firmware's metrology (BSD-3 notice in rs41.cpp / modem.cpp + notices
-  text H) and keeps some facts the rs1729 project first published (numbers,
-  layouts, rules - no code; its README lists them); flarm's
-  `ogn_ldpc_matrix.hpp` (the OGN protocol's LDPC matrix, first taken from
-  the unlicensed OGN tracker) is settled since 2026-10-23: the same matrix
-  under GPL-3.0 from glidernet/diy-tracker, flarm a GPL-3.0 plugin (above).
-  kraken_doa_v2/CLAUDE.md *Radiosonde* / *FLARM / OGN* say how;
-  the specs + audits were job scratch, not in the repo
-- P25 PHASE 2 (2026-11-18, `plugins/p25` 3.0: p25p2_phy, p25p2,
-  p25p2_slot, tools/p25p2_gen.py; `rs64_decode_erasures` / `crc_bits` in
-  `plugins/lib/dig_fec`): written CLEAN-ROOM like the rewrites above, but
-  new code - a spec writer's code-free fact sheet, separate implementers who
-  saw only it, a separate generator author. The fact sheet's sources:
-  TIA-102.BBAC-A (slot / burst structure, sync words, ISCH / DUID codes,
-  Reed-Solomon codes, bit maps), the Aeroflex / Viavi note "Understanding
-  and Testing P25 Phase 2 TDMA" and M. Simon's KTH thesis (2013) for the
-  modulations, measurements on public recordings. FACTS (numbers and
-  layouts, no code) from other projects: SDRTrunk (GPL-3.0) - MAC PDU
-  opcodes, MAC_PTT / MAC_END_PTT layouts, the MAC message length table,
-  the voice channel user / grant update / MAC_RELEASE / paging layouts
-  (TIA-102.BBAD-A was not available); OP25 - the CRC-12 polynomial 0x897;
-  GopherTrunk (Apache-2.0) PN44 notes - the scrambler polynomial and seed
-  layout, the inbound 243-step advance, the all-zero-seed rule. Most of
-  them confirmed on the real recordings since (list: plugins/p25/README.md
-  *Sources / limits*); in the code the SDRTrunk facts are marked
-  `[GPL-fact ...]`, the two unconfirmed GopherTrunk rules `[SINGLE ...]`
-  where they are used. NO similarity audit against SDRTrunk / OP25 /
-  GopherTrunk code was run
-
+- CLEAN-ROOM REWRITE (2026-10-22, the user's request): `flarm` v2.0 (v1.0 was
+  built on the unlicensed OGN tracker's source) - spec writer (no code in the
+  spec) -> a separate implementer (spec only) -> a similarity audit: none of
+  its expression. `ogn_ldpc_matrix.hpp` is settled since 2026-10-23: the same
+  matrix under GPL-3.0 from glidernet/diy-tracker, flarm a GPL-3.0 plugin
+  (above). The spec + audit were job scratch, not in the repo
+- The audits and notes of the decoders and voice codecs removed 2026-12-02 are
+  in git

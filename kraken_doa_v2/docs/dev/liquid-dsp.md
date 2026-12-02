@@ -35,7 +35,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   another commit (an older pin) is removed at parse time - the whole
   build-kraken - and made again; `make distclean` removes `liquid-dsp/`
 - Linking: kraken_doa `$(TARGET): $(OBJS) $(LIQUID_A)` ($^ ends with the
-  archive); every plugin and `lib/build/codecs`: `$(LIB_A) $(LIQUID_A)`.
+  archive); every plugin: `$(LIB_A) $(LIQUID_A)`.
   Included with `-isystem $(LIQUID_INC)` - as a non-system header liquid.h
   warns about its own deprecated `eqlms` objects in every file; the system
   copy (/usr/include) was silent - so the dependency files don't list it and
@@ -43,7 +43,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   archive; `cp -p` keeps the checkout's time: a rebuild of the same commit
   recompiles nothing, a new commit everything that includes it). The
   `plugins` target waits for the archive (two builds of it at once otherwise).
-  `ldd` of kraken_doa / every plugin / codecs: no liquid, FFTW or libfec;
+  `ldd` of kraken_doa / every plugin: no liquid, FFTW or libfec;
   the Docker image's runtime packages (from `ldd`) lose libliquid1 + libfec0
   (and libfftw3-single3 with heimdall on pffft). A system libliquid-dev may stay
   installed: `-isystem` dirs come before /usr/include, the archive is linked

@@ -8,16 +8,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 
 **Digital voice/data decoders (one per VFO): engine `src/digital/`, decoders `plugins/`:**
 - EVERY decoder is a plugin (out-of-process, see *Decoder plugins* below);
-  kraken_doa contains no protocol code. Shipped: p25, dmr, tetra, dstar,
-  nxdn, ysf, mpt1327, pagers (see *Pagers*; was pocsag), aprs, adsb (see *ADS-B* below), ais (see *AIS*),
-  radiosonde (see *Radiosonde*), dme and ils (see *DME / TACAN* and *ILS /
-  VOR / marker*), ism (see *ISM devices*), radar (see *Pulse radar*),
-  ssr1030 (see *1030 MHz interrogations*), uat (see *UAT*), flarm (see
-  *FLARM / OGN*), analog_id (see *Analog FM IDs*; was ctcss), beacon406 (see *406 MHz
-  distress beacons*), beacon121 (see *121.5 MHz beacons*), lora (see *LoRa / Meshtastic / LoRaWAN*), wildlife (see
-  *Wildlife collars*), rds (see *RDS / RBDS + SCA*), acars (see *ACARS*), vdl2 (see *VDL Mode 2*), dab (see
-  *DAB / DAB+*; multichannel, a talker per transmitter by its TII code), dtv and cells
-  (ARRAY plugins - see *Digital TV* and *LTE / 5G NR Cell Decoder*)
+  kraken_doa contains no protocol code. Shipped: sik, remoteid, adsb (see
+  *ADS-B*), uat (see *UAT*), flarm (see *FLARM / OGN*), lora (see *LoRa*); the
+  29 others and their notes were removed 2026-12-02 (an example below may
+  still name one)
 - Which plugins run in Auto detect is the USER's choice: the "Auto detect"
   tick per plugin in the plugin list (⚙ Setup Settings → Decoders), all on by
   default. WS `PLUGIN_AUTO:id:0|1` -> `PluginRegistry::set_auto()` (bumps the
@@ -81,204 +75,25 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   which folded `std::isfinite` to true (a `"h":nan` broke the page's
   JSON.parse; digi_test (-O2) didn't show that); its Makefile adds
   -fno-finite-math-only now, and is_finite_value is right under any flags
-- The protocol receivers live in the plugins (`plugins/<id>/<id>.cpp`), on
-  the shared library `plugins/lib/` (libkrakendig.a): `dig_common` (the
-  RxContext / Report / Options interface they were written against, mapped
-  onto `kp::Host` by `dig::Bridge`; `FmFrontEnd` = 48 kHz Kaiser 6.5 kHz +
-  discriminator in Hz; `RrcFrontEnd`), `dig_fec` (block codes by nearest
-  codeword, RS GF(64) Berlekamp-Massey, soft Viterbi, CRCs), `dig_fsk4`
-  (P25/DMR 4FSK sync receiver -> `Fsk4Sink`), `dig_vocoder` (IMBE, mbelib
-  AMBE, TETRA ACELP), `mbe_tables.hpp`. Each receiver is sync-driven -
-  nothing is reported unless its own FEC/CRC passed:
-  - `Fsk4Receiver` (lib/dig_fsk4.cpp): P25 on an integrate-and-dump filtered
-    discriminator, DMR on RRC 0.2; normalized sync correlation per sample,
-    the sync's own +-3 symbols give timing, level and centre (= carrier
-    offset), no symbol-timing loop. DMR voice bursts B..F (no sync) are
-    decoded at positions extrapolated from the last sync. DMR data sync =
-    voice sync with every symbol negated (`^ 0xAAAA...`, NOT `~`). The p25
-    plugin enables only P25, the dmr plugin only DMR. A DMR VOICE sync off
-    the 30 ms grid of a CONFIRMED burst sequence (`dmr_confirmed_`: its
-    last burst checked out - EMB / slot type + FEC, or a voice sync on the
-    grid) is ignored: random voice payload correlates >= 0.8 with a sync
-    word now and then (~1 in 50 bursts of random AMBE data), and burst A is
-    checked by nothing, so a false one moved the extrapolation of B..F off
-    their timing; a sequence a bare voice sync started is not confirmed
-    (any sync re-anchors it, as before - a real MS recording has a false BS
-    voice sync 10 ms after a radio's real one) (2026-10-16, found with the
-    dmr generator). P25 (2026-11-19): a frame goes to the sink as soon as its
-    own length is in (the NID, `p25_nid_decode` in dig_fec, gives the DUID:
-    HDU 396 dibits, TDU 72, TDULC 216, LDU 864, a TSDU once its own block
-    is) instead of after 864 dibits - a lone trunking block ~33 ms after its
-    sync instead of 180 ms, terminators 100-165 ms earlier, a recording's
-    last 0.2 s decoded; sample positions unchanged. CQPSK read through the
-    discriminator: the +-6 kHz per-sample limit (against noise clicks) cut
-    its fast phase steps near the envelope nulls (6 % of on-air samples,
-    outer levels squeezed, the centre fit biased as the carrier moved), so a
-    second boxcar keeps what the limit took (modulo one turn, 4800 Hz on
-    the boxcar); sync detection and the fit stay on the limited one, and a
-    frame is sliced from the restored one only when its sync scale was
-    squeezed below 0.85 of the exact one (CQPSK 0.65-0.78, C4FM / LSM
-    0.91-1.0 down to 4 dB SNR; restoring everywhere cost 0.11-0.16 dB on
-    weak C4FM / LSM). Real CQPSK voice channel: 90 of 90 frames at any
-    carrier offset within +-1 kHz (before 68-90), half-frame SNR 16.9 ->
-    14.25 dB; C4FM / LSM unchanged; cost 1.03 -> 1.06 % of real time
-    (plugins/p25/README.md)
-  - `P25Proto` (plugins/p25): NID BCH(63,16) (`p25_nid_decode`, dig_fec:
-    the last NAC first, else all 65536 - one 512 KB table per process,
-    shared with the receiver), TSBK (rate 1/2 trellis + CRC; the trellis'
-    branch metric = absolute error capped at 4 level units since 2026-11-19,
-    `p25_trellis_half` - the soft symbols' noise is heavy-tailed near
-    threshold, kurtosis 9-12 on real C4FM / LSM and 14-30 through CQPSK,
-    and a squared error let one click steer the path: half of the blocks
-    at 0.3-0.6 dB less SNR, false accepts unchanged), LDU1/LDU2
-    (Hamming(10,6) + RS(24,12)/(24,16)), HDU (Golay(18,6) + RS(36,20)),
-    TDULC (Golay(24,12) + RS(24,12)), PDU header. IDEN_UP tables turn
-    channel numbers into MHz. Option `nac`. Link controls with the SF bit
-    (LCO 0x02 / 0x22 / 0x23) are the trunking-block bodies of TSBK 0x02 /
-    0x3C / 0x3A and go through `tsbk()`; TSBKs also decoded: secondary
-    control channel (0x39, explicit 0x29), SNDCP data channel grant /
-    announcement (0x14 / 0x16), location registration (0x2B) - layouts
-    checked on real control channels (README). A call (2026-11-19): played
-    only once known to be clear (ALGID 0x80 or an unprotected voice-user
-    LC), up to 2 LDUs held until then; one "Voice:" / "Call ended" event per
-    transmission (the talker logic's), no dedup, nothing from hang-time
-    terminators
-  - P25 Phase 2 (plugins/p25, 3.0, 2026-11-18; details, measurements and
-    sources: plugins/p25/README.md): `P25p2Phy` (p25p2_phy.cpp) runs on the
-    same 48 kHz complex input as the Phase 1 4FSK path (decoder.cpp feeds
-    both; no phase setting - a traffic channel can switch between Phase 1
-    and Phase 2 calls). 6000 symbols/s, 8 sps, one 41-tap low-pass (-6 dB at
-    5 kHz). Outbound H-DQPSK: differential detection at the symbol centres,
-    acquired on two S-ISCH syncs 180 / 540 symbols apart (either
-    polarity), timing / carrier / scale tracked per slot, grid dropped after
-    34 slots without a sync, re-anchored after sample slips. Inbound H-CPM
-    bursts: the discriminator integrated between symbol centres (a
-    duobinary-like response, 489 Hz x (I[n] + I[n+1])) into a 16-state
-    sequence detector, voice bursts (no sync) on each radio's own timing /
-    carrier / deviation track. It hands 30 ms slots (`P25p2Slot`,
-    p25p2_slot.hpp) to `P25p2Proto` (p25p2.cpp): I-ISCH (40,9,16) / DUID
-    (8,4,4) by nearest codeword, PN44 descrambling (seed = WACN | system ID
-    | NAC from the options, a control channel's network status or BLIND:
-    solved from one clean scrambled FACCH / SACCH burst by GF(2) linear
-    algebra on its RS parity relations), RS over GF(64) from the (63,35,29)
-    mother code with the punctured symbols as erasures
-    (`rs64_decode_erasures`, `crc_bits` added to lib/dig_fec), CRC-12 /
-    CRC-16, MAC PDUs + messages (partition-01 TSBK bodies through
-    `P25Proto::tsbk()`, which shares its channel identifiers and network
-    identity), voice + ESS. Options `wacn`, `sysid`, `lch` (Timeslot) next
-    to `nac`; they take effect at once while it runs (a complete identity
-    replaces the seed in use, a NAC alone drops a contradicting one). Facts
-    both phases write (Encryption, Channel type, WACN / System ID / NAC):
-    the phase that decoded last shows its value (`P25p2Proto::phase1_frame`
-    after every valid Phase 1 frame - Phase 2's cached values went stale
-    before). The receiver never hands on a non-finite symbol (non-finite /
-    absurd input samples are zeroed); the MAC treats one as no reliability
-    (`p2_finite`, a bit test, p25p2_slot.hpp). `rs64_decode_erasures`
-    returns errors + erasures also for a word that is a codeword already.
-    Call events (2026-11-19) follow the talkers, as Phase 1's: one "voice:"
-    when a transmission's unit is named, one "call ended:" when that
-    talker ends (`announce` / `announce_end` from `talker_set` /
-    `talker_end`, inbound `in_named` / `unit_end`), no dedup; before they
-    followed the call with 5 s / 2 s dedup and lost starts / ends on 6 of
-    14 real traffic channels
-  - `DmrProto` (plugins/dmr): CACH TACT (timeslot), slot type Golay(20,8)
-    (max 2 corrections - a third of random words are within 3), BPTC(196,96)
-    voice LC header / terminator (RS(12,9)), CSBK, PI and data headers, EMB
-    QR(16,7) + embedded LC, GPS and talker alias LCs. Control-channel chatter
-    (Aloha, broadcasts, acks) only with the verbose option. Option `slot`.
-    The kind + slot that extrapolated bursts are read with (`ext_bs_`,
-    `ext_slot_`) come only from a burst that checked out (`set_ext`): a
-    false direct-mode data sync inside a repeater's burst made the next
-    burst B..F skip its CACH, on the wrong slot (2026-10-16). Real
-    recordings: dmr_1 263 -> 269 valid bursts, dmr_it_8 604 -> 605, dmr_2
-    identical, talkers unchanged
-  - `DstarReceiver` (plugins/dstar): RF header (scrambler, 24-column
-    interleaver, K=3 Viterbi, CRC-16/X.25), slow data (text message, GPS /
-    DPRS, header copy), end pattern
-  - `NxdnReceiver` (plugins/nxdn): NXDN96 (4800 Bd, 10 sps) and NXDN48
-    (2400 Bd, 20 sps) searched at once, each on its own RRC 0.2 filter;
-    10-symbol FSW (0.88 threshold), whole-frame descrambler (negates
-    symbols), LICH (8 bits on the first bit of 8 symbols, second bits 1,
-    even parity of bits 7..4), SACCH (5x12 interleave, puncture every 6th
-    from 5, K=5 G 0x19/0x17, CRC-6 0x27) and FACCH1 (9x16, every 4th from 1,
-    CRC-12 0x80F). A SACCH counts only when it follows the previous good one
-    exactly one frame later (CRC-6 alone passes 1 random word in 64);
-    FACCH1 counts alone. Layer 3: VCALL (unit/TG, cipher), TX_REL, DCALL,
-    trunking CAC (site / service info, grants). Voice: 4 (or 2) AMBE+2
-    frames per frame -> mbelib (nW..nZ)
-  - `YsfReceiver` (plugins/ysf, 2026-11): Yaesu System Fusion, written
-    from Yaesu's "Amateur Radio Digital Standards" 1.02 alone (section
-    numbers are that document's). 4800 Bd C4FM, RRC 0.2 (span 4, 10 sps);
-    20-symbol FS D471C9634D (0.75 normalized threshold, either polarity,
-    level / centre fitted on the FS). After a good frame the next one is
-    tried on the 100 ms grid (+-3 samples, the last good level when the FS
-    fit is off) even without a sync peak; 4 misses = out of sync (4.7).
-    FICH: 5 x 20 dibit deinterleave, K=5 G 0x19/0x17 soft Viterbi, 4 x
-    Golay(24,12) (Appendix A = `golay24()`, checked row by row), CRC-16
-    (init 0, inverted, S15 sent first) - nothing is reported unless it
-    passes (random input passes ~1 in 300000; ~3 sync candidates a second
-    in noise). DCH units: 9 (160 bits) or 5 (80 bits, V/D mode 2) x 20
-    deinterleave, Viterbi, CRC over the WHITENED data, PN(9,5) (init
-    111001001, out S00, S08 <- S00 ^ S04). Layout by FI / DT: HC / TC and
-    Data FR two 160-bit units in alternating 72-bit pieces (Data FR unit =
-    2 FN + slot), V/D 1 DCH + 5 x 72-bit AMBE+2 frames (rW..rZ, like DMR),
-    V/D 2 (DN) 40-bit DCH pieces + 5 x 104 voice bits (26 x 4 deinterleave,
-    de-whitened, 27 bits x 3 by soft majority + 22) -> 49 bits ->
-    mbelib's `mbe_processAmbe2450Dataf` (`MbeLib::decode49`, optional),
-    Voice FR (VW) 5 x 144 (sub header FT 1 / FN 0: CSD3 + VCH 3, 4) ->
-    `ImbeDecoder` in the YSF order (`vw_plain_index`: the plain IMBE
-    codewords c0..c7 as a 24 x 6 block, read two rows per 12 air bits; at
-    first P25's iW..iZ order, wrong - corrected 2026-11-16 after the dsdcc
-    check). A call = valid frames < 1 s apart
-    (two headers in a row = one; a repeated TC is no new call); its event
-    waits for source + destination + CSD2 (late entry: at most 8 frames;
-    an all-asterisk destination - an off-air call to everyone sent `*****`
-    in Radio ID mode - is shown as "ALL", the fact keeps `***** (all)`);
-    a lone FICH with no DCH and no second frame gives no call events.
-    Ambiguities resolved: the FICH interleave (text "M = 5, N = 10",
-    Figure 4-26: 20 rows and the air order - followed the figure); the CRC
-    bit order (not given - S15 first); whitening before the CRC (Figure
-    4-27; 4-30 / 4-31 omit it); "divided into 3 bits each" = each bit sent
-    three times in a row (Figure 4-32's arrows), its output order S0 S26
-    S52 S78 S1 ... taken over its contradictory direction labels; DG-ID =
-    the 7-bit SQL code; CS = 10 not enforced. NOT in the standard: the bit
-    order inside the voice frames (DN's 49 bits passed as received =
-    mbelib's u0 u1 u2 u3 order, the 27 triplicated bits then being u0, u1
-    and u2's top 3; V/D 1 as DMR's 72-bit frame; VW in the order the
-    reference decoders document). The plugin's generator
-    (`tools/ysf_gen.py`, written independently from the same document;
-    VW = real IMBE frames) agrees bit for bit; dsdcc (GPL, run in scratch
-    as a reference only, 2026-11-16) reads the generator's frames, CSD and
-    voice bits the same way (DN 174 / 175, V/D 1 100 / 100, VW 161 / 169
-    frames bit-exact - the rest its own symbol errors; plugin README).
-    Off-air IQ recordings of a DN and a VW call (2026-11-17): every
-    frame decoded, VW's IMBE codewords all valid as received (plugin
-    README); DN (mbelib) and VW audio of those recordings is speech,
-    V/D mode 1 voice not heard from a real radio yet. DN silence frames
-    (b0 124 / 125) are muted, the leading ones of a call also reset the
-    codec (`dn_lead_`) - they made a full-scale burst at the call's start
-    (*Digital voice*).
-    `KRAKEN_YSF_DUMP=1`: frames, DCH units, voice bits to stderr
-  - `Mpt1327Receiver` (plugins/mpt1327): MPT1327 / MPT1343 analogue
-    trunking signalling, 1200 bit/s FFSK (1 = 1200 Hz, 0 = 1800 Hz) on the
-    FM discriminator. Two sliding one-bit (40-sample) tone correlators; each
-    tone is normalized by its own running level (radio pre-emphasis makes
-    1800 Hz louder - without it the sync never correlated). Sync = 4
-    preamble bits + SYNC 0xC4D7 (control) / SYNT 0x3B28 (traffic), hard
-    match <= 2 bit errors. The SYNC is the CHECK FIELD of the control
-    channel system codeword (CCSC = 0, SYS 15 bits, CCS, 0xAAAA), so the
-    CCSC starts 44 bits before the pattern; the address codeword (message)
-    follows it. Codewords: 48 bits + BCH(63,48) g 0xE815 with the last check
-    bit inverted + even parity; single-bit errors corrected. Messages: GTC
-    grants (type < 256), Aloha variants, ACK*, AHOY*, status, CLEAR, MOVE,
-    BCAST (SYSDEF), data headers; idents shown prefix-ident. Validated on
-    a live NZ control channel (SYS 0x42E1, ~96 % of slots); GTC field
-    positions follow sdrtrunk and have not been seen live yet
-  - `TetraReceiver` (plugins/tetra, 72 kHz RRC 0.35 input): differential
-    detection, 4th-power frequency estimate, slot sync from the training
-    sequences (both spectral orientations tried), BSCH (MCC/MNC/colour code
-    -> scrambling code), BNCH SYSINFO, AACH (Reed-Muller), SCH/F and SCH/HD
-    MAC-RESOURCE with the MM/CMCE PDU type of clear signalling
+- `plugins/lib/` (libkrakendig.a) is shared code a plugin can use: `dig_common`
+  (the RxContext / Report / Options interface mapped onto `kp::Host` by
+  `dig::Bridge`; `FmFrontEnd` = 48 kHz Kaiser 6.5 kHz + discriminator in Hz;
+  `RrcFrontEnd`), `dig_fec` (block codes by nearest codeword, RS GF(64)
+  Berlekamp-Massey, soft Viterbi, CRCs), `dig_fsk4` (4FSK sync receiver). The
+  voice codecs (`dig_vocoder`, `mbe_tables.hpp`, the codec check) were removed
+  2026-12-02: no shipped decoder decodes voice
+- Decoded voice, for a plugin that sends AUDIO (`kp::Host::audio`; none shipped does):
+  `DemodulatorMode::DIGITAL`: the FM thread still runs the FM demodulator
+  (as NBFM - `setDemodulatorMode` maps it) only because its output length
+  clocks the audio stream; for every DIGITAL VFO heard (🔊) the samples are then
+  replaced by `DigitalDecoder::pull_voice()` (silence when there is none) and
+  squelch is skipped. `pull_voice` also marks the voice "wanted" for 0.5 s -
+  the lead plugin gets VOICE_WANTED and decodes voice only then.
+  `SET_DECIMATOR_DEMOD:id:DIGITAL` switches the VFO's decoder to AUTO if off.
+  Voice FIFO (digital_decoder.cpp): 8 kHz plugin audio (AUDIO messages) ->
+  slow AGC (tanh limited) -> 6x interpolation -> 48 kHz FIFO; playback starts
+  at 250 ms buffered (frames arrive in bursts) or once the input stops for
+  300 ms (a call's tail), re-prefills after an underrun
 - Report (`dig_report.hpp`): facts table per plugin id (key, value, age),
   event log (400 entries, identical texts de-duplicated per window; events
   carry `src` = plugin id and `p` = its name, "" = the decoder itself).
@@ -329,7 +144,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   the page can't know which service it resolves to, and a wrong mark is
   worse than none; after a row click or a list pick it is a SId (the dab
   plugin marks the programme it decodes in a ▶ column of its own - a plain
-  cell, *plugin-dab*). Rows
+  cell). Rows
   without choices (older receiver, data services) as before. Test:
   scratchpad rowclick/t_rowclick.py. A row with details gets a ▸
   toggle (`.dig-det-tog`, `digDetToggle` - stopPropagation, so the row's
@@ -544,7 +359,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (`digSetModeFor` / `digToggle` -> `infoPanelOpen('dec:<id>')`). A tab
   (`infoRenderDecoder`) shows: a settings row per VFO in it
   (`digVfoRowHtml`: coloured VFO + MHz + state, mode, Listen - only for
-  voice decoders, `kp::Info::voice` (p25 dmr dstar nxdn ysf tetra; `digHasVoice`:
+  voice decoders, `kp::Info::voice` (no shipped one; `digHasVoice`:
   in AUTO the detected plugin, else any ticked one) -, the plugin's options -
   in AUTO those of the detected plugin -, then `digLogCtlHtml`: **Logging**
   (a select: Off / Log / Log All - the user's words, 2026-11-19, in place
@@ -580,38 +395,18 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   export / import / rebuild in the web UI - plugins move as folders + `make`;
   a plugin is put on a VFO with the VFO card's decoder list; the
   heading shows the count, the Decoders tab a ⚠ count of plugins with an
-  error / stale / unbuilt - `#set-tab-dec-n`) and the
-  voice codecs (`digOnCodecs`): IMBE / AMBE
-  (mbelib) / ACELP (ETSI TETRA) installed or not, with the README's install
-  steps for a missing one. Source: `plugins/lib/build/codecs` (lib/tools/
-  codecs.cpp, built by plugins/Makefile) - the SAME MbeLib / TetraCodec
-  detection the plugins use, run by kraken_doa with its environment
-  (KRAKEN_MBELIB, KRAKEN_TETRA_CODEC_DIR, PATH) via
-  `dig::codec_status_message()` on a worker thread, on AI_STATE (page
-  connect) and `PLUGIN_CODECS` ("↻ Check codecs") -> `{"codecs":{checked,
-  imbe_ok, imbe, ambe_ok, ambe, acelp_ok, acelp}}`. Running plugins dlopen
-  mbelib once, so a newly installed codec needs the decoder switched off and
-  on
+  error / stale / unbuilt - `#set-tab-dec-n`)
   `DIGITAL_HISTORY:id` is asked once per VFO / mode. Demod "Digital" keeps the
   VFO's bandwidth (widened only below the decoder's need - it used to force
   NBFM's 16 kHz, too narrow for TETRA / AUTO)
 - Bandwidth: each plugin's `min_vfo_rate` (12 kHz for the 4FSK ones, 24 kHz
   for TETRA; AUTO = the largest of the ticked set) - the panel warns and
   offers the narrowest wide-enough option
-- CPU (Pi 5, 24 kHz VFO): one plugin ~3% of a core, AUTO ~11% with the six
-  protocol plugins and ~15% with all nine shipped/user plugins ticked (each
-  process has its own front end; was ~4.5% in-process) - unticking unused
-  decoders saves it
 - Offline test harness: `tools/digi_test.cpp` (runs the plugins like a VFO,
   synchronously: waits for slow plugins instead of dropping, SYNC-drains at
-  the end; .dis files are FM-modulated again; `--opt dmr.slot=1`; run from
+  the end; .dis files are FM-modulated again; `--opt <id>.<key>=value`; run from
   kraken_doa_v2): `g++ -std=c++20 -O2 -Iinclude -isystem
   liquid-dsp/build-kraken/include tools/digi_test.cpp src/digital/*.cpp
   src/utils/process_posix.cpp src/utils/fs_compat.cpp src/ai_sandbox.cpp
   src/geo_address.cpp liquid-dsp/build-kraken/libliquid.a` (liquid built by `make` first - see
   *liquid-dsp*; the plugin processes are kproc's, `utils/process.hpp`)
-- Validated on live P25 (VFO on a trunked control channel + its voice
-  channel) and DMR Tier III here, and on recordings for TETRA, D-STAR, DMR,
-  NXDN, MPT1327 and P25 (regression of 33 checks incl. voice passes through
-  the plugins)
-

@@ -40,7 +40,7 @@ ggml-*.bin.part
 *.opus
 /dist/
 
-# Voice codecs the user builds (README "Digital voice codecs"),
+# Voice codecs a user builds (the suite uses none since 2026-12-02),
 # in ANY folder: never committed - the ETSI TETRA codec may not be
 # redistributed, AMBE is DVSI's. The ETSI programs (Linux names, the
 # tetra-* install names, Windows .exe), mbelib's library, the ETSI zip and an

@@ -21,7 +21,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   grabbed, resized or squelch-dragged; `centerActiveBarAt` and the pane
   click don't move it when selected; `digRenderCards` disables its Freq / BW
   / Tuner fields. Picking another decoder unlocks it (bandwidth stays)
-- `kp::Info::lock_vfo` (ism, radar, cells, dtv; `--info` "lock_vfo", `PluginInfo::lock_vfo`,
+- `kp::Info::lock_vfo` (lora, flarm, sik, remoteid; `--info` "lock_vfo", `PluginInfo::lock_vfo`,
   the plugin list's `lock_vfo`): the same lock with no frequency - the
   bandwidth + `SET_DECIMATOR_FREQ:id:0`, the tuner left alone
   (`digFixedPlugin` returns such plugins too, `digApplyFixedTune` skips the
@@ -33,8 +33,6 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 - Test: scratchpad t_adsb_lock (coherent + independent); e2e/t_ui_wide.py
   (lock_vfo: fields + reason, the commands a pick sends - no FREQ, ADS-B as
   the control sends FREQ:1090.000 -, the marker paths, DF devices);
-  t_cells_lock.py (cells: offset 0 / 2.4 MHz without a FREQ, no grab box,
-  marker tune, another decoder unlocks). The cells / dtv branch called the
-  same lock `kp::Info::whole_band` before the merge (2026-10-15): one name
-  now; `--info` "whole_band" still reads as lock_vfo
+  `lock_vfo` was called `whole_band` in an older branch; `--info`
+  "whole_band" still reads as lock_vfo
 

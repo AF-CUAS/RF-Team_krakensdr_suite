@@ -626,8 +626,7 @@ downwards without a limit worth worrying about, a strip does not. So:
   Cancel / Save belong to this tab only (Enter in one of its fields saves;
   Enter elsewhere in the dialog does nothing). The other tabs have nothing
   to save: what they show is the receiver's state, and a tick acts at once.
-- **Decoders** (`dec`): the voice codecs (`#dig-codecs-box`,
-  `digOnCodecs`, ↻ Check = `PLUGIN_CODECS`) and the decoder plugins
+- **Decoders** (`dec`): the decoder plugins
   (`#ai-plugins`, `aiRenderPlugins`, ↻ Rescan = `PLUGINS_RESCAN`, the Auto
   detect ticks) - *digital-decoders.md*. The list is always open (the box
   had it collapsed); `#set-tab-dec-n` on the tab counts plugins that need
@@ -635,7 +634,7 @@ downwards without a limit worth worrying about, a strip does not. So:
 - **Decoder Logging** (`declog`, the `log` icon; the sidebar box
   `decoder-logging` until 2026-11-19 - *decoder-log.md*). The box's
   controls in the dialog's patterns, with the box's element ids: on top a
-  card in the codecs' look (`#dl-card`) holding the master switch - renamed
+  card in the shared `.dig-codec` look (`#dl-card`) holding the master switch - renamed
   from "Log to disk" to **"Allow logging to disk"**, the user's wording -
   with its state beside it (`#dl-state`: Off / Logging / Not writing), the
   box's `?`, the problems as warning lines and the status rows (Logging -
@@ -659,7 +658,7 @@ downwards without a limit worth worrying about, a strip does not. So:
   Logging button in the decoder tabs under the waterfall; the links and
   tips that named the box point at the section (*decoder-log.md*).
 - **Voice to Text** (`v2t`; the sidebar box `voice-to-text` until
-  2026-11-17 - *voice-to-text.md*). On top a card in the codecs' look
+  2026-11-17 - *voice-to-text.md*). On top a card in the same look
   (`#v2t-card`, `v2tRenderSetup`) with the state from the voice2text
   status: *Checking…* / *Not set up* (`v2tInstallHtml()`: the command for
   the receiver's OS, or the Windows package's note) / *No speech model* /
@@ -681,7 +680,7 @@ downwards without a limit worth worrying about, a strip does not. So:
   (or "Error") and the "Setup Settings" link in the Transcription
   panel's warning open the dialog on this tab (`setDlgOpen('v2t')`).
 - **Assistant** (`ai`, `setDlgAi()` -> `#set-ai`): set up on the
-  receiver or not, from `ai_state`, in the codecs' look: *Not set up*
+  receiver or not, from `ai_state`, in the same look: *Not set up*
   (install Claude Code, then `kraken_ai.py setup`) / *Claude Code not found*
   (enabled, backend "claude", no CLI) / *Set up* (the CLI's version or the
   backend; the dock's two warnings - no API token, no sandbox). Drawn again

@@ -42,7 +42,7 @@ heimdall_v2/      server (C++20): dongles -> coherent, phase-compensated IQ
 kraken_doa_v2/    client: spectrum, VFOs, audio, MUSIC DoA, decoders, map, recorder, AI assistant
   src/  include/config.hpp  kraken_doa.html (web UI, read at runtime)
   plugins/<id>/   decoder plugins, each its own executable
-  plugins/lib/    shared DSP / FEC / vocoders (libkrakendig.a)
+  plugins/lib/    shared DSP / FEC (libkrakendig.a)
   plugins/sdk/    plugin API + host (MIT)
   liquid.mk  transcribe/ (whisper.cpp helper)  ai/ (assistant bridge)
 gr-krakensdr_v2/  GNU Radio source for heimdall's stream
@@ -234,8 +234,9 @@ mode unavailable). Every consumer masks the low byte.
   coordinates in committed settings JSON, and `.githooks/pre-push` blocks
   secrets, recognisable map provider API keys added to any file, voice
   codecs and any `*.exe` / `*.dll`. install.sh registers both per clone.
-- Voice codecs (ETSI TETRA, AMBE / mbelib, libfdk-aac for DAB+) are never
-  committed or packaged (licensing); users install them themselves.
+- Voice codecs (ETSI TETRA, AMBE / mbelib, libfdk-aac) are never committed or
+  packaged (licensing). The suite's own codec code was removed 2026-12-02;
+  the guards above stay.
 
 ### Testing run.sh
 - Running a copy of run.sh still stops the live stack: it replaces the tmux

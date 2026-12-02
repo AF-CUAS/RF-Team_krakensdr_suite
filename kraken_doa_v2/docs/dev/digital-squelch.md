@@ -46,16 +46,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (vfo_pos mapping, <= `MAX_SIGNAL_SPAN_S` 3 s). Lib protocols:
   `RxContext::valid_at` + `dig::report_valid(ctx, mode, a, b)` with receiver
   sample indexes, `Bridge::clock(rate)` / `restart_clock()` (in
-  `talkers(rate)` too): p25 (frame_a_..frame_b_, a TSDU ends after its last
-  good TSBK; Phase 2: a checked outbound slot, an inbound burst's symbols
-  6-173), dmr (burst), nxdn (frame; the CAC path computes its own),
-  ysf (a 100 ms frame whose FICH passed, from its FS), dstar (RF header; a superframe from the previous data sync), tetra (the
-  slot), mpt1327 (CCSC / SYNT + address codeword). Standalone: pagers (a
-  synced POCSAG batch with <= 2 bad codewords - replaces the old valid() per
-  address codeword -, a FLEX block with <= 1 lost word per phase), aprs + v23_telemetry (frame end - length at 1200 bit/s),
-  radiosonde (`FskRx::clock` per block -> `FskFrame::t_start / t_end`;
-  `Frame::t_start / t_end`; DFM / LMS6 from the FSK frame that completed the
-  position; iMet-4 from its UART bytes). The offline host prints "valid
+  `talkers(rate)` too). The offline host prints "valid
   frames with their samples: N, covering X s" (`--verbose`: each one)
 - UI: the VFO card's method list = "FFT Peak (dB)" + "Digital (decoded
   frames)" only while the decoder is on (`sqEffMethod`, `digDecoderOn`;
@@ -68,8 +59,5 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   pager, open 50 % of the time (expected 49 %), FFT at 5 dB 44 / 56 %,
   Digital with the decoder off = FFT, EIGEN_AUTO -> FFT; `t_sq_ui.py`
   (headless Chromium: methods offered, rows, OPEN / CLOSED following the
-  bursts, decoder off / on). Offline: pocsag batches within ~1 ms of the
-  true spans; radiosonde recordings unchanged frame counts (RS41 119, M10 /
-  M20 120, iMet-4 119, iMet-54 241, LMS6 120, noise 0). P25 / DMR / NXDN /
-  D-STAR / TETRA / MPT1327 spans: built, not tried on recordings (none here)
+  bursts, decoder off / on).
 

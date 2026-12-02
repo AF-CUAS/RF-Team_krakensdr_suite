@@ -155,7 +155,6 @@ static std::atomic<bool> g_replaying_settings{false};
 //   AI_MARKS                       -> {"ai_marks":[...]} (identifications: the spectrum badges)
 //   AI_MARK_DELETE:id
 //   PLUGINS_LIST | PLUGINS_RESCAN  -> {"plugins":[...]}
-//   PLUGIN_CODECS                  -> {"codecs":{...}} (installed voice codecs)
 //   PLUGIN_AUTO:id:0|1             take part in "Auto detect" (persisted as
 //                                  AUTO_DETECT_OFF:, -> {"plugins":[...]})
 static void ai_error(const string& cmd, const string& err) {
@@ -173,11 +172,6 @@ static void handle_ai_command(string_view message) {
         broadcast(ai.marks_message());
         broadcast(aimap::message());
         AiManager::sessions_async();
-        std::thread([] { broadcast(dig::codec_status_message()); }).detach();
-        return;
-    } else if (message == "PLUGIN_CODECS") {
-        // which voice codecs the decoders find (runs a tool: worker thread)
-        std::thread([] { broadcast(dig::codec_status_message()); }).detach();
         return;
     } else if (message == "AI_SESSIONS") {
         AiManager::sessions_async();

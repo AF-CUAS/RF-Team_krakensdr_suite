@@ -483,11 +483,8 @@ def plan_plugins(liquid):
     lib_objs = [(f[:-4], os.path.join(P, "lib", f)) for f in sorted(os.listdir(os.path.join(P, "lib")))
                 if f.endswith(".cpp")] if os.path.isdir(os.path.join(P, "lib")) else []
     # objects from kraken_doa's own files (plugins/Makefile): their sources only
-    # (a changed fs_compat.cpp relinks every plugin - it went unplanned, 91 % at 6 of 34 steps)
     own = {"pffft": ["external/pffft/pffft.c", "external/pffft/pffft.h"],
-           "pffft_common": ["external/pffft/pffft_common.c", "external/pffft/pffft.h"],
-           "kproc": ["src/utils/process_posix.cpp", "include/utils/process.hpp"],
-           "fs_compat": ["src/utils/fs_compat.cpp", "include/utils/fs_compat.hpp"]}
+           "pffft_common": ["external/pffft/pffft_common.c", "external/pffft/pffft.h"]}
     lib_stale = False
     for name, src in lib_objs + [(n, None) for n in own]:
         o = os.path.join(lbd, name + ".o")
@@ -501,9 +498,6 @@ def plan_plugins(liquid):
     if all_stale or mtime(host) is None or hdr_t > (mtime(host) or 0):
         add("p:host", app, "decoder plugins", W_LIBOBJ, "Compiling the plugin host")
         lib_stale = True
-    cod = os.path.join(lbd, "codecs")
-    if lib_stale or mtime(cod) is None:
-        add("p:codecs", app, "decoder plugins", W_LIBOBJ, "Building the codec check")
     for name in sorted(os.listdir(P)):
         d = os.path.join(P, name)
         if not os.path.isfile(os.path.join(d, "decoder.cpp")):
@@ -721,8 +715,8 @@ def on_line(app, line):
     m = RE_PLUG_LIB.search(s)
     if m:
         n = m.group(1)
-        key = "p:host" if n == "plugin_host" else ("p:codecs" if n == "codecs" else "p:lib/" + n)
-        label = {"p:host": "Compiling the plugin host", "p:codecs": "Building the codec check"}.get(key, "Compiling plugins/lib " + n)
+        key = "p:host" if n == "plugin_host" else "p:lib/" + n
+        label = "Compiling the plugin host" if key == "p:host" else "Compiling plugins/lib " + n
         start(unplanned(key, app, "decoder plugins", W_LIBOBJ, label))
         return
 

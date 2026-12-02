@@ -17,8 +17,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   Text) / voice_state / freq_error / verbose / voice_wanted /
   time / log, map_point / table_* / message / raw (data log) / talker +
   talker_end (DoA per radio, see *DoA per talker*) / station / tune
-  (retune request, `Info::tunes` plugins only - see *LTE / 5G NR Cell
-  Decoder*) / table_detail (a table row's label / value lines) / rf_hz +
+  (retune request, `Info::tunes` plugins only) / table_detail (a table row's label / value lines) / rf_hz +
   rf_inverted (the RF at the input's 0 Hz: wire RF 7 "rf_hz" = the
   engine's `rf_hz_` + `afc_hz_`; rf_inverted is always false since the
   Invert option went, 2026-11-19 - an older host sent "rf_hz,inv"), sent by
@@ -41,7 +40,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   compiler flags (last on the command line; no shipped plugin has one). A
   `LICENSE` file in a plugin folder = the plugin has a licence of its own:
   built from its files + the MIT SDK + pffft only, no `lib/` (see
-  docs/dev/licensing.md; ism, flarm)
+  docs/dev/licensing.md; flarm)
 - `decoder --info` (JSON incl. `options` and `options_tsv` - the
   tab-separated copy kraken_doa's flat JSON reader parses: key, label,
   default, choices, help, and a sixth field "1" only for a hidden option,
@@ -78,7 +77,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   first, then reaps them (parallel exit - AUTO has 6)
 - No inherited fds: every child kraken_doa starts (plugins, `--info` runs,
   the Voice to Text helper, the AI bridge, curl downloads, the playback's
-  generator; the tetra plugin's codec programs too) gets only its pipes /
+  generator) gets only its pipes /
   stdio - `spawn_fds::close_above_stdio` (`include/utils/spawn_fds.hpp`:
   `posix_spawn_file_actions_addclosefrom_np(3)` as the last file action,
   `closefrom(3)` after fork) - and kraken_doa's own sockets are created
@@ -91,39 +90,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   (a snapshot may name a plugin this receiver lacks: accepted on replay,
   refused interactively). The exe's mtime is checked every 2 s: a rebuild
   restarts the decoder ("Rebuilt plugin loaded")
-- Real-recording checks (2026-10-16, part 1 - downloads only in the job's
-  scratch, reference decoders built there from source, results in each
-  plugin README's Tests): uat (a CC1310 UAT capture = dump978; generator
-  through dump978 48 / 48), flarm (none published - generator through
-  flare's nrf905_demod: the FLARM preamble was inverted, fixed; OGN packets
-  through the OGN tracker's own code), beacon406 (sigidwiki EPIRB IQ +
-  F4EHY's dec406 set: the demodulator lost PDF-2 / a whole off-air burst on
-  real carrier phase noise - per-bit phase pass, phase-robust sync, polarity
-  from the bit sync), ils (a real VOR's radial = an independent measurement;
-  its ident under voice made the 1020 Hz keyer read over 40 ms; ILS
-  synthetic only), aprs (WA8LMF TNC test CD: 967 vs multimon-ng's 955 /
-  660 vs 517; 17-byte AX.25 frames without a PID were dropped - fixed),
-  pocsag (sigidwiki IQ + multimon-ng's samples = multimon-ng), v23 (its
-  real recordings are gone, none public), generators of adsb (dump1090:
-  every one of its 217 messages on its own capture + 111; of the
-  generator's 197 it reads 144, all byte-identical), ais (AIS-catcher 7 / 7), radiosonde (rs1729 12 / 12
-  RS41 + M20), dme (pulse shape = a real 40X)
-- Real-recording checks, part 2 (2026-10-16): ctcss (sigidwiki CTCSS IQ:
-  173.79 Hz = an independent tracker; a reverse burst's end had been moved
-  0.5 s back to a carrier fade taken for a capture - fixed; the "DCS" IQ
-  there is a 150 bit/s 21-bit code: nothing, correct; DCS synthetic only),
-  wildlife (UAV-RT's published drone IQ of a real tag: found at 3x its
-  period then "faster x3.0" - impulse blips made its pulses "groups", and a
-  multiple-period start is now corrected; generator `chirp_hz`), lora
-  (21 real Meshtastic packets from the public MQTT, real header +
-  ciphertext modulated: the AES-CTR counter was little-endian in plugin AND
-  generator - only 16 bytes decrypted; 11 -> 21 / 21; real Meshtastic IQ
-  none), generators through dsdcc (DMR repeater IDs / CC, D-STAR headers,
-  NXDN unit / TG exact; DMR direct mode and P25 not checkable there), p25 /
-  tetra on sigidwiki IQ (WACN / system = the file names; MCC 228 / MNC
-  8889), mpt1327 (the public "MPT1327-like" / taxi files aren't), ism
-  generator through rtl_433 (all fields; the WH24 frame read as a WH65B -
-  its tail, fixed). Not done: radar / ssr1030 / dtv / cells generators vs
-  the live captures (their generators were built from those captures'
-  measurements; no independent reference)
-
+- Real-recording checks (2026-10-16; details in each plugin's README): uat (a
+  CC1310 UAT capture = dump978; generator through dump978 48 / 48), flarm (none
+  published - generator through flare's nrf905_demod: the FLARM preamble was
+  inverted, fixed; OGN packets through the OGN tracker's own code), adsb's
+  generator through dump1090, lora (21 real Meshtastic packets from the public
+  MQTT modulated: the AES-CTR counter was little-endian in plugin AND generator,
+  fixed; 21 / 21). sik and remoteid: synthetic signals only

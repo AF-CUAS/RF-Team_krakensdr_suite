@@ -75,30 +75,16 @@ HOST_OBJ := sdk/build/plugin_host.o
 SDK_HDRS := sdk/kraken_plugin.hpp sdk/kraken_dsp.hpp sdk/kraken_fft.hpp
 LIB_SRCS := $(wildcard lib/*.cpp)
 PFFFT_OBJS := lib/build/pffft.o lib/build/pffft_common.o
-# kraken_doa's child-process API (../include/utils/process.hpp) + file helpers:
-# the TETRA codec helpers dig_vocoder.cpp starts
-KPROC_SRC := ../src/utils/process_posix.cpp
-KPROC_OBJS := lib/build/kproc.o lib/build/fs_compat.o
-LIB_OBJS := $(patsubst lib/%.cpp,lib/build/%.o,$(LIB_SRCS)) $(PFFFT_OBJS) $(KPROC_OBJS)
+LIB_OBJS := $(patsubst lib/%.cpp,lib/build/%.o,$(LIB_SRCS)) $(PFFFT_OBJS)
 LIB_HDRS := $(wildcard lib/*.hpp)
 LIB_A := lib/build/libkrakendig.a
 
-# codec check (kraken_doa's "Digital Decoders" box): what the plugins find.
-# With the dab plugin folder here also its AAC library loader (DAB+ audio; a
-# self-contained file); without the folder the tool builds without it
-CODECS := lib/build/codecs
-CODECS_AAC := $(wildcard dab/audio_aaclib.cpp)
-
 .PHONY: all clean list
-all: $(TARGETS) $(CODECS)
+all: $(TARGETS)
 
 # liquid-dsp: LIQUID_A / LIQUID_INC (kraken_doa_v2/liquid-dsp/build-kraken)
 LIQUID_ROOT := ..
 include ../liquid.mk
-
-$(CODECS): lib/tools/codecs.cpp $(CODECS_AAC) $(CODECS_AAC:.cpp=.hpp) $(LIB_A) $(LIB_HDRS) $(LIQUID_H) $(LIQUID_A) $(FLAGS_STAMP)
-	$(CXX) $(CXXFLAGS) $(if $(CODECS_AAC),-DKRAKEN_CODECS_AAC) -o $@.tmp $< $(CODECS_AAC) $(LIB_A) $(LIQUID_A) $(LIBS)
-	@mv -f $@.tmp $@
 
 list:
 	@echo $(PLUGINS)
@@ -113,14 +99,6 @@ $(HOST_OBJ): sdk/plugin_host.cpp $(SDK_HDRS) $(LIQUID_H) $(FLAGS_STAMP)
 lib/build/%.o: lib/%.cpp $(LIB_HDRS) $(SDK_HDRS) $(LIQUID_H) $(FLAGS_STAMP)
 	@mkdir -p lib/build
 	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-lib/build/kproc.o: $(KPROC_SRC) ../include/utils/process.hpp $(FLAGS_STAMP)
-	@mkdir -p lib/build
-	$(CXX) $(CXXFLAGS) -I../include -c $< -o $@
-
-lib/build/fs_compat.o: ../src/utils/fs_compat.cpp ../include/utils/fs_compat.hpp $(FLAGS_STAMP)
-	@mkdir -p lib/build
-	$(CXX) $(CXXFLAGS) -I../include -c $< -o $@
 
 PFFFT_HDRS := $(PFFFT_DIR)/pffft.h $(PFFFT_DIR)/pffft_priv_impl.h $(wildcard $(PFFFT_DIR)/simd/*.h)
 lib/build/pffft.o: $(PFFFT_DIR)/pffft.c $(PFFFT_HDRS) $(FLAGS_STAMP)

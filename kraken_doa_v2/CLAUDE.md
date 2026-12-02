@@ -151,7 +151,7 @@ Signal processing
 
 Decoders
 - Region-neutral by default: a decoder must work anywhere; region or vendor
-  profiles may only add (LoRa plans, wildlife profiles).
+  profiles may only add (LoRa plans).
 - Never decode encrypted payloads or guess keys - only published default
   keys (Meshtastic's default channel). Real people's messages (pager pages
   and the like) never go into the repo.
@@ -222,7 +222,7 @@ the job's scratch directory (not committed). The established setup:
 | VFO audio (mixer, latency control) | `vfo-audio.md` |
 | FFT (pffft); liquid-dsp | `fft-pffft.md`, `liquid-dsp.md` |
 | Digital decoders: engine, AFC, protocol receivers, decoder tabs and tables | `digital-decoders.md` |
-| Decoder plugins (process model, registry); digital voice (codecs, incl. DAB+'s AAC library) | `decoder-plugins.md`, `digital-voice.md` |
+| Decoder plugins (process model, registry) | `decoder-plugins.md` |
 | Digital squelch; fixed-frequency decoders | `digital-squelch.md`, `fixed-frequency-decoders.md` |
 | DoA per talker (ID separation, packets, covariances) | `doa-per-talker.md` |
 | Bearing tracker for moving emitters (Kalman per VFO, coasting between bursts, `DOA_TRACK:`, `{"doa_track"}`, the map's Track layer; every filter constant tunable live: `DOA_TRACK_PARAMS:`, the MUSIC box's Tuning panel, a field tuning guide); raw MUSIC frames in the DoA recording for offline filter work (`LOG_RAW:`); its status, next steps and how to re-run its tests | `doa-tracking.md` |

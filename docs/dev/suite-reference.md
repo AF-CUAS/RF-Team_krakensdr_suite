@@ -313,7 +313,7 @@ bandwidth*)**:
   removed the same day, the user's call). The VFO card's BW is a number box
   in kHz
 - Supports 2.4 MHz down to 1 kHz bandwidth (the narrow end - 10 kHz to 1 kHz -
-  is for weak CW beacons, wildlife tags, fox hunts). MUSIC accumulates across
+  is for weak CW beacons, tags, fox hunts). MUSIC accumulates across
   blocks (a 1 kHz block is ~7 samples) and caps a frame at ~1 s of samples
   (min 4 snapshots), so narrow bandwidths still give ~1 bearing/s; the
   beamformed FFT collects short blocks until it has 64 samples. The web UI
@@ -411,138 +411,12 @@ getting the old type 0 / 6 frames at 2048 points per tuner band
 **Digital voice/data decoders (per VFO)**: engine `kraken_doa_v2/src/digital/`,
 decoders `kraken_doa_v2/plugins/`
 - EVERY decoder is a plugin (out-of-process, see *Decoder plugins* below):
-  p25 (Phase 1 and Phase 2 TDMA, told apart automatically), dmr, tetra
-  (downlink), dstar, nxdn (48 and 96), ysf (Yaesu System
-  Fusion: DN, VW, V/D mode 1, Data FR), mpt1327 (analogue
-  trunking signalling), pagers (POCSAG + FLEX; was pocsag), aprs, adsb (1090 MHz; manual only -
-  picking it tunes the VFO + tuner to 1090 MHz at 2.4 MHz and draws the VFO
-  as a locked line, `kp::Info::fixed_freq_hz`; v2.0: in coherent mode with
-  DoA on it combines every antenna - `kp::Info::multichannel`, a beam per
-  weak message, overlapping messages separated, each message's own pulse
-  covariance as its DoA - ~6 dB more sensitive with 5 antennas, plus
-  extended bit repair and long CPR pairing; each an option in its tab;
-  `kp::Info::lock_vfo` -
-  ism, cells, dtv - locks a 2.4 MHz VFO at its tuner centre the same way
-  without tuning), ais (ships, both channels
-  161.975 / 162.025 MHz in one 100 kHz VFO on 162.000 MHz; manual only,
-  fixed frequency like adsb) and radiosonde (weather balloons, 400-406 MHz:
-  RS41, DFM, M10 / M20, iMet-4 / -54, LMS6, MRZ side by side in one plugin;
-  weather facts, a sounding in the event log, balloon map points), dme
-  (DME / TACAN beacons, 962-1213 MHz: every 1 MHz channel inside the VFO -
-  a 2.4 MHz VFO covers up to three - with its Morse ident, VOR / ILS
-  pairing, pulse data, exact frequency, TACAN bearing, aircraft
-  interrogations; a DoA per beacon; manual only), ils (ILS localizer /
-  glide slope DDM, VOR radial, marker beacons, 1020 Hz idents; 48 kHz) and
-  ism (licence-free 315 / 345 / 433 / 868 / 915 MHz devices anywhere in
-  the 2.4 MHz the tuner receives: weather stations, TPMS, key fobs /
-  remotes, alarm sensors, energy meters - 69 OOK / FSK protocol decoders,
-  unknown repeating codes too; a device table and a DoA per device; manual
-  only; `kp::Info::lock_vfo`: picking it puts the VFO on its tuner's centre
-  at 2.4 MHz, drawn as a locked line, the tuner left where the user put it;
-  `kp::Info::multichannel`: in coherent mode with DoA on it gets EVERY
-  antenna - `process_multi`, wire SAMPLES_MC - and combines each burst from
-  all of them with its own covariance's main eigenvector: >= 6 dB more
-  sensitive with 5 antennas; one channel as before in independent mode),
-  radar (pulsed radars in the 2.4 MHz - L-band ATC / en-route surveillance
-  1215-1400 MHz, wind profilers: pulses, chirp, PRI pattern, scan, beam
-  width; a DoA per radar from its main beam; manual only, `lock_vfo`),
-  ssr1030 (the 1030 MHz uplink: SSR / Mode S / TCAS interrogations, Mode S
-  bits read at 2.4 MHz, a DoA per interrogator; manual only, fixed 1030 MHz),
-  uat (the US 978 MHz ADS-B link: aircraft, TIS-B / ADS-R traffic, ground
-  station uplinks with their FIS-B products / DLAC text; RS GF(256); a DoA
-  per aircraft and per ground station - TIS-B is the station's signal;
-  manual only, fixed 978 MHz; no UAT in NZ: tested on real payloads
-  re-modulated) and flarm (FLARM + OGN trackers on every regional channel
-  inside the 2.4 MHz - EU / NZ: tune 868.8 MHz; FLARM by radio ID + bearing
-  only, its payload is encrypted and NOT decoded; OGN fully, stealth =
-  no-track honoured; a DoA per aircraft on its own channel; manual only,
-  `lock_vfo`, `tunes` once to the band) and analog_id ("Analog FM IDs",
-  was `ctcss` - renamed 2026-10-22 when the radio IDs were added, the
-  user's request; saved `PLUGIN:ctcss` VFOs / `ctcss.*` options load as
-  analog_id: everything on analog FM that names a transmitter, on a 12-24
-  kHz VFO: CTCSS tones / DCS codes (every standard + non-standard tone,
-  measured to ~0.01 Hz, reverse burst; DCS 23-bit Golay words, normal /
-  inverted, turn-off code - ETSI TS 103 236), MDC1200 (Motorola unit IDs,
-  PTT ID pre / post, emergency, status, call alert ...; read coherently,
-  convolutional code + CRC), FleetSync / FleetSync II (Kenwood fleet-unit,
-  1200 / 2400 bit/s; read coherently by a Viterbi over the phase), 5-tone
-  selcall (ZVEI1-3 / DZVEI / PZVEI / CCIR / EEA / EIA / NATEL / MODAT), DTMF
-  (talk-off protected) and tone bursts (1750 Hz repeater access); each
-  transmission ONE talker named by the strongest of what it carried -
-  sender ID > selcall / DTMF > tone / code > burst ("MDC 1029", "FleetSync
-  100-1001", "CCIR 12345", "CTCSS 88.5") - from its onset to its end, a
-  DoA per radio; IDs sent at release rename it; valid spans every 50 ms
-  drive the Digital squelch, `kp::Info::squelch_hold_s` 0.35 s; option
-  "ID / tone squelch" = only those IDs / kinds / tones open it and get
-  talkers; no voice: Voice to Text keeps the analog demod and names the
-  transcript after the radio) and beacon406 (Cospas-Sarsat 406
-  MHz distress beacons - EPIRB / ELT / PLB / SSAS - on every 406.0-406.1 MHz
-  channel of a 100 kHz VFO, manual only, fixed 406.050 MHz: C/S T.001
-  first-generation bursts (160 ms carrier + 112 / 144 bits biphase-L at 400
-  bit/s), BCH(82,61) / BCH(38,26) corrected, every protocol (user, user-
-  location, standard / national location, RLS, ELT(DT), test,
-  orbitography): 15-hex ID, country, type, MMSI / aircraft address /
-  registration / serial / call sign, the encoded position on the map;
-  SELF-TEST frame sync = a test, any other = a "⚠ DISTRESS" alert (to be
-  reported to the RCC by the user - the decoder reports nothing); a DoA per
-  15-hex ID (a packet per burst on its own 3 kHz channel, kept 24 h, DF kind
-  `sar` 🆘); second-generation (T.018 DSSS) bursts detected, not decoded) and
-  lora (LoRa CSS in the whole 2.4 MHz, manual only, `lock_vfo`, `tunes`;
-  REGION-NEUTRAL: `region` / `lorawan` Auto = every Meshtastic region (the
-  firmware's 25: US, EU_433 / 868, CN, JP, ANZ / ANZ_433, RU, KR, TW, IN,
-  NZ_865, TH, UA, MY, SG_923, PH, KZ, NP_865, BR_902) and every LoRaWAN
-  RP002 plan (EU868, US915, AU915, AS923-1..4, KR920, IN865, RU864, CN470,
-  EU433, CN779 - uplinks, downlinks / RX2 inverted IQ, class-B beacons with
-  their CRCs) whose band holds the tuned frequency, within a CPU budget by
-  priority; specific ones selectable, Auto never retunes. A PLAN-FREE SEARCH
-  finds LoRa anywhere in the VFO (any centre, SF5-12, 62.5-500 kHz - option
-  `all`: down to 7.8 kHz -, both IQ): LoRa-shaped energy in the channelizer's
-  FFTs -> dechirped at every SF from 0.8 s of FFT history -> a decoded
-  transmitter becomes a LEARNED channel. SF5 / SF6 (SX126x, header
-  convention not verified on a real radio), BW 7.8-500 kHz, CR 4/5-4/8,
-  explicit / implicit header (beacons); the radios' coding chain (verified on
-  real AU915 gateway downlinks at 927.5 MHz). Meshtastic: the clear 16-byte
-  header, the payload decrypted ONLY with the PUBLISHED default channel key -
-  a private channel shows its header only, keys are never guessed - into the
-  Data protobuf (text, position on the map, nodeinfo, telemetry); LoRaWAN:
-  clear MAC header only - DevAddr / FCnt / FPort, join DevEUI - the payload
-  is encrypted. ID separation: a DoA per node / DevAddr on its own channel,
-  the RELAYING node (`!relay-XX`) when a Meshtastic frame was repeated, a
-  LoRaWAN DOWNLINK / beacon = its gateway ("GW 927.5"), other LoRa its channel
-  + SF + sync word ("LoRa 926.901 SF7 0x12"), DF kind `node` 📶; SEPARATION
-  BY CODE (`multichannel`: every decoded symbol de-spread with its own chirp
-  on every antenna -> the packet's own covariance, `kp::Talker::cov` -
-  never dropped / mixed when transmitters overlap; two gateways behind one
-  "GW" ID split into "#1 / #2" by their signatures). Live at
-  927.5 MHz the search found the private SF7 BW250 sync-0x12 system on 926.9
-  / 927.4 MHz whose "SF9 BW500" bursts had never decoded (same chirp slope)
-  and learned both channels) and wildlife (wildlife tracking collars /
-  tags - pulsed CW, any country, VHF / UHF - anywhere in the VFO at the
-  VFO'S OWN RATE:
-  `kp::Info::sample_rate` 0, new - `kp::Host::sample_rate()`, the plugin
-  started `--serve --rate HZ` and restarted on a bandwidth change -, so a
-  2.4 MHz VFO surveys a band and a narrow one follows one collar; manual
-  only, talkers. ~250 Hz FFT bins,
-  each pulse measured on the raw samples (edges, carrier to a few Hz,
-  C/N0); a collar = its pulse train (period with misses / extras, ppm,
-  pulse) named by its frequency in MHz; REGION-NEUTRAL by default
-  (profile `global`, the user's call): modes from the collar's own rate -
-  baseline, a sustained rise held 2 min = ⚠ possible mortality, toggling
-  between known rates = activity; region / vendor profiles only ADD
-  (`profiles.hpp`: na / eu / au doubling = MORTALITY, motus channel names,
-  nz = DOC channels + rate table + Wildtech data streams - time since
-  death, Chick / Egg Timer; without a scheme a stream shows as its pulse
-  groups), band hints from a worldwide list; Lotek / Motus-style coded
-  tags (4-pulse bursts) by their gaps +
-  burst interval, several on one frequency; keyed-carrier checks drop FSK /
-  FM lines, impulses, carriers. ID separation: a packet per pulse on its
-  own 1 kHz channel, DF kind `collar` 🐾, `names` option. kraken_doa:
-  packet channels <= 10 kHz in a wide VFO are decimated before the
-  filter - `narrow_cov`) and rds (FM broadcast: RDS / RBDS on 57 kHz,
-  RDS2 streams, the pilot and every SCA subcarrier - FM audio, FSK data,
-  DARC; Listen plays an SCA or the main programme; every antenna combined
-  before the FM discriminator; a DoA per station by its PI - see *📻 RDS /
-  RBDS + SCA plugin* below).
+  sik (SiK telemetry radios + MAVLink), remoteid (Bluetooth Remote ID, KrakenSDR
+  Wideband), adsb (1090 MHz, manual only, fixed frequency; every antenna combined
+  in coherent mode), uat (978 MHz, manual only, fixed frequency), flarm (FLARM /
+  OGN, `lock_vfo`) and lora (LoRa / Meshtastic / LoRaWAN with a plan-free search,
+  `lock_vfo`). 29 others were removed 2026-12-02. Each has a README in
+  `kraken_doa_v2/plugins/<id>/`.
   Plugins learn the VFO's RF from `kp::Host::rf_hz()` (wire RF, 7). Each decimator (VFO) runs one
   plugin, or AUTO (every plugin the user left ticked for "Auto detect" in the
   sidebar's plugin list - all by default, `PLUGIN_AUTO:id:0|1`, persisted as
@@ -558,29 +432,15 @@ decoders `kraken_doa_v2/plugins/`
   the old mode's tab); a VFO in Auto detect shows up in the tab of the
   decoder it detected -
   waterfall (its settings + data); ⚙ Setup Settings → Decoders shows
-  which voice codecs are installed (+ install steps for missing ones, from
-  `plugins/lib/build/codecs` - the plugins' own detection) and the plugin list
+  the plugin list
   (Auto detect ticks, ↻ re-scan); WS
   `DIGITAL_MODE:id:OFF|AUTO|PLUGIN:<id>` (old names P25/DMR/... still map),
   `DIGITAL_OPT:id:verbose|log|pos_s|map|<plugin>.<key>:value` (plugin-declared
-  options, e.g. `dmr.slot`, `p25.nac`); persisted in the VFO snapshot. See
+  options); persisted in the VFO snapshot. See
   `kraken_doa_v2/CLAUDE.md` for the design
 - Voice: Demod "Digital" (or the panel's Listen button) on a VFO heard (🔊)
-  plays the decoded voice. P25 Phase 1 IMBE is built in (port of mbelib,
-  ISC), also used for Yaesu Fusion VW; P25 Phase 2 / DMR / D-STAR / NXDN /
-  Fusion DN and V/D mode 1 AMBE use a user-installed mbelib (dlopen,
-  `KRAKEN_MBELIB`; DN through its `mbe_processAmbe2450Dataf`, optional) -
-  Fusion written from Yaesu's
-  standard, which doesn't give the voice frames' bit order: the placement
-  checked against dsdcc (VW's corrected to the on-air order then) and
-  against off-air DN / VW recordings, whose voice decodes to speech. TETRA
-  ACELP the user-built ETSI codec programs (`tetra-cdecoder` /
-  `tetra-sdecoder` on PATH or `KRAKEN_TETRA_CODEC_DIR`), DAB+ HE-AAC v2 the
-  user's libfdk-aac (dlopen by the dab plugin, `KRAKEN_AAC_LIB`; DAB's
-  Layer II is built in, minimp3) - none of them is shipped
-  (licensing); README "Digital voice codecs" has the install steps. Docker:
-  files in `docker-data/codecs/` are picked up by the entrypoint. Encrypted
-  calls are muted
+  plays a decoder's voice. No shipped decoder has any: the voice codecs were
+  removed 2026-12-02 with the digital voice decoders
 - Fed from the VFO's decimated stream (beamformer output when beamforming
   runs), so DoA, beamforming and decoding can run on the same signal
 
@@ -682,11 +542,7 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   spawn, sockets SOCK_CLOEXEC - a plugin used to hold the old 8091
   connection open after a reconnect). A
   crash is reported and restarted with a back-off; a
-  rebuild (atomic rename) restarts running decoders. Shipped: p25, dmr,
-  tetra, dstar, nxdn, ysf, mpt1327, pagers (POCSAG + FLEX), aprs (written by the AI
-  Signal Lab, the assistant's predecessor), adsb, ais, radiosonde, dme, ils, ism, radar, ssr1030, uat, flarm, analog_id, beacon406, beacon121 (121.5 / 243 MHz swept-tone beacons), lora, wildlife, rds, acars, vdl2, dab, dtv and cells (ARRAY
-  plugins: every antenna's samples, see *Digital TV* / *LTE / 5G NR Cell
-  Decoder* below; both read the signals' own broadcast information). A
+  rebuild (atomic rename) restarts running decoders. Shipped: sik, remoteid, adsb, uat, flarm, lora. A
   plugin folder may also hold `CXXFLAGS` (extra compiler flags - only
   optimisation / target / -D ones are taken, `CXXFLAGS_ALLOWED`: -B and the
   like make the compiler run programs)
@@ -694,7 +550,7 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   `--channels M --uca R` on a recording of every antenna prints each
   talker's bearing (ID separation)
 - The shipped protocol plugins are thin wrappers around `plugins/lib/`
-  (libkrakendig.a: FEC, 4FSK sync, vocoders, front ends) - kraken_doa itself
+  (libkrakendig.a: FEC, 4FSK sync, front ends) - kraken_doa itself
   contains no protocol code
 - Plugins move between receivers as folders only: copy `plugins/<id>/`, run
   `make`, press ↻ (no web-UI export / import / rebuild - removed on purpose:
@@ -839,11 +695,10 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   UI-only (kraken_doa.html "📶 PATH LOSS"; the engine lives in the viewshed
   worker); settings per browser (localStorage `kraken_pl`). DroneRanger
   (the user's reference) only has free space + a line-of-sight check
-- Incident map: text messages from plugins (`kp::Host::message`, POCSAG /
-  FLEX pages) -> street address found in the text -> looked up ONLINE in
+- Incident map: text messages from plugins (`kp::Host::message`) -> street address found in the text -> looked up ONLINE in
   OpenStreetMap Nominatim (no downloaded map data) within `GEO_RADIUS_KM`
-  of the station (Pagers tab, default 300, persisted) -> incidents (map
-  markers + the Pagers tab's table; the same address on several VFOs = one
+  of the station (default 300, persisted; no shipped decoder sends messages since 2026-12-02) -> incidents (map
+  markers + the decoder tab's table; the same address on several VFOs = one
   incident listing them; kept 24 h, incidents.tsv). Code:
   `kraken_doa_v2/src/incidents.cpp`, `geo_address.cpp`, `geo_http.cpp`
 
@@ -875,8 +730,7 @@ models + Silero VAD) - opt-in setup `cd kraken_doa_v2 && make whisper`
 base.en) or `WHISPER=1 ./install.sh`; Docker builds it in (`WHISPER=0`
 leaves it out) with the models in `docker-data/whisper_models/`
 - Source per VFO, not what the 🔊 speakers play: its digital decoder's voice when the
-  decoder is on and decodes voice (P25 / DMR / D-STAR / NXDN / YSF / TETRA vocoder
-  output via `dig::set_voice_tap_handler`, with the talker's unit ID /
+  decoder is on and decodes voice (no shipped one does; its output via `dig::set_voice_tap_handler`, with the talker's unit ID /
   talkgroup; cut at talker changes), else - no decoder, or one of no voice
   (`DigitalDecoder::takes_voice()`: analog_id, pagers ...) - its analog demod
   (NBFM / AM / WBFM) of the same stream, cut by its squelch (squelch off: 10
@@ -1012,56 +866,26 @@ spreadsheet re-saved (timestamps as 1.68843E+12 = rounded to 2.8 h, padded
 rows, ';' + decimal commas, UTF-16) is read too: times rebuilt from the
 track (`lrRetime`), "The drive took N min" corrects the pace
 
-**📡 DoA per talker (P25 / DMR / NXDN unit IDs, D-STAR / Yaesu Fusion callsigns, ADS-B aircraft, AIS ships, DME beacons, ISM devices, APRS stations, radiosondes, TETRA cells, MPT1327 sites, VOR / ILS idents, pulse radars, 1030 MHz interrogators, UAT aircraft / ground stations, FLARM / OGN aircraft, analog FM radios - MDC1200 / FleetSync IDs, 5-tone selcall / DTMF, CTCSS tones / DCS codes, 406 MHz distress beacons, LoRa / Meshtastic nodes / LoRaWAN DevAddrs / gateways / off-plan LoRa transmitters, wildlife collars / tags, FM broadcast stations by their RDS PI, ACARS and VDL Mode 2 aircraft / ground stations, DAB transmitters by their TII code)** (details:
-`kraken_doa_v2/CLAUDE.md` *DoA per talker*). **ID separation is a core part
+**📡 DoA per talker (drones and ground stations, ADS-B / UAT / FLARM aircraft, LoRa nodes)** (details:
+`kraken_doa_v2/docs/dev/doa-per-talker.md`). **ID separation is a core part
 of every decoder** (the user's rule, 2026-10-15): if the signal carries a
 coded ID per transmitter, the plugin reports it as a talker and is tested
 with several transmitters at known bearings - `plugins/SDK.md` *ID
 separation*, generators in `plugins/<id>/tools/`, `plugins/sdk/tools/
 uca_scene.py` (scenes on the UCA), `decoder --file x.cf32 --channels 5
---uca 0.12` (each talker's bearing offline). APRS: per frame its RF
-transmitter (source, or the digipeater marked "*"); radiosonde: type +
-serial per frame; TETRA: the cell (MCC-MNC + colour code) per decoded
-slot; MPT1327: the control channel's site (SYS); ILS / VOR: the Morse
-ident (packets, `kp::Talker::packet`, each in its channel). Not applicable
-(README says why): pagers (POCSAG / FLEX: the RIC / capcode = recipient), v23_telemetry, dtv (SFN
-copies identical: by delay), iMet-4 (no serial). A decoder plugin that knows who
+--uca 0.12` (each talker's bearing offline). A decoder plugin that knows who
 transmits reports it (`kp::Host::talker` / `talker_end`, `Info::talkers`,
 with the frames' exact sample times; `kp::Talker::channel` for concurrent
 transmissions - DMR timeslots; id "?" = a busy channel whose radio isn't
-named yet). p25: LDU1 / TDULC link control source (Phase 1); Phase 2 per
-timeslot on a site's output (MAC_PTT / voice channel user source, channel
-LCH + 1), and an inbound burst as a packet of the radio it is proven to be
-from (named in it, or continuing its named bursts at its carrier offset); dmr:
-full / embedded LC source per timeslot; nxdn: VCALL source; ysf: the source callsign (CSD1 /
-V/D mode 2 DCH); dstar: MY callsign of the RF
-header (or its slow-data copy); adsb: every accepted message as a
+named yet). adsb: every accepted message as a
 `kp::Talker::packet` (exact samples) - the VFO keeps per-16-sample
 covariances for 1.5 s while packets come, each aircraft's lobe = its
 packets of the last ~2 s, compared on the map with the bearing of its
-ADS-B position (median = array / heading check); ais: every frame as a
-packet on its channel (`kp::Talker::freq_hz` / `bw_hz`, averaged over
-`avg_s` 20 s) - VFOs up to 500 kHz keep the raw samples instead and each
-packet's channel is filtered out of every antenna, so a ship on the other
-AIS channel at the same moment doesn't leak in; dme: clean reply pulse
-pairs of each beacon (up to 100/s, 10 s average; a 📡 beacon in the DF
-panel); ism: every decoded transmission of a device (model + id; the
-latest <= 0.24 s of its rows) as a packet at the burst's own carrier /
-FSK centre and occupied bandwidth, averaged per the plugin's "DoA per
-device" option (each transmission alone by default - one bearing per
-transmission in its history; a 📟 device in the DF panel, listed by name,
-kept for the plugin's "Keep devices" time - 24 h by default -
-`kp::Talker::keep_s`) - its VFO is 2.4 MHz wide, so kraken_doa keeps the
-stream as 16-bit samples (2.5 s, 120 MB with 5 antennas - the plugin reports a
-device up to ~2 s after it; 1 s left 8 of 19 without a bearing) to filter each
-device's channel out (the whole band mixed overlapping devices' bearings).
-The DF list sorts by any column heading (per kind, remembered per
+ADS-B position (median = array / heading check). The DF list sorts by any column heading (per kind, remembered per
 browser); the 2 Hz status carries every talker only every 2.5 s
 (`{"rdf"}`), the recently heard ones in between (`{"rdf_part"}`, merged by
 the page - a separate key so an old page in a tab that reconnected after a
-restart ignores it instead of showing it as the whole list).
-TETRA: the downlink's base
-station per cell (co-channel cells apart). The
+restart ignores it instead of showing it as the whole list). The
 VFO's decimated-stream position (`MultiChannelDecimated::stream_pos`) is the
 common clock: MUSIC frames (`MUSICProcessor::setFrameTap`: each frame's own
 covariance + its stream samples) that lie inside one talker's transmission
@@ -1071,194 +895,14 @@ radio gets its bearing, history and its own mobile DF heat map (rdf_mapper
 keys VFO + talker, rdf_session.bin "KRDF2"); the 🗺 Map's 📡 DF panel picks
 Whole signal / Every radio / one radio and lists the talkers
 
-**📻 RDS / RBDS + SCA plugin** (details: `kraken_doa_v2/plugins/rds/README.md`,
-`kraken_doa_v2/CLAUDE.md` *RDS / RBDS + SCA*): the plugin `rds` ("RDS / RBDS +
-SCA (FM broadcast)", 2026-10-22) on a WBFM VFO (240 kHz for RDS, 300-400 kHz
-for a 92 kHz SCA; the VFO's own rate, wider ones filtered to the channel):
-every antenna combined before the FM discriminator in coherent mode
-(`multichannel`, ~7 dB: RDS at 10 dB CNR with 5 antennas vs 18 dB with one),
-RDS / RBDS groups (biphase BPSK demodulator, block sync + soft burst
-correction, a corrected block's data only when confirmed twice): PI, RBDS
-call sign, country (ECC), PS (dynamic flagged), PTY (RDS / RBDS names) +
-PTYN, RadioText, RT+, eRT, Long PS, clock time, AF, TP / TA, DI, PIN, EON,
-the ODA directory, TMC / DAB / EWS groups; RDS2 streams (66.5 / 71.25 / 76
-kHz, block-synced); the pilot and every MPX subcarrier 20-99 kHz probed - SCA
-FM audio (tones told apart from FSK), FSK data with its bit rate, DARC-like,
-AM; Listen = an SCA's audio (150 us) or the main programme in mono,
-"🔊 Listening" again = back to the VFO's own WBFM (the bandwidth kept); a talker
-packet "PI xxxx" per RDS group (UI kind `broadcast` 🎙). Generator
-`plugins/rds/tools/rds_gen.py`, playback `rds-two-stations`. Checked on a
-real US station's recording (pysdr.org: PI, RT, dynamic PS, a real 67 kHz
-SCA) and end to end through kraken_doa's debug playback (two stations at
-60.0 / 200.0 deg)
-
-**📻 DAB / DAB+ plugin** (details: `kraken_doa_v2/plugins/dab/README.md`,
-`kraken_doa_v2/docs/dev/plugin-dab.md`): the plugin `dab` ("DAB / DAB+
-(digital radio)", 2026-11-16) on a 2.4 MHz `lock_vfo` VFO tuned to the block
-(e.g. 12C 227.360 MHz), transmission mode I at the native 2.4 MHz (one bin of
-a 2400-point FFT per 1 kHz carrier - no resampler), carrier and sample clock
-offsets tracked inside the plugin; FIC (Viterbi, CRC-checked FIGs: ensemble,
-services, sub-channels, programme types, languages, date / time, labels incl.
-FIG 2), the selected programme's sub-channel (option `service`) through the
-MSC to the audio layer: Layer II built in (minimp3, CC0), DAB+ HE-AAC v2 with
-the user's libfdk-aac (dlopen; never shipped), the dynamic label. Every
-transmitter of the single frequency network by its TII code (level, delay
-against the strongest, both TII pair-phase conventions seen on the air), and
-in coherent mode a talker packet per transmitter with the covariance of its
-own TII carriers (UI kind `transmitter` 🗼); FIG 0/22 positions as map points
-where an ensemble sends them. Generator `plugins/dab/tools/dab_gen.cpp`,
-playback `dab-sfn-three` / `dab-single-offset`. Checked on 8 published
-recordings (DE, AU, IT, BE, NL, UK) and ETI captures of DAB+ / Layer II
-ensembles; not yet live on the array
-
-**📟 Pagers plugin (POCSAG + FLEX)** (details:
-`kraken_doa_v2/plugins/pagers/README.md`, `kraken_doa_v2/CLAUDE.md`
-*Pagers*): the plugin `pagers` ("Pagers (POCSAG + FLEX)", was `pocsag` -
-renamed 2026-10-23 when FLEX was added, the user's request; saved
-`PLUGIN:pocsag` VFOs / `pocsag.*` options / Auto detect entries load as
-pagers, `dig::renamed_plugin`) decodes POCSAG (512 / 1200 / 2400 bit/s, as
-before - byte for byte the old plugin's pages, events now start "POCSAG ")
-and Motorola FLEX (1600/2, 3200/2, 3200/4, 6400/4, any frame) on one FM
-front end, no setting. FLEX: short + long capcodes (the MC68175 data
-sheet's conversions), alphanumeric / numeric / tone only / short message /
-binary / secure pages, fragments put together, group calls (temporary
-addresses: the message names the pagers told to listen), date / time;
-every check of the format (4-bit word checks, fragment / numeric checks,
-signature). Written from Motorola's MC68175 data sheet + the FLEX patent's
-sync patterns (Jelmer Bruijn's write-up) - no other decoder's code;
-conventions (bit order, polarity: 1 = lower frequency, 4-level mapping)
-confirmed on a real 6400/4 recording (sigidwiki, 39 pages, every check
-right). Receiver: sync 1 hunted every quarter bit on the smoothed
-discriminator (64 bits; no clock loop - it lost frames after a key-up / an
-idle frame), the next frame looked for where the last one's grid ends
-(frames are back to back), data on the sync's symbol grid with the timing
-followed per block from level changes only, damaged-block rules so no page
-lands on a wrong capcode. Generator `plugins/pagers/tools/flex_gen.py`,
-playback `flex-four-speeds`; cross-checked with multimon-ng (GPL, scratch
-only) both ways
-
-**📶 Digital TV plugin** (details: `kraken_doa_v2/plugins/dtv/README.md`,
-`kraken_doa_v2/CLAUDE.md` *Digital TV*): the plugin `dtv` ("Digital TV
-(DVB-T/T2, ISDB-T, ATSC 1.0/3.0, DTMB)", was `sfn` "SFN Separation" - DAB
-removed, to become a plugin of its own; saved `PLUGIN:sfn` VFOs load as
-dtv; picked on a 2.4 MHz VFO like any decoder) reads what a broadcast TV
-signal says about itself in the slice of the channel the VFO sees: standard
-+ mode, channel (measured centre + raster number), DVB-T TPS (BCH-checked:
-constellation, code rate, guard, mode, cell ID, net bit rate), ISDB-T TMCC
-(layers, partial reception, the emergency warning flag -> a ⚠ event) and
-the echo profile of the channel impulse response, measured against the
-signal's known reference - DVB-T / DVB-T2 / ISDB-T / ATSC 3.0 scattered
-pilots (generic engine `plugins/dtv/ofdm.cpp`), the ATSC 1.0 field sync,
-DTMB PN headers. **Path separation** (coherent mode; OFF by default - an on
-/ off button in the decoder tab, option `separate`; any plugin option with
-choices exactly 0 / 1 is such a button; was "SFN separation" - renamed
-because a reflection and another transmitter of a single frequency network
-are indistinguishable copies of the signal, and on the real Auckland muxes
-every extra path was a reflection): on, every antenna's CIR is analysed,
-paths = peaks of the per-tap spatial covariance, tracked; each one's
-covariance goes back as a `kp::Spatial` and kraken_doa runs MUSIC with one
-source on it: a talker "Path-n" with its own DoA lobe / heat map on the 🗺
-Map's 📡 DF panel, picked there, in the decoder tab's delay-profile plot
-(`kp::Plot`) or table; delays from the main (strongest) path, the table's
-"From first" column the delay after the first arrival (off: antenna 0
-only, the echo profile without bearings, ~1/3 of the CPU). ARRAY plugin
-API (`kp::Info::array`, `process_array`, bursts of 0.35 s every second,
-`Host::spatial`, `Host::plot`): `plugins/SDK.md`. Synthetic generator
-`plugins/dtv/tools/sfn_gen.cpp` (real TPS / TMCC); offline `decoder --file
-x.cf32 [--opt separate=1 --uca R]`. Real Auckland DVB-T: TPS + cell IDs
-on all six muxes. The SFN part replaced an earlier in-process blind
-separation (commit 7f3535a)
-
-**📱 LTE / 5G NR Cell Decoder plugin** (details:
-`kraken_doa_v2/plugins/cells/README.md`, `kraken_doa_v2/CLAUDE.md` *LTE / 5G
-NR Cell Decoder*): the plugin `cells` ("LTE / 5G NR Cell Decoder", was "Cell
-Separation"; a 2.4 MHz VFO within ~0.5 MHz of the LTE carrier centre / ~0.2
-MHz of the NR SS/PBCH block) reads the public broadcast information of every
-cell on the carrier - LTE MIB (PBCH), PCFICH, the SI-RNTI DCI (PDCCH common
-search space, formats 1A / 1C), SIB1 and SI messages (PDSCH, turbo, soft
-combining of repeats in the circular buffer), RRC UPER (SIB1, SIB2 - SIB5):
-operator MCC-MNC, TAC, cell identity / eNB, band, EARFCN, bandwidth, uplink,
-neighbours ... - shown as table columns + per-row details
-(`kp::Host::table_detail`, wire TABLE_DETAIL 38: a ▸ in the decoder tab's
-table opens a row's label / value lines). Only broadcast system information,
-nothing addressed to a phone. A carrier wider than the VFO is read in part
-(SIB1 / SIB2 of a 10 MHz carrier in seconds; an SI message sent once per
-window with its PRBs outside the VFO stays unread). And each cell gets its
-own bearing - an LTE / NR carrier carries many cells at once (frequency
-reuse 1); each scrambles its signals with its physical cell ID, so it
-separates them by CODE (dtv's path separation: by delay): carrier on the LTE 100 kHz raster /
-NR GSCN (+ cyclic-prefix fine offset, 0 / +-1 subcarrier sweep, then
-tracked from the cells - the "Frequency offset" fact calibrates the
-receiver), PSS fold -> SSS (joint 3-root PSS channel, magnitude score,
-robust z, successive cancellation incl. co-timed cells of other N_ID2) ->
-CRS (LTE ports 0 / 1) / SSS (NR, every beam) impulse response per antenna
--> per-tap covariance minus the floor (noise + other cells) -> a
-`kp::Spatial` talker "LTE-<pci>" / "NR-<pci>" (📱 kind 'cell' in the DF
-panel, strongest first). Not near a carrier: it retunes the receiver
-itself (`scan` option, +-10 MHz in 1.2 MHz steps, `kp::Host::tune` -> wire
-TUNE -> `ControlHandler::request_plugin_tune` -> FREQ / TUNER_FREQ on the
-uWS loop; only plugins declaring `kp::Info::tunes`) and centres the carrier.
-Its VFO (and the dtv plugin's) is `kp::Info::lock_vfo`: locked at the
-tuner centre like a fixed-frequency decoder, moved by tuning the receiver.
-Generator `plugins/cells/tools/cell_gen.cpp` (OFDM built at 2.4 MHz
-directly). Live: band-8 cells on 954.8 MHz (10 MHz carrier) - MIB, SIB1
-(530-01, TAC, eNB / cell) and SIB2 decoded from the ~23 % the VFO sees
-
-**📡 Pulse radar plugin** (details: `kraken_doa_v2/plugins/radar/README.md`,
-`kraken_doa_v2/CLAUDE.md` *Pulse radar*): the plugin `radar` ("Pulse radar
-(L-band ATC / surveillance)", 2.4 MHz, `lock_vfo`, manual only) measures
-every pulsed radar in the band like an ELINT receiver: pulses (width,
-frequency, linear FM chirp, level, ADC clipping; a radar's pulse group -
-frequency diversity, fill pulse + chirp - linked by its fixed delay), PRF
-and PRI pattern (constant / stagger / blocks / jitter, the PRI sets it
-switches between), antenna scan period and -3 dB beam width from the main
-beam sweeping past. Weak chirps fading into pieces, pulses merged with
-their echo, echoes and the RTL's ghost images are folded into their radar
-(on the real recordings one radar first came out as 9-15). ID separation by
-SIGNATURE (no coded ID): talker id = frequency to 0.1 MHz, packets = only
-its unclipped main-beam pulses (within 15 dB of the scan's peak, in a burst
-that dwells near the peak like the main beam - a reflector lit elsewhere in
-the turn stays out), each with its own channel -> 📡 kind `radar` in the DF
-panel. Generator `plugins/radar/tools/radar_gen.py` (radars at known
-bearings, every antenna, cu8 / cf32). Live: the 1355.0 MHz L-band radar
-here - 59 us LFM -1.17 MHz, PRI 1712 / 1395 us in blocks of 8 alternating
-per turn with 1748 / 1424, 12.3 rpm, 1.5 deg beam, its short pulse on
-1350.07 MHz, a steady bearing; plugin 2-3 % of a core
-
-**🛰 SSR / Mode S / TCAS interrogations (1030 MHz)** (details:
-`kraken_doa_v2/plugins/ssr1030/README.md`, `kraken_doa_v2/CLAUDE.md`
-*1030 MHz interrogations*): the plugin `ssr1030` (2.4 MHz,
-`fixed_freq_hz` 1030 MHz like adsb, manual only) reads the UPLINK the 1090
-MHz replies answer: Mode A / C (P2 SLS level, P4 short / long all-calls,
-S1 whisper-shout) and Mode S - the 4 Mchip/s DPSK bits at 0.6 samples per
-chip by a sequence estimator against the receiver's measured complex step
-response (`s_default.h`, re-fitted from parity-checked frames): UF0 / 4 / 5
-/ 11 / 16 / 20 / 21 / 24, target addresses (uplink AP = CRC xor the
-ENCODED address - coefficients x^47..x^24 of A(x)G(x), confirmed live),
-II / SI codes, ACAS addresses (UF16 MU); all-calls / broadcasts checked +
-corrected against the known address. ID separation: SSR = a periodic
-all-call train (sequence search; sidelobes by the omni P2's level; named
-"SSR II 10" from its checked UF11), Fixed = a non-rotating interrogator at
-one steady level (multilateration), ACAS = whisper-shout / checked UF16
-broadcasts ("ACAS 7C4A51"); packets = an SSR's main-beam interrogations,
-the others' all -> DF kind `interrogator` (🛰 / ✈). PRF / PRI, interlace,
-scan, beam, SLS per interrogator via `plugins/lib/radar_pri` /
-`radar_scan` (moved there from the radar plugin, shared). Generator
-`plugins/ssr1030/tools/ssr_gen.py`. Live: SSR II 10 (199 Hz, A / C + UF11
-every 3rd, 5.00 s scan, 2.6 deg beam), the airport multilateration
-interrogator (1 s bursts, UF4 / 5 to the aircraft adsb hears), TCAS
-aircraft by their broadcasts; plugin ~4 % of a core. Mode S bits need a
-response close to the KrakenSDR's (a different synthetic receiver: none
-decoded); coexists with dme (6X interrogations on 1030 MHz)
-
 **🧪 Debug playback (sidebar "🧪 Debug Playback")** (details:
 `kraken_doa_v2/CLAUDE.md` *Debug playback*): a decoder's synthetic
 multi-antenna test transmission (known IDs + bearings) played through the
 real pipeline in place of heimdall's 8091 stream - spectrum, VFO, decoder,
 DoA, 📡 DF panel, a Check of the bearings (talkers; for decoders without
-transmitter IDs - pagers, v23_telemetry - the VFO's own DoA with the
+transmitter IDs the VFO's own DoA with the
 Digital squelch, and decoded events). Catalogue per plugin in
-`plugins/<id>/tools/testsignals.json` (only LoRa's 902-928 MHz ones are kept
+`plugins/<id>/tools/testsignals.json` (LoRa's 902-928 MHz ones and sik's
 since 2026-12-02; how to add one: plugins/SDK.md),
 generated on demand by `plugins/sdk/tools/make_testsignal.py` into
 `testsignal_cache/` (cwd-relative, gitignored, <= 3 GB; narrow scenes
@@ -1270,11 +914,7 @@ user's settings back; doa_settings.json / heimdall_settings.conf
 untouched), web mapper / decoder log / Voice to Text / incidents / DoA
 recording paused, a red "DEBUG PLAYBACK - not live" banner + spectrum
 overlay. A playback never outruns the pipeline (a busy machine plays it
-slower than real time instead of dropping packets). 49 entries in 32
-catalogues (2026-11-19) - every decoder has its own (p25, dmr, radiosonde,
-then rds, then analog_id's `analog-ids-six`, then pagers'
-`flex-four-speeds`; dab's two, ysf, analogtv and tempest's four since
-2026-11-16; p25's two Phase 2 entries 2026-11-18)
+slower than real time instead of dropping packets).
 
 **📼 IQ & audio recorder + playback of recordings (sidebar "📼 IQ & Audio
 Recorder")** (details: `kraken_doa_v2/CLAUDE.md` *📼 IQ & audio recorder*,

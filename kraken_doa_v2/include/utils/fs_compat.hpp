@@ -8,7 +8,7 @@
 #include <string_view>
 
 // Executable suffix of the tools the apps start (plugins/<id>/build/decoder,
-// lib/build/codecs, transcribe/build/kraken_whisper ...).
+// transcribe/build/kraken_whisper ...).
 inline constexpr const char* FS_EXE_SUFFIX = "";
 
 // rename() over an existing `to` (the write-temp-then-rename pattern).

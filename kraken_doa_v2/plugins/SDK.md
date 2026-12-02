@@ -5,8 +5,8 @@ This guide and the SDK (`sdk/`) are under the MIT License (`sdk/LICENSE`):
 a plugin may have a licence of its own - see *Licensing a plugin*.
 
 Every decoder in the receiver's **Digital Decoder** (sidebar → 🔐 Digital
-Decoder → Mode) is a plugin - the protocols that ship with the suite (P25,
-DMR, TETRA, D-STAR, NXDN, Yaesu System Fusion, MPT1327, POCSAG / FLEX pagers, APRS, ADS-B) as well as the ones you add.
+Decoder → Mode) is a plugin - the ones that ship with the suite (drone
+telemetry, Remote ID, ADS-B, UAT, FLARM / OGN, LoRa) as well as the ones you add.
 Plugins are written by hand or by the **🤖 AI assistant** (the web UI's
 right-hand column), which has an LLM agent capture and analyse a signal, then
 write, build and test a plugin for it - in Claude Code's sandbox; the receiver
@@ -31,77 +31,23 @@ plugins/
 ├── lib/                  shared digital-radio library (libkrakendig.a, linked into
 │                         every plugin; only what a plugin uses ends up in it):
 │                         dig_fec (Golay/Hamming/BCH/RS/Viterbi/CRCs), dig_fsk4
-│                         (P25/DMR 4FSK sync), dig_vocoder (IMBE, mbelib AMBE,
-│                         TETRA ACELP), dig_common (front ends, the Bridge below),
-│                         radar_pri / radar_scan (PRI patterns, antenna scan / main
-│                         beam - radar, ssr1030), acars_msg.hpp (ACARS block fields -
-│                         acars, vdl2)
-│                         (only sik, remoteid, adsb, uat, flarm and lora are in the repo since 2026-12-02; the
-│                         others below and in this guide are git history)
-├── p25/ dmr/ tetra/ dstar/ nxdn/ ysf/ mpt1327/   the shipped protocol decoders
-├── pagers/ aprs/         more shipped decoders (POCSAG + FLEX; APRS was written by the AI lab)
+│                         (4FSK sync), dig_common (front ends, the Bridge below),
+│                         radar_pri / radar_scan, navaid, acars_msg, video_raster (used by
+│                         decoders removed 2026-12-02; some examples in this guide still
+│                         name those decoders: git history)
+├── sik/                  SiK telemetry radios + MAVLink: every hop in the 2.4 MHz, a packet talker
+│                         per MAVLink system
+├── remoteid/             Bluetooth legacy Remote ID (KrakenSDR Wideband): a packet talker per drone
 ├── adsb/                 ADS-B / Mode S at 2.4 MHz - an example of map points; multichannel: every
 │                         antenna combined, per-message MRC / MVDR beams, its own pulse covariances
-├── radiosonde/           weather balloon sondes (RS41, DFM, M10/M20, iMet-4/-54, LMS6, MRZ):
-│                         several protocols side by side, Reed-Solomon, Viterbi, balloon map points
-├── ism/                  ISM band devices (433 MHz etc.) in the whole 2.4 MHz: a burst detector,
-│                         each burst decimated to 240 kHz, OOK / FSK demodulator, slicers and 69
-│                         small protocol decoders; a talker packet per device; .lock_vfo
-├── radar/                pulse radars in the whole 2.4 MHz: a cheap pulse detector, PRI / scan
-│                         analysis, ID separation by signature (main-beam pulses as packets)
-├── ssr1030/              1030 MHz interrogations (SSR / Mode S / TCAS): Mode S DPSK at 0.6
-│                         samples per chip by a sequence estimator against the receiver's
-│                         measured response; interrogators told apart by train / level / code
-├── acars/                VHF ACARS (ARINC 618): 2400 bit/s MSK on AM, NRZI detected coherently against a
-│                         2400 Hz reference, odd parity + CRC-16 BCS with soft-decision repair; a packet
-│                         talker per aircraft (registration), ground stations from their squitters
-├── vdl2/                 VDL Mode 2 (136.x MHz): D8PSK bursts, unique word correlator, coherent + differential
-│                         demodulators side by side, descrambler, header FEC, RS(255,249) errors + erasures
-│                         (rs.cpp), HDLC / AVLC, ACARS over AVLC, ground station XID (map); a packet talker
-│                         per burst = its sender's address (aircraft ICAO hex, ground station)
 ├── uat/                  978 MHz UAT (US ADS-B + ground uplink): CPFSK at 2.3 samples per bit,
 │                         Reed-Solomon GF(256), FIS-B headers / DLAC text; TIS-B = the ground station's
 ├── flarm/                FLARM (ID + bearing only: encrypted payload) / OGN trackers (LDPC soft
 │                         decoding, TEA de-whitening, stealth honoured) on every channel in the 2.4 MHz
-├── analog_id/            Radio IDs on analog FM (was ctcss/): CTCSS tones / DCS codes (FFT search +
-│                         narrowband tracker, Golay DCS words) and the in-band ID bursts - MDC1200
-│                         (coherent MSK), FleetSync 1200 / 2400 / II, 5-tone selcall, DTMF, tone
-│                         bursts; a transmission talker named by the radio's ID, else its tone;
-│                         ID / tone squelch, no voice
-├── beacon406/            406 MHz distress beacons (Cospas-Sarsat): bursts on every channel of a 100 kHz
-│                         VFO, biphase-L demodulator, BCH syndrome tables, every protocol; a packet
-│                         talker per 15-hex ID on its own channel; distress vs self-test
-├── beacon121/            121.5 / 243 MHz swept-tone homing signals (ELT / EPIRB / PLB, 406 MHz beacons' homers):
-│                         carriers found in a 32 kHz VFO, the sweep from a folded two-sided spectrogram;
-│                         no ID - a packet talker per beacon on its own 100 Hz carrier channel
 ├── lora/                 LoRa CSS in the full 2.4 MHz (lock_vfo): per-channel dechirp receiver
 │                         (SF7-12, BW 125/250/500, Gray/interleave/Hamming/whitening/CRC), Meshtastic
 │                         (default-key AES-CTR decrypt + protobuf) and LoRaWAN (clear headers); a packet
 │                         talker per node / DevAddr, the relaying node when a mesh frame was repeated
-├── wildlife/             VHF wildlife collars / tags (pulsed CW) at the VFO's OWN rate (sample_rate 0:
-│                         a 2.4 MHz band survey or a narrow VFO): pulse detector + edges / carrier from
-│                         the raw samples, pulse trains (period, modes from the collar's own rate),
-│                         region / vendor profiles (profiles.hpp), coded (Lotek / Motus-style) tags;
-│                         a packet talker per collar on its 1 kHz channel
-├── rds/                  FM broadcast at the VFO's own rate: every antenna combined before the FM
-│                         discriminator (multichannel), RDS / RBDS (biphase BPSK, block sync + soft
-│                         correction, every group type), RDS2 streams, the MPX's subcarriers classified
-│                         (SCA FM audio / FSK data / DARC), SCA or main-programme audio; a packet talker
-│                         per station (PI) per RDS group
-├── dab/                  DAB / DAB+ ensembles in the 2.4 MHz (lock_vfo): mode I OFDM at the native rate
-│                         (2400-point FFT, no resampler), FIC / MSC Viterbi, Layer II (vendored minimp3)
-│                         and DAB+ (the user's libfdk-aac, loaded at run time) audio; a packet talker
-│                         per transmitter of the single frequency network by its TII code, with a
-│                         spatial covariance of that code's own carriers (multichannel)
-├── analogtv/             off-air analog TV (PAL 625/50, NTSC 525/60, SECAM=PAL geometry): negative-AM
-│                         envelope, broadcast H/V sync recovery, interlaced raster -> a grayscale luma
-│                         PICTURE on the decoder tab's video canvas (host.video_frame; lock_vfo, the
-│                         2.4 MHz slice gives a soft ~150 px/line image). Shares plugins/lib/video_raster
-├── tempest/              screen-leakage (TEMPEST / Van Eck) reconstruction: full-band AM-magnitude,
-│                         autocorrelation auto-detection of frame rate + line count snapped to VESA/CVT
-│                         modes (pixel_clock = htotal x vtotal x fps), manual overrides, heavy frame
-│                         averaging -> a PICTURE (host.video_frame); multichannel -> the source's bearing
-│                         as a "screen" talker packet. lock_vfo + manual_only. Shares video_raster
 └── <id>/                 ONE plugin = one folder, named by its id
     ├── decoder.cpp       required: the decoder class + KRAKEN_PLUGIN(...)
     ├── *.cpp / *.hpp     optional extra sources (all .cpp files are compiled)
@@ -428,8 +374,7 @@ is the time of that block's first sample) - never the moment a frame was
 decoded, which comes a frame or more later. Only the samples between
 `start_s` and the latest `end_s` are used, with a 40 ms guard at both ends,
 so an early or late boundary costs a frame, while a wrong one mixes radios.
-The p25 plugin is the reference (`p25/p25.cpp`: `voice_frame`,
-`set_talker`, `tick`); nxdn, ysf, dstar and dmr do the same. Plugins built on
+Plugins built on
 `plugins/lib` get the time conversion from `dig::Bridge::talkers(rate)` +
 `restart_clock()` (call it in `reset()`). The offline test prints the
 transmissions it would cut ("talkers:" in the summary).
@@ -654,11 +599,7 @@ sample-major: antenna 0..m-1 of sample 0, then of sample 1, ...; `channels`
 in the `.json` sidecar or `--channels M`), in bursts like the live host
 (`--all` = every sample back to back); `--uca R` (metres) puts the
 antennas on kraken_doa's clockwise UCA and prints each spatial talker's
-MUSIC bearing at the end. `plugins/dtv/tools/sfn_gen.cpp` writes synthetic
-single frequency networks in that format, `plugins/cells/tools/cell_gen.cpp`
-LTE / NR cells, `plugins/dab/tools/dab_gen.cpp` DAB networks (each
-transmitter with its own TII code - packet talkers with their own
-covariances, `t.cov`).
+MUSIC bearing at the end.
 
 ## ID separation (required when the signal has per-transmitter IDs)
 
@@ -744,24 +685,11 @@ at KNOWN bearings:
    (8091 format); the DF status (`{"rdf"}` talkers, `doa`) must give the
    same bearings.
 
-Examples: `aprs/tools/aprs_gen.py`, `ais/tools/ais_gen.py`,
-`dstar/tools/dstar_gen.py`, `nxdn/tools/nxdn_gen.py`, `ysf/tools/ysf_gen.py`, `tetra/tools/tetra_gen.py`,
-`mpt1327/tools/mpt1327_gen.py`, `ils/tools/ils_gen.py`,
-`pagers/tools/pocsag_gen.py`, `pagers/tools/flex_gen.py`, `v23_telemetry/tools/v23_gen.py`,
-`p25/tools/p25_gen.py`, `p25/tools/p25p2_gen.py` (P25 Phase 2: a site's
-TDMA channel, or one radio's inbound bursts - several radios placed by
-uca_scene.py), `dmr/tools/dmr_gen.py`,
-`radiosonde/tools/sonde_gen.py`; a 2.4 MHz
-scene of several transmitters is too big for uca_scene.py's in-memory
-mixing (5 antennas x 12 s = 2.3 GB complex128): `radar/tools/radar_gen.py`
-writes its scene at known bearings itself, in 0.1 s pieces (so do
-`ssr1030/tools/ssr_gen.py`, `uat/tools/uat_gen.py`, `adsb/tools/adsb_gen.py`,
-`dme/tools/dme_gen.py`, `ism/tools/ism_gen.py`,
-`flarm/tools/flarm_gen.py` - the last two with simultaneous packets on
-different channels of one VFO - `rds/tools/rds_gen.py`: FM stations,
-also at 480 kHz for an offline test - and `dab/tools/dab_gen.cpp`: a DAB
-single frequency network, every transmitter with its TII code, delay and
-level).
+Examples: `sik/tools/sik_gen.py`, `remoteid/tools/rid_gen.py`,
+`uat/tools/uat_gen.py`, `adsb/tools/adsb_gen.py`, `flarm/tools/flarm_gen.py`:
+a 2.4 MHz scene of several transmitters is too big for uca_scene.py's
+in-memory mixing (5 antennas x 12 s = 2.3 GB complex128), so they write the
+5-antenna scene at known bearings themselves.
 
 **Who transmits, again**: a message ABOUT a transmitter isn't always FROM
 it - UAT's TIS-B / ADS-R messages describe aircraft but are sent by a
@@ -861,9 +789,7 @@ least recently played go).
   MHz x 5 antennas in real time it plays slower (the full raw buffer
   dropped whole packets - bursts cut in pieces failed the ISM decoders'
   checks while ADS-B / DME's microsecond packets survived)
-- Every shipped decoder has its generator + entries (p25, dmr and
-  radiosonde, whose tests used public recordings, were the last -
-  2026-10-16); a new decoder brings both
+- A new decoder brings its generator + entries
 
 ## Rules for a good decoder
 
@@ -943,8 +869,6 @@ make -C plugins PLUGIN=mydec              # build one (or `make` in kraken_doa_v
 plugins/mydec/build/decoder --info        # what kraken_doa reads
 plugins/mydec/build/decoder --file capture.cf32 [--offset HZ] [--verbose] [--audio out.wav] [--station LAT,LON] [--rf HZ] [--raw]
 plugins/mydec/build/decoder --file scene.cf32 --channels 5 --uca 0.12 [--rf HZ]   # every antenna: each talker's bearing (ID separation)
-plugins/dtv/build/decoder --file sfn.cf32 [--channels M] [--all] [--uca RADIUS_M] [--opt separate=1]   # array plugins
-plugins/tempest/build/decoder --file screen.cf32 --plots plots.jsonl   # + the last plot of each id as JSON lines
 ```
 
 The summary lists each plot id's last plot (points, x range, markers, its
@@ -964,12 +888,12 @@ resamples to your `sample_rate` exactly like the live path and feeds it in
 summary:
 
 ```
-=== Pagers (POCSAG + FLEX) summary ===
+=== My decoder summary ===
 input: 6.16 s, decode time 0.05 s (0.8% of real time)
 VALID FRAMES: 5 (first at 1.400 s)
 events: 5
 facts:
-  POCSAG                 2400 bit/s, deviation 4.5 kHz
+  Network                25
   ...
 ```
 
@@ -1015,7 +939,7 @@ licence is a separate program. It is built only from:
 `lib/build/libkrakendig.a`, and the build stops when one of its sources
 includes a header from anywhere else (`../lib/...` too). Its generators in
 `tools/` are built the same way (`make_testsignal.py`).
-So it can't use `lib/` (dig_common, dig_fec, dig_fsk4, the vocoders ...) -
+So it can't use `lib/` (dig_common, dig_fec, dig_fsk4 ...) -
 and don't copy code from there or from kraken_doa either: that code is under
 the source-available licence. The other way round, code taken or translated
 from a GPL / LGPL project belongs ONLY in such a plugin, under a licence that
@@ -1025,8 +949,7 @@ named in each file.
 
 ## The shared library (`lib/`)
 
-The shipped protocol decoders are thin plugins around `lib/` (`dstar/decoder.cpp`
-is ~50 lines). Their receivers were written against an `RxContext` /
+Protocol receivers can be thin plugins around `lib/`, written against an `RxContext` /
 `Report` interface; `dig::Bridge` (dig_common.hpp) maps it onto `kp::Host`,
 and `dig::FmFrontEnd` (48 kHz -> 12.5 kHz channel filter -> discriminator in
 Hz) / `dig::RrcFrontEnd` give them their input. Your plugin can use any of it
@@ -1039,26 +962,6 @@ Hz) / `dig::RrcFrontEnd` give them their input. Your plugin can use any of it
 demodulation, CRC-24 with error repair, CPR position decoding, map points
 and the station location.
 
-`plugins/ism/`: licence-free band devices in the whole 2.4 MHz (`.lock_vfo`)
-- bursts found by a short FFT per frequency (several devices at once), each
-mixed down and decimated to 240 kHz, demodulated OOK / FSK,
-sliced (PWM / PPM / PCM / Manchester) and handed to many small protocol
-decoders registered with `ISM_PROTOCOL`; each transmission is a talker packet
-at the device's own frequency (`t.freq_hz` / `t.bw_hz`) - a DoA per device.
-
-`plugins/dme/`: DME / TACAN beacons at 2.4 MHz - `host.rf_hz()` to find the
-1 MHz channels inside the VFO, an FFT channelizer, pulse / pair detection,
-Morse idents (`lib/navaid.hpp`), talker packets for a DoA per beacon.
-`plugins/ils/`: ILS / VOR / marker beacons - AM tone depths, the VOR radial
-from two 30 Hz phases, block-wise FFT processing.
-
-`plugins/pagers/`: pagers - `pocsag.hpp` POCSAG (2-FSK, 512/1200/2400
-bit/s demodulated in parallel, BCH(31,21) correction with a parity check
-against miscorrection, numeric and alphanumeric messages) and `flex.cpp`
-FLEX (1600 / 3200 / 6400 bit/s, 2- and 4-level FSK, interleaved blocks,
-fragmented messages; a symbol grid from the sync, timing followed per
-block) on one front end (`decoder.cpp`). The protocol plugins (`p25/`,
-`dmr/`, `nxdn/`, `ysf/`, `dstar/`, `tetra/`, `mpt1327/`) show more advanced
-techniques: 4FSK sync correlation, soft-decision Viterbi, Reed-Solomon,
-interleaving, TDMA burst handling, vocoders; `aprs/` an AFSK modem with
-HDLC framing.
+`plugins/sik/`: bursts found anywhere in the 2.4 MHz, demodulated and checked by
+CRC, a packet talker per transmitter. `plugins/lora/`: a multichannel decoder whose
+packets carry their own covariance.

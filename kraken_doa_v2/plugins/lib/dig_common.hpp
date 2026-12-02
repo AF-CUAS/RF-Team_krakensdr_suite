@@ -5,8 +5,7 @@
 // decoders were written against (RxContext, Report, SampleBuf, SymSrc), mapped
 // onto the plugin API (kp::Host), plus the front ends they share. Linked into
 // every plugin as plugins/lib/build/libkrakendig.a - a plugin of your own
-// can use it too (FEC: dig_fec.hpp, 4FSK sync: dig_fsk4.hpp, vocoders:
-// dig_vocoder.hpp).
+// can use it too (FEC: dig_fec.hpp, 4FSK sync: dig_fsk4.hpp).
 
 #include <chrono>
 #include <cmath>

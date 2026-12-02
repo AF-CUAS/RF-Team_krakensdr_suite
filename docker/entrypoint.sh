@@ -26,9 +26,6 @@
 #   USB_WAIT        seconds to wait for them (default 45, then start anyway)
 #   WAIT_TIMEOUT    seconds kraken_doa waits for convergence before starting
 #                   anyway (default 300; 0 = forever)
-#   /data/codecs    optional self-built digital voice codecs: libmbe.so.1
-#                   (DMR / D-STAR), cdecoder + sdecoder (TETRA), libfdk-aac.so.2
-#                   (DAB+ audio) - see README
 set -euo pipefail
 
 APP=/opt/krakensdr
@@ -171,18 +168,6 @@ run_kraken_doa() {
     link_files "$DATA/kraken_doa" "$APP/kraken_doa_v2" \
         kraken_doa.html array_calculator.html opus-decoder.min.js VERSION
     cd "$DATA/kraken_doa"
-    # self-installed digital voice codecs:
-    # libmbe.so.1, the ETSI TETRA cdecoder / sdecoder and libfdk-aac.so.2
-    # (DAB+) in /data/codecs
-    if [[ -z ${KRAKEN_MBELIB:-} && -e $DATA/codecs/libmbe.so.1 ]]; then
-        export KRAKEN_MBELIB=$DATA/codecs/libmbe.so.1
-    fi
-    if [[ -z ${KRAKEN_AAC_LIB:-} && -e $DATA/codecs/libfdk-aac.so.2 ]]; then
-        export KRAKEN_AAC_LIB=$DATA/codecs/libfdk-aac.so.2
-    fi
-    if [[ -z ${KRAKEN_TETRA_CODEC_DIR:-} && -x $DATA/codecs/cdecoder && -x $DATA/codecs/sdecoder ]]; then
-        export KRAKEN_TETRA_CODEC_DIR=$DATA/codecs
-    fi
     # decoder plugins built into the image (kraken_doa_v2/plugins/<id>/)
     export KRAKEN_PLUGIN_DIR=${KRAKEN_PLUGIN_DIR:-$APP/kraken_doa_v2/plugins}
     # 🗣 Voice to Text: the helper in the image, the speech models in the

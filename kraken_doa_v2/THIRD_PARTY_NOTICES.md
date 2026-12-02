@@ -21,8 +21,6 @@ built separately from them: `plugins/flarm` (section 1a).
 | uPlot 1.6.30 | inlined at the top of `kraken_doa.html` | MIT, text C |
 | opus-decoder (wasm-audio-decoders) incl. simple-yenc | `opus-decoder.min.js` | MIT, text D |
 | libopus, compiled to WebAssembly inside `opus-decoder.min.js` | `opus-decoder.min.js` | BSD-3-Clause, text E |
-| mbelib - the IMBE decoder ported to C++ and its tables | `plugins/lib/dig_vocoder.cpp`, `plugins/lib/mbe_tables.hpp` | ISC, text F |
-| DSD - frame deinterleave tables | `plugins/lib/mbe_tables.hpp` | ISC, text F |
 | NTIA/ITS Irregular Terrain Model (ITM) 1.3, ported to JavaScript | `kraken_doa.html` ("📶 ITM" block) | not subject to copyright in the US; NTIA terms, text G |
 
 The decoder plugins are written from the published standards and protocol
@@ -65,9 +63,6 @@ having the rights (including any patent rights) to use them.
 
 - **Speech models** for Voice to Text: OpenAI Whisper models (MIT, ggml
   conversions from huggingface.co/ggerganov/whisper.cpp) and Silero VAD (MIT).
-- **Voice codecs**: mbelib for AMBE / AMBE+2 (ISC; loaded at run time - the
-  AMBE+2 algorithm may be covered by DVSI patents in some countries), the ETSI
-  TETRA codec (ETSI's terms, built by you).
 - **AI assistant**: Claude Code (Anthropic's terms), Python with numpy / scipy
   (BSD-3-Clause), bubblewrap, socat, curl.
 
@@ -269,30 +264,6 @@ https://datatracker.ietf.org/ipr/1914/
 
 Broadcom Corporation:
 https://datatracker.ietf.org/ipr/1526/
-```
-
-### F. mbelib and DSD (ISC licence)
-
-```
-mbelib:
-Copyright (C) 2010 mbelib Author
-GPG Key ID: 0xEA5EFE2C (9E7A 5527 9CDC EBF7 BF1B  D772 4F98 E863 EA5E FE2C)
-
-DSD:
-Copyright (C) 2010 DSD Author
-GPG Key ID: 0x3F1D7FD0 (74EF 430D F7F2 0A48 FCE6  F630 FAA2 635D 3F1D 7FD0)
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND ISC DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL ISC BE LIABLE FOR ANY
-SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ### G. NTIA/ITS Irregular Terrain Model
