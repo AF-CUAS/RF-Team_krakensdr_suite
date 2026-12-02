@@ -181,6 +181,9 @@ off; takes effect at the next start, SQLite only): the recording gets two
 more tables beside `entries`, which is unchanged (so Replay still plays the
 file; its reader ignores them).
 
+(The recorded spectrum, table `spectra`, has a tick of its own:
+*log-replay.md*, *Recorded spectrum*.)
+
 `frames`: one row per published MUSIC frame and VFO, whatever the recording's
 interval, tracker on or off - written where the tracker is fed
 (`update_bearing_tracker`), so a row is exactly the filter's input. Frames

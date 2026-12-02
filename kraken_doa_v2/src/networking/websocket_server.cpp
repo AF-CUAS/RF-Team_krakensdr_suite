@@ -1008,6 +1008,10 @@ void WebSocketServer::web_server_main() {
                         const bool legacy = global_ssl_app->numSubscribers(TOPIC_FFT) > 0;
                         auto message = MessageBuilders::build_fft_message(&snap, legacy);
                         MessageBuilders::note_spectrum();
+                        // into a running DoA recording, for its replay
+                        if (!snap.independent && snap.disp[0].valid)
+                            doa_logger.pushSpectrum(snap.disp[0].center_hz, snap.disp[0].f0_hz, snap.disp[0].step_hz,
+                                                    snap.marker == 0xFE, snap.disp[0].db);
                         if (legacy && !message.empty())
                             global_ssl_app->publish(TOPIC_FFT, message, uWS::BINARY, true);
 

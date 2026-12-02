@@ -420,8 +420,8 @@ CPU = offline decode time / real time on the Pi 5 (incl. the host's file
 read and the per-talker bearing work; live ~0.65x of it, see below).
 
 Playback entries (`tools/testsignals.json`): `lora-mesh-five`,
-`lora-au915-gateway`, `lora-au915-busy`, `lora-two-gateways`, `lora-eu868`,
-`lora-private-search`.
+`lora-au915-gateway`, `lora-au915-busy`, `lora-two-gateways` (`lora-eu868`
+and `lora-private-search` were removed 2026-12-02).
 
 **Separation by code** (2026-10-16, scratch lora4/; offline = `decoder
 --file x.cu8 --channels 5 --uca 0.12 --rf F`, whose bearings now use the

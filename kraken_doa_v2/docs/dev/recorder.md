@@ -208,3 +208,15 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   only -> 130.0 deg; 1-channel cf32 at 240 kHz interpolated); debug playback
   regression (ais-four-ships 4/4 within 0.1 deg)
 
+**DoA recording with an IQ recording (`RECORDER_DOA:0|1`, 2026-12-02):** persisted
+`recorder_doa`, default off; checkbox "DoA recording too" in the IQ options. Start
+(mode iq) is refused while a DoA recording runs; else it also starts
+`doa_logger.start(folder, name)`: `<name>_doa.csv`, and with the SQLite format
+`<name>_doa.sqlite` (raw frames, spectra) with the CSV written beside it. It ends
+with the IQ recording, however that ends (`doa_sync_locked`, uWS loop); LOG_STOP can
+end it alone. If it can't start, the IQ recording goes on and a notice says so. The
+list has `doa:[{name,bytes}]` for a finished IQ item (page: Replay, Download); tar
+download and delete include the files. Status `paired` keeps the name out of the DoA
+box's path field. Tests (WSL TEST build, headless Edge): Stop and the 10 s limit end
+both, both files replay (the SQLite one with spectra), refusal, folder download answers
+200 (its contents not unpacked), delete.

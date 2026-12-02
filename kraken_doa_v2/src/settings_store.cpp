@@ -210,11 +210,13 @@ bool write_file_atomic(const char* path, const std::string& data) {
         {"recorder_audio_skip",      "RECORDER_AUDIO_SKIP:",      VType::BOOL,   "0"},
         {"recorder_audio_vfos",      "RECORDER_AUDIO_VFOS:",      VType::STRING, "all"},
         {"recorder_location",        "RECORDER_LOCATION:",        VType::BOOL,   "1"},
+        {"recorder_doa",             "RECORDER_DOA:",             VType::BOOL,   "0"},
         // DoA recording (config only — recording is never auto-started;
         // the target filename is transient and not persisted)
         {"log_interval_sec",         "LOG_INTERVAL:",             VType::NUMBER, "1"},
         {"log_format",               "LOG_FORMAT:",               VType::STRING, "sqlite"},
         {"log_raw",                  "LOG_RAW:",                  VType::BOOL,   "0"},
+        {"log_spectrum",             "LOG_SPECTRUM:",             VType::BOOL,   "1"},
         // Wideband board telemetry log (wb_board.hpp): on/off, seconds between
         // rows, days kept
         {"wb_log_enabled",           "WB_LOG_ENABLE:",            VType::BOOL,   "1"},

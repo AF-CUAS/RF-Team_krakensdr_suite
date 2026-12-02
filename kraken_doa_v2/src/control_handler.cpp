@@ -361,7 +361,7 @@ static bool is_replayed_command(string_view msg) {
         "MVDR_DIAGONAL_LOADING:",
         "BIN_DOA:",   // 🎨 bearing spectrum
         "STATION_ID:", "LOCATION_SOURCE:", "STATIC_LOCATION:",
-        "LOG_INTERVAL:", "LOG_FORMAT:", "LOG_RAW:",
+        "LOG_INTERVAL:", "LOG_FORMAT:", "LOG_RAW:", "LOG_SPECTRUM:",
         "WEB_MAPPER:", "WEB_MAPPER_MODE:", "WEB_MAPPER_KEY:",
         "WEB_MAPPER_URL:", "WEB_MAPPER_WS_PORT:",
     };
@@ -2870,6 +2870,12 @@ void ControlHandler::handle_message_impl(string_view message) {
         const bool on = message.substr(8) == "1" || message.substr(8) == "true";
         doa_logger.setRaw(on);
         g_applied_cmd = string("LOG_RAW:") + (on ? "1" : "0");
+    }
+    else if (message.starts_with("LOG_SPECTRUM:")) {
+        // The spectrum into the next SQLite recording (log-replay.md "Recorded spectrum")
+        const bool on = message.substr(13) == "1" || message.substr(13) == "true";
+        doa_logger.setSpectrum(on);
+        g_applied_cmd = string("LOG_SPECTRUM:") + (on ? "1" : "0");
     }
     else if (message.starts_with("LOG_FILE:")) {
         doa_logger.setFilename(string(message.substr(9)));  // bare name only

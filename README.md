@@ -341,7 +341,9 @@ Direction finding needs Coherent mode.
   a planned flight, **Truth** the drone's GPS log (RTKLIB / Emlid `.pos`, CSV
   or GPX): you see where the drone was meant to be, where it was, and how far
   the DoA bearing was off. A recording made without a station location is
-  shown at the station's current one.
+  shown at the station's current one. The controls are on the map, or
+  below the plot on the MUSIC DoA tab. **Layers** → **Mission** draws planned
+  flights on the live map too.
 - **Array calibration from aircraft** (experimental). ADS-B aircraft report
   where they are, so they can calibrate the cable lengths, antenna positions
   and rotation of the array: sidebar → **Experimental**.
@@ -431,7 +433,14 @@ active frequency, so that all are heard, decoded and transcribed at once.
   compressed day with `zcat adsb/adsb-2026-11-01.jsonl.gz` (or `zgrep`).
   How often an aircraft's or a ship's position is written is the decoder's
   **Positions every** (in its tab, beside Logging).
-- **DoA Recording**: the bearings to CSV or SQLite. With SQLite, tick **Raw
+  **DoA recording too** (under the IQ options) starts a DoA recording with
+  the IQ recording and ends it with it. Both are in one folder,
+  `recordings/<name>/`: the IQ in SigMF files (samples are too much data for
+  a CSV), the bearings as `<name>_doa.csv` and, with the DoA Recording
+  format on SQLite, also as `<name>_doa.sqlite`.
+- **DoA Recording**: the bearings to CSV or SQLite. With SQLite the
+  **Spectrum** is recorded too (about 75 MB an hour), and Replay then shows
+  it in the spectrum and the waterfall. With SQLite, tick **Raw
   frames** before starting to also log every MUSIC frame (bearing,
   covariance, power, the tracker's output), for testing tracking filters
   offline. The columns are in
@@ -708,7 +717,8 @@ transmission through the receiver: several transmitters with known IDs at
 known bearings, as if the antennas had picked them up. Use it to see what a
 decoder shows, or to check that it still finds every transmitter at the
 right bearing (**Check**). Press **Generate** once per test, then
-**Play**. There is a test for every decoder.
+**Play**. Only the tests in the drone's band are kept: four LoRa scenes at
+921.8 and 927.5 MHz.
 
 While it plays, a red **DEBUG PLAYBACK - not live** banner is shown, the
 live signal is disconnected and nothing is logged or sent out. **Stop**

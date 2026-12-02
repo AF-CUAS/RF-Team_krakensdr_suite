@@ -201,9 +201,9 @@ mode unavailable). Every consumer masks the low byte.
   with several transmitters at known bearings (`plugins/SDK.md`
   *ID separation*, `plugins/sdk/tools/uca_scene.py`,
   `decoder --file x.cf32 --channels 5 --uca 0.12`).
-- Each plugin has a debug-playback catalogue
-  (`plugins/<id>/tools/testsignals.json`) for end-to-end checks through the
-  real pipeline.
+- Debug playback (`plugins/<id>/tools/testsignals.json`, end-to-end checks
+  through the real pipeline): only LoRa's four 902-928 MHz entries are kept
+  (the team tracks drones; the others were removed 2026-12-02).
 
 ### Licensing
 - `kraken_doa_v2/` (including `plugins/` and `plugins/lib/`) is under the

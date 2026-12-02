@@ -995,7 +995,8 @@ tab "⊞ Both" shows the MUSIC DoA plots and the map at once
 `kraken_doa_v2/CLAUDE.md` *⏯ Log replay*): a DoA log of a drive - the
 KrakenSDR Android app's (krakensdr_rdf_android: CSV in all its layouts, by
 field count, or its SQLite `entries` table) or a 📝 DoA Recording of this
-receiver (same formats; its box's 🗺 Replay) - opened in the browser (📂 /
+receiver (same formats; its box's 🗺 Replay; a SQLite one also replays its recorded
+spectrum) - opened in the browser (📂 /
 dropped on the map, an SQLite `-wal` file with it), nothing sent to the
 receiver. A worker (`lrWorkerMain` in kraken_doa.html) reads it - its own
 SQLite reader (+ the WAL's committed pages), no library - and runs the
@@ -1257,7 +1258,8 @@ real pipeline in place of heimdall's 8091 stream - spectrum, VFO, decoder,
 DoA, 📡 DF panel, a Check of the bearings (talkers; for decoders without
 transmitter IDs - pagers, v23_telemetry - the VFO's own DoA with the
 Digital squelch, and decoded events). Catalogue per plugin in
-`plugins/<id>/tools/testsignals.json` (how to add one: plugins/SDK.md),
+`plugins/<id>/tools/testsignals.json` (only LoRa's 902-928 MHz ones are kept
+since 2026-12-02; how to add one: plugins/SDK.md),
 generated on demand by `plugins/sdk/tools/make_testsignal.py` into
 `testsignal_cache/` (cwd-relative, gitignored, <= 3 GB; narrow scenes
 stored at their own rate and interpolated + noised live, 2.4 MHz ones as
@@ -1289,6 +1291,8 @@ format: `kraken_doa_v2/SIGMF.md`): `src/recorder.cpp`, `recorder_audio.cpp`,
   Opus file per VFO - its own demod (the live audio's demodulator) or, with
   demod Digital, its decoder's voice (new record tap); squelch closed =
   silence or left out
+- `RECORDER_DOA` ("DoA recording too"): a DoA recording in the IQ
+  recording's folder, started and ended with it
 - Limits: 10 s .. 24 h or Unlimited; refused when the projected size doesn't
   fit (a reserve of max(512 MiB, 2 %) stays free; FAT32 4 GiB per file),
   stopped at the reserve. A drive slower than the data (this Pi's SD card:
@@ -1878,4 +1882,3 @@ See `compiler-flags.md`.
 - **8079**: the AI assistant's MCP server, 127.0.0.1 only, bearer token per
   run (`AI_MCP_PORT`, `KRAKEN_AI_MCP_PORT` overrides it)
 - Connects to server ports 8091 (data) and 8092 (control)
-

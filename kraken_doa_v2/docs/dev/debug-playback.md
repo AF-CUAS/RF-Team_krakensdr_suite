@@ -6,6 +6,14 @@ loaded automatically. *Italic* topic names refer to the other files in this
 folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
 "above" / "below" meant elsewhere in the old file.
 
+**2026-12-02: only LoRa's four 902-928 MHz entries are left** (`lora-mesh-five`,
+`lora-au915-gateway`, `lora-au915-busy`, `lora-two-gateways`): the team tracks
+drones at 915 MHz and asked for the rest to be cleared out. The other 32
+catalogues were deleted (git has them); the generators in `plugins/*/tools`
+stayed, they also make the plugins' offline test files. The playback code is
+unchanged: the recorder's Open (IQ recordings) uses it. Below, entries no
+longer in the repo are history.
+
 **🧪 Debug playback of the decoders' test transmissions (`src/playback.cpp`, `include/playback.hpp`, sidebar "🧪 Debug Playback"):**
 - What: a decoder's synthetic multi-antenna scene (known IDs / bearings,
   5-element UCA r 0.12 m) played through the REAL pipeline as heimdall's
@@ -198,4 +206,3 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   and 2104 (the Phase 1 call) at 120.0 deg; `p25-three-units` still 60 /
   200 / 300 deg. The page's own Check button (headless browser) was not
   run
-

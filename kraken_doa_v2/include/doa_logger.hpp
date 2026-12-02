@@ -64,6 +64,17 @@ struct DoaRawFrame {
     doatrack::Snapshot trk;      // its state just after
 };
 
+// The main spectrum as the page shows it (dB above the noise floor), reduced to
+// DoaLogger::SPEC_POINTS_MAX points (max-pooled): the SQLite recording's
+// `spectra` table (LOG_SPECTRUM:1, docs/dev/log-replay.md "Recorded spectrum").
+struct DoaSpectrumRow {
+    int64_t ts_ms = 0;
+    int64_t center_hz = 0;
+    double  f0_hz = 0, step_hz = 0;   // point i at f0_hz + i * step_hz
+    bool    wideband = false;         // the stitched wideband scan spectrum
+    std::vector<uint8_t> level;       // 0..255 = 0..120 dB
+};
+
 // True while the server is pulsing the noise source for a retune calibration;
 // bearings computed then are garbage and must not be logged/served.
 bool doa_is_calibrating();
@@ -135,6 +146,12 @@ public:
     bool rawActive() const { return raw_active_.load(std::memory_order_relaxed); }
     void pushRaw(DoaRawFrame&& f);
 
+    void setSpectrum(bool on) { spec_.store(on, std::memory_order_relaxed); }  // SQLite only; next start()
+    // The uWS loop thread, every spectrum tick: queues a row about every
+    // SPEC_INTERVAL_MS while a recording takes spectra. db: one value per bin,
+    // bin i at f0_hz + i * step_hz
+    void pushSpectrum(double center_hz, double f0_hz, double step_hz, bool wideband, const std::vector<float>& db);
+
     int  intervalMs() const { return interval_ms_.load(std::memory_order_relaxed); }
     bool isRunning() const  { return running_.load(std::memory_order_relaxed); }
     std::string filename() const;        // configured target filename
@@ -144,8 +161,12 @@ public:
 
     // Open the sink and begin recording. Returns false (and sets last_error_)
     // without starting if the path is empty or the file can't be opened.
-    bool start();
+    // folder / base: next to an IQ recording (recorder.cpp, RECORDER_DOA) -
+    // <folder>/<base>_doa.csv always, and with the SQLite format also
+    // <base>_doa.sqlite - instead of the configured file.
+    bool start(const std::string& folder = "", const std::string& base = "");
     void stop();
+    bool pairedRunning() const;   // such a recording runs
 
     // Append the "recording":{...} object (no leading comma) to a JSON stream,
     // for inclusion in the periodic system_status broadcast.
@@ -160,6 +181,7 @@ private:
     bool writeRawFrames(const std::vector<DoaRawFrame>& frames);
     bool writeRawConfig(int64_t now_ms);   // a `frame_config` row when the settings changed
     void drainRaw(int64_t now_ms);
+    void drainSpectra(int64_t now_ms);
     void syncSink();          // force durable to disk (fsync / WAL checkpoint)
     void refreshFileBytes();
     void setError(const std::string& msg);
@@ -183,10 +205,25 @@ private:
     int64_t last_drain_ms_ = 0, last_config_ms_ = 0, last_raw_error_ms_ = 0;
     std::string last_config_;
 
+    // Spectra (SQLite). At most 1980 points: two rows then fit a 4 KB page
+    // (2048 would take a page each, twice the file)
+    static constexpr size_t  SPEC_POINTS_MAX = 1980;
+    static constexpr int64_t SPEC_INTERVAL_MS = 100;
+    static constexpr size_t  SPEC_QUEUE_MAX = 100;   // 10 s
+    std::atomic<bool> spec_{true};                 // configured
+    std::atomic<bool> spec_active_{false};         // this recording takes them
+    std::atomic<uint64_t> spec_count_{0}, spec_dropped_{0};
+    std::mutex spec_mtx_;
+    std::vector<DoaSpectrumRow> spec_queue_;
+    int64_t last_spec_ms_ = 0;                     // under spec_mtx_
+    int64_t last_spec_error_ms_ = 0;               // logger thread only
+
     mutable std::mutex state_mtx_;                  // guards the strings below
     Format       format_ = Format::SQLITE;          // configured
     std::string  filename_;                         // configured (bare name)
     Format       active_format_ = Format::SQLITE;    // currently open
+    std::string  active_path_;                       // its path
+    bool         paired_ = false;                    // start(folder, base)
     std::string  active_filename_;                   // currently open (bare name)
     std::string  last_error_;
 
@@ -209,6 +246,7 @@ private:
     sqlite3*      db_ = nullptr;
     sqlite3_stmt* insert_stmt_ = nullptr;
     sqlite3_stmt* raw_stmt_ = nullptr;
+    sqlite3_stmt* spec_stmt_ = nullptr;
 };
 
 extern DoaLogger doa_logger;

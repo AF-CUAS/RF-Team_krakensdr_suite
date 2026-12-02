@@ -98,6 +98,10 @@ body.pb-on .top-bar {box-shadow:inset 0 -3px 0 var(--bad)}
 #pb-overlay {display:none;position:absolute;inset:0;pointer-events:none;z-index:6;justify-content:center;align-items:flex-start;outline:3px solid var(--bad);outline-offset:-3px}
 #pb-overlay span {margin-top:26px;font:bold 26px sans-serif;color:rgba(239,124,119,.75);letter-spacing:3px;border:3px solid rgba(230,115,109,.6);padding:2px 16px;border-radius:6px;background:rgba(52,12,10,.35)}
 body.pb-on #pb-overlay {display:flex}
+/* ⏯ the replay's recorded spectrum in place of the live one (lrSpecSync) */
+#lr-spec {display:none;position:absolute;inset:0;pointer-events:none;z-index:6;justify-content:center;align-items:flex-start;outline:2px solid var(--warn);outline-offset:-2px}
+#lr-spec span {margin-top:6px;font-size:12px;color:var(--warn-t);border:1px solid var(--warn);padding:1px 10px;border-radius:6px;background:rgba(23,28,35,.8)}
+body.lr-spec #lr-spec {display:flex}
 .pb-it {border:1px solid var(--l1);border-radius:3px;padding:4px 6px;margin:4px 0;background:var(--s4);font-size:12px;color:var(--t1)}
 .pb-it.on {border-color:var(--bad);background:#2c1519}
 .pb-it .pb-h {display:flex;align-items:center;gap:6px;cursor:pointer}
@@ -1009,6 +1013,9 @@ body.rp-both .rp-vsplit:hover, body.rp-both .rp-vsplit.dragging {background:var(
 .lr-warn b {color:var(--warn-t2)}
 .map-lr .lr-warn label {display:inline-flex;color:var(--t0)}
 .map-lr:not(.loaded) .lr-ld {display:none}
+/* ... and at the bottom of the MUSIC DoA tab while the map is not shown (lrStripPlace) */
+.doa-panel > .map-lr {position:static;flex:none;margin:0 6px 6px}
+.doa-panel:has(> .map-lr) {overflow:hidden}
 .map-pane.lr-open .map-df, .map-pane.lr-open .map-mk {bottom:calc(var(--lr-h, 150px) + 30px)}
 .map-pane.lr-open .map-mk {max-height:calc(100% - var(--lr-h, 150px) - 150px)}
 .map-pane.lr-open .map-status {bottom:calc(var(--lr-h, 150px) + 26px)}
@@ -1322,7 +1329,6 @@ body.rp-both .rp-vsplit:hover, body.rp-both .rp-vsplit.dragging {background:var(
 .doa-display.lr-doa-card {border-color:var(--warn)}
 .lr-doa-card h4 {color:var(--warn-t);display:flex;align-items:center;justify-content:center;gap:5px}
 .lr-doa-card .ti {font-size:11px;color:var(--t4);text-align:center;word-break:break-all}
-.lr-doa-card .lrd-ctl {display:flex;justify-content:center;gap:6px;margin-top:6px}
 body.lr-doa .doa-display:not(.lr-doa-card) {display:none}
 body.lr-doa .map-df {display:none !important}
 /* the live array calibrating / not converged: its plots greyed and inert - a replay's plot (body.lr-doa-on) stays usable */
@@ -2769,6 +2775,10 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
           <input type="checkbox" id="log-raw" onchange="send('LOG_RAW:' + (this.checked ? 1 : 0))">
         </div>
         <div class="ctrl-row">
+          <label for="log-spec" title="Also write the spectrum to the SQLite recording, 10 times a second: the replay then shows the recorded spectrum and waterfall. About 75 MB an hour. Takes effect at the next Start Recording">Spectrum</label>
+          <input type="checkbox" id="log-spec" checked onchange="send('LOG_SPECTRUM:' + (this.checked ? 1 : 0))">
+        </div>
+        <div class="ctrl-row">
           <label>File name</label>
           <input type="text" id="log-path" placeholder="(auto-named)" style="flex:1;min-width:0" onchange="setLogFile()">
           <button class="btn sm" title="Auto-name from current date &amp; time" onclick="autoNameLog()"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></button>
@@ -2782,6 +2792,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
           <div class="kv"><span>Size</span><span id="log-size">&mdash;</span></div>
           <div class="kv"><span>Entries</span><span id="log-entries">0</span></div>
           <div class="kv" id="log-frames-row" style="display:none"><span>Raw frames</span><span id="log-frames">0</span></div>
+          <div class="kv" id="log-spectra-row" style="display:none"><span>Spectra</span><span id="log-spectra">0</span></div>
         </div>
         <div style="margin-top:10px;border-top:1px solid #333b46;padding-top:8px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
@@ -2842,6 +2853,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
           </div>
           <label class="rec-chk" title="With the VFO's squelch on: the time the squelch is closed is left out instead of recorded as silence (the file only holds the transmissions). Digital: only the decoded voice"><input type="checkbox" id="iqr-askip" onchange="recSet('RECORDER_AUDIO_SKIP:' + (this.checked ? 1 : 0))"> Skip silence</label>
         </div>
+        <label class="rec-chk" id="iqr-doa-row" title="Start Recording starts a DoA recording too, and it ends with the IQ recording. Both are in one folder: the IQ files and the bearings as CSV - with the DoA Recording box's Format on SQLite also as .sqlite (Raw frames, Spectrum: that box)"><input type="checkbox" id="iqr-doa" onchange="recSet('RECORDER_DOA:' + (this.checked ? 1 : 0))"> DoA recording too</label>
         <div class="ctrl-row">
           <label>Length</label>
           <select id="iqr-dur" style="flex:1;min-width:0" onchange="recSet('RECORDER_DURATION:' + this.value)"></select>
@@ -3350,6 +3362,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
         </div>
         <div class="spectrum-content">
           <div id="pb-overlay"><span id="pb-overlay-k">DEBUG PLAYBACK - not live</span></div>
+          <div id="lr-spec"><span id="lr-spec-t"></span></div>
           <div id="fp"></div>
           <div id="fp-split" class="hsplit" title="Drag to change the spectrum / waterfall split (double-click: default)"></div>
           <div id="wf-container">
@@ -4243,7 +4256,7 @@ const MAP_TRAIL_BALLOON_MAX = 4000, MAP_TRAIL_BALLOON_S = 4 * 3600;
 // map there - is shown); pane = in coherent mode the right-hand pane (MUSIC
 // DoA / Map / Both) is shown; tab = what it shows in coherent mode.
 const mapState = (() => {
-  const d = {on: false, pane: true, tab: 'doa', w: 0, layer: 'street', z: 0, mx: 0.5, my: 0.5, trails: true, masts: false,
+  const d = {on: false, pane: true, tab: 'doa', w: 0, layer: 'street', z: 0, mx: 0.5, my: 0.5, trails: true, masts: false, mission: '',
              rdfVfo: 'all', rdfTid: '', rdfLobe: true, rdfLines: true, rdfHeat: true, rdfTrack: true, rdfOpen: true,
              vs: false, vsOpen: true, srch: false};
   try {
@@ -4751,7 +4764,12 @@ function bwEdgeDragHz(dr, dfMhz, bandMhz) {
 // slid the bars against the spectrum (the residual jiggle); from the same
 // frame, a bar sits exactly where its VFO is in the displayed spectrum.
 let displayCenterFreq = null;
-function barCenterFreq() { return displayCenterFreq ?? currentCenterFreq; }
+// the replay's recorded spectrum in the main display (lrSpecSync): the log's spectra while shown
+// (else null), the live frame it stands in for, the spectrum row drawn (-1: none, -2: draw
+// anew), the waterfall refill's timer and last time
+let lrSpecOn = null, lrSpecLive = null, lrSpecK = -2, lrSpecT = 0, lrSpecAt = 0;
+// (a replayed spectrum may be of another frequency: the live VFOs where they are)
+function barCenterFreq() { return lrSpecOn ? currentCenterFreq : displayCenterFreq ?? currentCenterFreq; }
 
 // Deferred tuning-bar re-sync after a center-frequency pan. The bars' saved
 // pixel positions can only be converted back to frequencies once an FFT
@@ -5201,6 +5219,13 @@ class WaterfallDisplay {
       const x = this.plotLeft + ((f - minFreq) / (maxFreq - minFreq)) * this.plotWidth;
       if (x >= 0 && x <= this.width) drawLockedVfoLine(this.overlayCtx, x, this.height, dec, false);
     }
+  }
+
+  // all rows black
+  clear() {
+    if (!this.initialized || !this.imageData) return;
+    new Uint32Array(this.imageData.data.buffer).fill(0xff000000);
+    this.ctx.putImageData(this.imageData, 0, 0);
   }
 
   // Draw tuning bar overlay on waterfall (matches FFT spectrum tuning bars)
@@ -6993,6 +7018,10 @@ function applySyncCmdInner(cmd) {
     const el = $id('log-raw');
     if (el) el.checked = v === '1';
   }
+  else if ((v = arg('LOG_SPECTRUM:')) !== null) {
+    const el = $id('log-spec');
+    if (el) el.checked = v === '1';
+  }
   else if ((v = arg('LOG_INTERVAL:')) !== null) {
     const el = $id('log-interval');
     if (idle(el) && parseFloat(el.value) !== parseFloat(v)) el.value = v;
@@ -7432,7 +7461,7 @@ function drawBox() {
   sfsDrawSquelch(ctx, w, h);
 
   // Draw beamformed FFT overlays - one per decimator, each in its own color.
-  if (beamformingEnabled && window.beamformedFFTs && fftPlot) {
+  if (beamformingEnabled && window.beamformedFFTs && fftPlot && !lrSpecOn) {
     const yScale = fftPlot.scales.y;
     const yMin = yScale ? yScale.min : 0;
     const yMax = yScale ? yScale.max : 60;
@@ -7892,7 +7921,7 @@ function vfoSnapOffset(centreMhz, offHz, maxOff, stepHz = vfoStepHz) {
 // the VFO step's grid). Returns false when there is no active decimator.
 function centerActiveBarAt(freqMhz) {
   const activeDec = decimatorInfo.find(d => d.id === activeDecimatorId);
-  if (!activeDec || vfoLocked(activeDec)) return false;   // fixed-frequency decoder (ADS-B)
+  if (lrSpecOn || !activeDec || vfoLocked(activeDec)) return false;   // a replay's spectrum / fixed-frequency decoder (ADS-B)
   const newOffsetHz = (freqMhz - barCenterFreq()) * 1000000;  // freqMhz is on the displayed axis
   const bw = decBwMhz(activeDec);
   const maxOffset = maxOffsetHz(bw);
@@ -7922,6 +7951,8 @@ function pointerDown(s, e) {
   // If scroll drag lock is active, clicking on a tuning bar releases it. First
   // sync all decimator offsets to their visual positions so the bars don't
   // jump when the lock is released, then fall through to normal handling.
+  if (lrSpecOn) return;   // a replay's spectrum: not for tuning the receiver
+
   if(scrollDragLock && c.boxes.some(box => inRect(x, y, box))) {
     resyncOffsetsFromSavedBoxes();
     scrollDragLock = false;
@@ -10142,7 +10173,7 @@ function specShowMain(newFrame) {
     // Update waterfall with new FFT data (a redraw: only its frequency
     // mapping, for the VFO overlay and clicks, follows the new range)
     if (waterfall && waterfall.initialized) {
-      if (newFrame) waterfall.addLine(currentFrequencies, currentMagnitudes, noiseLive);
+      if (newFrame) waterfall.addLine(currentFrequencies, currentMagnitudes, noiseLive && !lrSpecOn);
       else waterfall.lastFrequencies = currentFrequencies;
       waterfall.drawOverlay(decimatorInfo, barCenterFreq(), activeDecimatorId);
     }
@@ -11117,7 +11148,8 @@ function connect() {
 
   ws.onopen=()=>{
     // a new connection has no spectrum views: ask again with the next frame
-    specViewSent = {}; specMain = null;
+    specViewSent = {};
+    if (lrSpecOn) lrSpecLive = null; else specMain = null;
     // the server resets subscriptions to the default (no VIDEO) on connect:
     // forget our state so an open video panel re-subscribes (and keeps asking
     // until the server confirms - it ignores a SUBSCRIBE before AUTH succeeds)
@@ -11742,6 +11774,7 @@ function connect() {
       
       fullFrequencies=freq;
       fullMagnitudes=mag;
+      if(lrSpecOn) { lrSpecLive=null; return; }   // a replay's spectrum is shown
       specMain=null;   // a type 0 frame: a server without spectrum views
       displayCenterFreq=fm;
       applyClip(true);
@@ -12757,6 +12790,7 @@ function specOnFrame(v, buf) {
   const fr = {center, bandLo, bandHi, start, step, mags, wb: marker === 0xFE};
   if (disp > 0) { specPaneFrame(disp - 1, nch, fr, gd, aa); return; }
   specHeaderSync(center, gd, aa, fr.wb, marker & 0x7F);
+  if (lrSpecOn) { lrSpecLive = fr; return; }   // a replay's spectrum is shown: kept for when it ends
   specMain = fr;
   displayCenterFreq = center;
   applyClip(true);
@@ -13146,7 +13180,7 @@ function binDoaOnFrame(v, buf) {
 }
 function binDoaFresh() {
   const f = binDoaFrame;
-  return binDoaOn && f && opMode === 'coherent' && Date.now() - f.t < BIN_DOA_FRESH_MS ? f : null;
+  return binDoaOn && f && !lrSpecOn && opMode === 'coherent' && Date.now() - f.t < BIN_DOA_FRESH_MS ? f : null;
 }
 // the bearing at fMhz (MHz): {conf 0..1, az deg} or null (no bearing there)
 function binDoaAt(fr, fMhz) {
@@ -17149,6 +17183,17 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       rawEl.disabled = rec.raw === undefined || rec.format === 'csv';   // an older receiver has no raw frames
       if (rec.raw !== undefined) rawEl.checked = rec.raw;
     }
+    const spEl = $id('log-spec');
+    if (spEl) {
+      spEl.disabled = rec.spectrum === undefined || rec.format === 'csv';   // an older receiver records none
+      if (rec.spectrum !== undefined) spEl.checked = rec.spectrum;
+    }
+    const spRow = $id('log-spectra-row');
+    if (spRow) {
+      spRow.style.display = rec.spectra || rec.spectra_dropped ? '' : 'none';
+      $id('log-spectra').textContent = (rec.spectra|0).toLocaleString() +
+        (rec.spectra_dropped ? ` (${rec.spectra_dropped.toLocaleString()} lost)` : '');
+    }
     const frRow = $id('log-frames-row');
     if (frRow) {
       frRow.style.display = rec.frames || rec.frames_dropped ? '' : 'none';
@@ -17162,7 +17207,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     }
     // While recording, reflect the active filename in the input (when idle).
     const pathEl = $id('log-path');
-    if (pathEl && document.activeElement !== pathEl && rec.running && rec.file && pathEl.value !== rec.file) pathEl.value = rec.file;
+    if (pathEl && document.activeElement !== pathEl && rec.running && !rec.paired && rec.file && pathEl.value !== rec.file) pathEl.value = rec.file;
 
     const stateEl = $id('log-state');
     if (stateEl) {
@@ -17779,6 +17824,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     $id('rp-tab-doa').classList.toggle('sel', !showMap);
     $id('rp-tab-map').classList.toggle('sel', showMap && !both);
     $id('rp-tab-both').classList.toggle('sel', both);
+    lrStripPlace();
     rpApplySplit();
     const btn = $id('map-btn');
     if (btn) btn.classList.toggle('on', open);
@@ -17926,6 +17972,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     for (const m of sfLocs) ll.push([m.lat, m.lon]);
     if (mapStation) ll.push(mapStation);
     if (srchPin) ll.push([srchPin.lat, srchPin.lon]);   // 🔍 the search result
+    if (!lrHidesLive()) for (const m of mpLive()) for (const w of m.wp) ll.push(mpLL(w[1], w[2]));   // the live map's missions
     if (lrOpen && lr && lr.bb) ll.push(mapUnproj(lr.bb[0], lr.bb[1]), mapUnproj(lr.bb[2], lr.bb[3]));   // ⏯ the replay's drive
     if (!ll.length) { mapStatusFlash('Nothing on the map yet'); return; }
     if (ll.length === 1) { mapCenterOn(ll[0][0], ll[0][1], Math.max(mapState.z, 9)); return; }
@@ -18145,6 +18192,10 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
               ['lr', 'Replay', 'Replay a DoA log of a drive on the map: the KrakenSDR Android app\'s (.csv / .sqlite) or a DoA Recording of this receiver - its track, bearings, lobes and the heat map of where the transmitter is, at any speed, back and forth. Read in this browser - nothing is uploaded (or drop the file on the map)'],
               ['rg', 'Range', 'Range from signal strength: where the transmitter of the selected lobe probably is - its measured level against the path loss over the terrain (ITU-R P.1812) and your estimate of its EIRP', 'coh-only']]
     };
+    // (the mission profiles: MP_LIST, evaluated with the replay - lrReady)
+    const msn = !lrReady ? '' : `<label class="ml-row" title="A planned mission's path and waypoints on the live map (the replay has its own)"><span class="ml-n">Mission</span>` +
+      `<select data-ml="mission" onchange="mapLaySet(this)" style="max-width:150px"><option value="">None</option><option value="all">All</option>` +
+      MP_LIST.map(m => `<option value="${m.id}">${m.id} ${escapeHtml(m.name)}</option>`).join('') + '</select></label>';
     groups = groups || ['base', 'show', 'df', 'tools'];
     scope = scope || 'pop';
     const grp = (k, head, rows, cls, role) => `<div class="ml-grp${cls ? ' ' + cls : ''}" role="${role || 'group'}" aria-labelledby="ml-h-${k}-${scope}">` +
@@ -18158,7 +18209,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         out.push(grp('base', 'Base map', Object.entries(P.layers).map(([k, l]) =>
           `<label class="ml-row" title="${tip}"><span class="ml-n">${escapeHtml(l.name)}</span><span class="ml-c">` +
           `<input type="radio" name="ml-base-${scope}" data-ml-layer="${escapeHtml(k)}" onchange="mapLaySet(this)"></span></label>`).join(''), '', 'radiogroup'));
-      } else if (g === 'show') out.push(grp('show', 'Show', ML_ROWS.show.map(sw).join('')));
+      } else if (g === 'show') out.push(grp('show', 'Show', ML_ROWS.show.map(sw).join('') + msn));
       else if (g === 'df') out.push(grp('df', 'Direction finding', ML_ROWS.df.map(sw).join(''), 'coh-only'));
       else if (g === 'tools') out.push(grp('tools', 'Tools', ML_ROWS.tools.map(sw).join('')));
     }
@@ -18171,6 +18222,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     else if (k === 'vs') { if (!!mapState.vs !== el.checked) vsToggle(); }
     else if (k === 'lr') { if (lrOpen !== el.checked) lrToggle(el.checked); }
     else if (k === 'rg') { if (!!rgState.on !== el.checked) rgToggle(); }
+    else if (k === 'mission') mapSet(k, el.value);
     else if (k) mapSet(k, el.checked);
     mapLaySync();
   }
@@ -18178,6 +18230,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   function mapLaySync() {
     const st = {trails: mapState.trails, masts: mapState.masts, rdfLobe: mapState.rdfLobe, rdfLines: mapState.rdfLines, rdfHeat: mapState.rdfHeat, rdfTrack: mapState.rdfTrack,
                 vs: mapState.vs, lr: lrOpen, rg: rgState.on};
+    for (const e of document.querySelectorAll('select[data-ml="mission"]')) if (e.value !== mapState.mission) e.value = mapState.mission;
     for (const e of document.querySelectorAll('input[data-ml]')) { const v = !!st[e.dataset.ml]; if (e.checked !== v) e.checked = v; }
     const lk = mapLayerKey();
     for (const e of document.querySelectorAll('input[data-ml-layer]')) { const v = e.dataset.mlLayer === lk; if (e.checked !== v) e.checked = v; }
@@ -28763,9 +28816,30 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
                   lat: num(g(v, 'lat')), lon: num(g(v, 'lon')), gh: num(g(v, 'gps_heading')), ch: num(g(v, 'compass_heading')),
                   mode: modeOf(g(v, 'heading_sensor')), spec});
       });
+      // the recorded spectra (newer logs): the points in chunks, in time order
+      let spec = null;
+      const X = db.tables.spectra, xi = {};
+      if (X) X.cols.forEach((c, i) => { xi[c.toLowerCase()] = i; });
+      if (X && ['ts_ms', 'center_hz', 'f0_hz', 'step_hz', 'wideband', 'level'].every(c => xi[c] !== undefined)) {
+        const CH = 8 << 20, chunks = [], R = [];
+        let used = CH;
+        X.rows(v => {
+          const t = num(v[xi.ts_ms]), b = v[xi.level], c = num(v[xi.center_hz]), f0 = num(v[xi.f0_hz]), st = num(v[xi.step_hz]);
+          if (!(t > 1e11 && t < 1e14) || !(b instanceof Uint8Array) || b.length < 2 || b.length > 65536 || !(st > 0) || !Number.isFinite(f0) || !Number.isFinite(c)) return;
+          if (used + b.length > CH) { chunks.push(new Uint8Array(CH)); used = 0; }
+          chunks[chunks.length - 1].set(b, used);
+          R.push([t, c, f0, st, num(v[xi.wideband]) ? 1 : 0, chunks.length - 1, used, b.length]);
+          used += b.length;
+        });
+        if (R.length) {
+          R.sort((a, b) => a[0] - b[0]);
+          const col = k => Float64Array.from(R, r => r[k]);
+          spec = {t: col(0), c: col(1), f0: col(2), st: col(3), wb: col(4), ch: col(5), off: col(6), n: col(7), chunks};
+        }
+      }
       const meta = {};
       if (db.tables.meta) db.tables.meta.rows(v => { if (typeof v[0] === 'string') meta[v[0]] = String(v[1] ?? ''); });
-      return {bad, meta, walFrames: db.walFrames};
+      return {bad, meta, spec, walFrames: db.walFrames};
     }
     // the file -> rows sorted by time, each with its heading, compass bearing,
     // speed / turn rate (from the track) and signal; spectra -> display lobes
@@ -28773,10 +28847,11 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     function lrParse(name, buf, wal, durMs, text) {
       const u8 = buf ? new Uint8Array(buf) : new Uint8Array(0), rows = [];
       const sq = !text && u8.length >= 16 && String.fromCharCode(...u8.subarray(0, 15)) === 'SQLite format 3';
-      let info;
+      let info, spec = null;
       L.text = null;
       if (sq) {
         const r = lrParseSqlite(buf, wal, rows);
+        spec = r.spec;
         const app = r.meta.app || '';
         info = {kind: 'sqlite', format: 'SQLite' + (app === 'kraken_doa_v2' ? ' (KrakenSDR DoA Recording)' : app ? ' (' + (app === 'krakensdr_rdf_android' ? 'Android app' : app) + ')' : ''),
                 bad: r.bad, meta: r.meta, walFrames: r.walFrames, walBad: r.walBad};
@@ -28896,7 +28971,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       info.ants = [...ants].slice(0, 8);
       info.lobes = nl;
       info.pos = pi.length;
-      return {info, o};
+      return {info, o, spec};
     }
     // ---- heat jobs: one signal's rows through the engine, as the live mapper
     // (rdf_mapper.cpp) feeds it: the heading of the row's mode, a GPS course
@@ -28990,8 +29065,8 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         job++;   // a heat job of the previous log stops
         try {
           if (m.op === 'retime' && !L.text) throw new Error('the log is no longer loaded - open it again');
-          const {info, o} = m.op === 'load' ? lrParse(m.name, m.buf, m.wal || null) : lrParse(m.name, null, null, m.durMs, L.text);
-          postMessage({op: 'loaded', id: m.id, info, o, retime: m.op === 'retime'});
+          const {info, o, spec} = m.op === 'load' ? lrParse(m.name, m.buf, m.wal || null) : lrParse(m.name, null, null, m.durMs, L.text);
+          postMessage({op: 'loaded', id: m.id, info, o, spec, retime: m.op === 'retime'}, spec ? spec.chunks.map(c => c.buffer) : []);
         } catch (e) {
           postMessage({op: 'error', id: m.id, error: e && e.message ? e.message : String(e)});
         }
@@ -29041,7 +29116,6 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     // opened: MUSIC DoA + the map side by side in coherent mode (the replay's
     // DoA plot and its strip both in view), else the map
     if (lrOpen && !was && opMode === 'coherent' && !driveOn) rpShow('both');
-    else if (lrOpen && mapState.tab === 'doa') rpShow('map');
     lrRender();
     mapUpdateControls();
     mapDraw();
@@ -29137,7 +29211,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   function lrLoaded(m) {
     const keep = m.retime && lr ? {key: lr.sigs[lr.sel].key, f: lr.a / lr.A1} : null;
     const o = m.o, n = o.t.length, info = m.info;
-    const L = {name: lrLoadName, info, o, n, sigs: info.sigs, t: o.t[0], a: 0, playing: false, heat: null, snapCv: null};
+    const L = {name: lrLoadName, info, o, spec: m.spec || null, n, sigs: info.sigs, t: o.t[0], a: 0, playing: false, heat: null, snapCv: null};
     if (!lrPlace(L)) lrTrack(L);
     // the timeline: segments between long pauses
     L.segs = [];
@@ -29672,6 +29746,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       $id('lr-fmt').title = [I.format + (I.walFrames ? ` + ${I.walFrames} pages from its -wal file` : ''), I.walBad ? 'its -wal file was not used: ' + I.walBad : '',
         I.meta && I.meta.created_utc ? 'created ' + I.meta.created_utc : '', I.stations && I.stations.length ? 'station: ' + I.stations.join(', ') : '',
         I.ants && I.ants.length ? 'array: ' + I.ants.join(', ') : '', `${I.pos} of ${I.rows} rows with a position, ${I.lobes} with a DoA spectrum`,
+        lr.spec ? `${lr.spec.t.length} RF spectra` : 'no RF spectra (the spectrum display stays live)',
         I.bad ? `${I.bad} lines / rows not readable (skipped)` : ''].filter(Boolean).join('\n');
       const sel = $id('lr-sig');
       const sh = lr.sigs.map((s, i) => `<option value="${i}">${escapeHtml(lrSigName(s))} · ${s.n} rows</option>`).join('');
@@ -29688,10 +29763,105 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     lrPaneH();
     lrRenderDyn(true);
   }
+  // the strip (one set of controls) is on the map while the map shows, else on the MUSIC DoA tab
+  function lrStripPlace() {
+    const el = $id('map-lr'), onMap = document.body.classList.contains('rp-map');
+    if (!el || (el.parentNode.id === 'map-pane') === onMap) return;
+    if (onMap) $id('map-pane').insertBefore(el, $id('map-status')); else $id('right-pane').appendChild(el);
+    if (lrReady) { lrPaneH(); if (lr) { lr.tlKey = ''; lrTlDraw(); } }
+  }
   // the strip's height -> the map pane (the other panels stand on it)
   function lrPaneH() {
     const el = $id('map-lr');
     if (el && lrOpen) $id('map-pane').style.setProperty('--lr-h', el.offsetHeight + 'px');
+  }
+  // ⏯ the recorded spectrum (spectra: logs of a receiver that records it) in the
+  // main spectrum + waterfall, in step with the timeline, unless Live is on.
+  // Live frames go on (lrSpecLive: the latest, shown again at the end), the
+  // display isn't for tuning meanwhile (pointerDown, centerActiveBarAt)
+  const LR_SPEC_HOLD = 2000;   // ms a spectrum stays current (a pause in the log: nothing is drawn)
+  function lrSpecFrame(k, quiet) {
+    const s = lr.spec, n = s.n[k], u8 = s.chunks[s.ch[k]].subarray(s.off[k], s.off[k] + n), mags = new Float32Array(n);
+    if (!quiet) for (let i = 0; i < n; i++) mags[i] = u8[i] * (120 / 255);
+    const start = s.f0[k] / 1e6, step = s.st[k] / 1e6;
+    return {center: s.c[k] / 1e6, bandLo: start - step / 2, bandHi: start + (n - 0.5) * step, start, step, mags, wb: s.wb[k] === 1};
+  }
+  // its part in the window the zoom shows
+  function lrSpecCut(fr) {
+    const [lo1, hi1] = specSpan1(fr);
+    return specWindow(fr, ...zoomWindow(mainZoom, lo1, hi1, fr.center));
+  }
+  // the last spectrum at or before time t (-1: none)
+  function lrSpecAtT(t) {
+    const T = lr.spec.t;
+    let lo = 0, hi = T.length - 1, r = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (T[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+    return r;
+  }
+  function lrSpecSync() {
+    const on = !!(lrReady && lr && lrOpen && lr.spec && !lrUi.live);
+    if (!on) {
+      if (!lrSpecOn) return;
+      lrSpecOn = null;
+      clearTimeout(lrSpecT); lrSpecT = 0;
+      document.body.classList.remove('lr-spec');
+      if (waterfall) waterfall.clear();   // (no recorded rows under the live ones)
+      specMain = lrSpecLive;
+      lrSpecLive = null;
+      displayCenterFreq = specMain ? specMain.center : null;
+      if (specMain) applyClip();
+      return;
+    }
+    if (lrSpecOn !== lr.spec) {   // (shown now, or another log)
+      if (!lrSpecOn) lrSpecLive = specMain;
+      lrSpecOn = lr.spec;
+      lrSpecK = -2;
+      document.body.classList.add('lr-spec');
+    }
+    const s = lr.spec, at = lrSpecAtT(lr.t);
+    const k = at >= 0 && lr.t - s.t[at] <= LR_SPEC_HOLD ? at : at < 0 && s.t[0] - lr.t <= LR_SPEC_HOLD ? 0 : -1;
+    const txt = 'Replay ' + lrFmtT(lr.t) + (k < 0 ? ' - no spectrum recorded at this moment' : '');
+    const el = $id('lr-spec-t');
+    if (el.textContent !== txt) el.textContent = txt;
+    if (k === lrSpecK) return;
+    const was = lrSpecK, fr = lrSpecFrame(k < 0 ? Math.max(0, at) : k, k < 0);
+    lrSpecK = k;
+    specMain = fr;
+    displayCenterFreq = fr.center;
+    if (!fftPlot) {   // (no live spectrum yet: createPlot makes the waterfall too, a little later)
+      [currentFrequencies, currentMagnitudes] = lrSpecCut(fr);
+      createPlot();
+      lrSpecK = -2;
+      setTimeout(lrSpecSync, 300);
+      return;
+    }
+    // playing: the rows passed since the last draw, at most 8 (evenly picked at
+    // high speed); a jump: the waterfall anew, from the rows before this moment
+    const d = k - was;
+    if (k >= 0 && was >= 0 && d > 0 && (lr.playing || d <= 3)) {
+      const m = Math.min(8, d);
+      if (waterfall && waterfall.initialized)
+        for (let j = 1; j < m; j++) waterfall.addLine(...lrSpecCut(lrSpecFrame(was + Math.round(d * j / m))), false);
+      applyClip(true);
+    } else {
+      applyClip(false);
+      // (a drag along the timeline: at most every 150 ms, the last one always)
+      clearTimeout(lrSpecT);
+      lrSpecT = setTimeout(lrSpecFill, Math.max(0, 150 - (performance.now() - lrSpecAt)));
+    }
+  }
+  function lrSpecFill() {
+    lrSpecT = 0;
+    if (!lrSpecOn || !lr || !lr.spec || !waterfall || !waterfall.initialized) return;
+    lrSpecAt = performance.now();
+    waterfall.clear();
+    const T = lr.spec.t, k = lrSpecK, rows = Math.min(300, Math.ceil(waterfall.height / Math.max(1, waterfall.speed)));
+    if (k >= 0) {
+      let k0 = k;   // (not across a pause in the log)
+      while (k0 > 0 && k - k0 < rows - 1 && T[k0] - T[k0 - 1] <= LR_SPEC_HOLD) k0--;
+      for (let j = k0; j <= k; j++) waterfall.addLine(...lrSpecCut(lrSpecFrame(j)), false);
+    }
+    applyClip(false);
   }
   // the parts that change while playing: time, play button, timeline, the row / heat line
   // ⏯ the replay on the MUSIC DoA tab: a plot of its own (first in
@@ -29702,6 +29872,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   // plots are hidden (body.lr-doa) unless Live is on. Redrawn when the row
   // changes (every frame of a playback asks)
   function lrDoaSync(force) {
+    lrSpecSync();
     const on = !!(lrReady && lr && lrOpen && lr.idx);
     document.body.classList.toggle('lr-doa', on && !lrUi.live);
     document.body.classList.toggle('lr-doa-on', on);
@@ -29722,9 +29893,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         '<div class="ti" id="lrd-name"></div>' +
         '<div class="doa-content-row"><div class="dp"><canvas id="dcan-lr" width="250" height="250"></canvas></div></div>' +
         '<div class="di">MUSIC: <span class="peak" id="lrd-pk">---</span></div>' +
-        '<div class="di" id="lrd-row"></div>' +
-        '<div class="lrd-ctl"><button type="button" class="btn sm" id="lrd-play" onclick="lrPlay()" title="Play / pause the replay"></button>' +
-        '<button type="button" class="btn sm" id="lrd-live" onclick="lrSet(\'live\', !lrUi.live)" title="Show the live MUSIC DoA plots and the live map layers (lobes, bearings, decoded positions) next to the replay\'s">Live</button></div>';
+        '<div class="di" id="lrd-row"></div>';
       box.prepend(card);
       lrDoaPlot = new PolarPlot('dcan-lr');
       lrDoaPlot.setConvention(doaConvention);
@@ -29735,9 +29904,6 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       }
       lrDoaRow = -2;
     }
-    const pb = $id('lrd-play'), pl = lr.playing ? 'pause' : 'play';
-    if (pb.dataset.ic !== pl) { pb.dataset.ic = pl; pb.innerHTML = icon(pl) + '<span>' + (lr.playing ? 'Pause' : 'Play') + '</span>'; }
-    $id('lrd-live').classList.toggle('on', !!lrUi.live);
     const ri = lrRowAt(lr.t);
     if (ri === lrDoaRow && !force) return;
     lrDoaRow = ri;
@@ -29926,6 +30092,8 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   ];
   const MP_COL = '#48a0f4', TR_COL = '#40ae67';   // planned, flown
   const lrMpCur = () => MP_LIST.find(m => m.id === lrUi.mission) || null;
+  // the missions shown on the live map (Layers: Mission)
+  function mpLive() { return !lrReady || !mapState.mission ? [] : MP_LIST.filter(m => mapState.mission === 'all' || m.id === mapState.mission); }
   const mpLL = (e, n) => [MP_ORG[0] + n / MP_M, MP_ORG[1] + e / (MP_M * Math.cos(MP_ORG[0] * Math.PI / 180))];
   // where the plan has the drone at its second s: {e, n, alt, leg, on (within the flight)}
   function mpAt(m, s) {
@@ -30173,11 +30341,28 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   }
   // on the map: the plan (blue, dashed, its waypoints) and over it the flown track (green)
   function lrMpDraw(c) {
-    if (!lrReady || !lrOpen) return;
-    const m = lrMpCur(), T = lrMp.truth;
+    if (!lrReady) return;
+    const m = lrOpen ? lrMpCur() : null, T = lrOpen ? lrMp.truth : null;
     c.save();
     c.lineJoin = c.lineCap = 'round';
-    if (m) {
+    if (!lrHidesLive()) for (const q of mpLive()) if (q !== m) mpPathDraw(c, q);
+    if (m) mpPathDraw(c, m);
+    if (T) {
+      c.beginPath();
+      let lx = -1e9, ly = -1e9, lt = -1e18;
+      T.xy.forEach(([nx, ny], i) => {
+        const [x, y] = mapToScreen(nx, ny);
+        if (T.t[i] - lt > T.gap) { c.moveTo(x, y); lx = x; ly = y; }
+        else if (Math.abs(x - lx) + Math.abs(y - ly) > 1.5) { c.lineTo(x, y); lx = x; ly = y; }
+        lt = T.t[i];
+      });
+      c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 4.5; c.stroke();
+      c.strokeStyle = TR_COL; c.lineWidth = 2.2; c.stroke();
+    }
+    c.restore();
+  }
+  // a mission's path: blue, dashed, its waypoints
+  function mpPathDraw(c, m) {
       const S = m.wp.map(w => mapLatLonToScreen(...mpLL(w[1], w[2])));
       c.beginPath();
       S.forEach(([x, y], i) => { if (i) c.lineTo(x, y); else c.moveTo(x, y); });
@@ -30195,20 +30380,6 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         c.fillStyle = MP_COL; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1; c.stroke();
         rdfMapLabel(c, n.length > 2 ? n[0] + ' … ' + n[n.length - 1] : n.join(', '), p[0] + 7, p[1] - 5);
       }
-    }
-    if (T) {
-      c.beginPath();
-      let lx = -1e9, ly = -1e9, lt = -1e18;
-      T.xy.forEach(([nx, ny], i) => {
-        const [x, y] = mapToScreen(nx, ny);
-        if (T.t[i] - lt > T.gap) { c.moveTo(x, y); lx = x; ly = y; }
-        else if (Math.abs(x - lx) + Math.abs(y - ly) > 1.5) { c.lineTo(x, y); lx = x; ly = y; }
-        lt = T.t[i];
-      });
-      c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 4.5; c.stroke();
-      c.strokeStyle = TR_COL; c.lineWidth = 2.2; c.stroke();
-    }
-    c.restore();
   }
   function lrMpDrawTop(c) {
     if (!lrReady || !lrOpen || !lr) return;
@@ -32377,6 +32548,12 @@ function recRender() {
   if (fmt && document.activeElement !== fmt) fmt.value = S.aformat === 'wav' ? 'wav:' + S.arate : 'opus:' + S.akbps;
   const ak = $id('iqr-askip'); if (ak) ak.checked = !!S.askip;
   const lo = $id('iqr-loc'); if (lo) lo.checked = !!S.location;
+  const dr = $id('iqr-doa-row');
+  if (dr) {
+    dr.style.display = iq && S.doa !== undefined ? '' : 'none';   // (an older receiver can't)
+    $id('iqr-doa').checked = !!S.doa;
+    $id('iqr-doa').disabled = busy;
+  }
   recRenderVfos();
   // lengths: each with its size; what doesn't fit (drive, memory buffer) disabled
   const dur = $id('iqr-dur');
@@ -32510,6 +32687,12 @@ function recRenderList() {
         (it.rate >= 1e6 ? (it.rate / 1e6) + ' MHz' : (it.rate / 1e3) + ' kHz') + ' ' + recEsc(it.datatype) + ' · ' + (it.freq_hz / 1e6).toFixed(4) + ' MHz</div>';
       if (it.description) h += '<div class="rec-meta" style="color:#9aa6b4">' + recEsc(it.description) + '</div>';
     }
+    for (const f of (it.doa || [])) {   // the DoA recording made with it
+      const rel = "'" + (nm + '/' + recEsc(f.name)).replace(/'/g, '') + "'";
+      h += '<div class="rec-file"><span>DoA ' + recEsc(f.name.split('.').pop()) + ' · ' + recFmtB(f.bytes) + '</span>' +
+        '<button onclick="recReplayDoa(' + rel + ')" title="Play the bearings back (Replay)">' + icon('replay') + '</button>' +
+        '<button onclick="recDownload(' + rel + ',' + "'" + recEsc(f.name).replace(/'/g, '') + "'" + ',' + f.bytes + ')" title="Download this file">' + icon('download') + '</button></div>';
+    }
     if (it.kind === 'audio') {
       h += '<div class="rec-meta">' + fmtTime(it.mtime) + '</div>';
       for (const f of (it.files || [])) {
@@ -32583,6 +32766,17 @@ async function recDownload(rel, filename, bytes) {
     recNote(icon('download', 't') + '<span>' + recEsc(filename) + ': done (' + recFmtB(got) + ')</span>');
   } catch (e) {
     recNote('<span class="rec-bad">Download error: ' + recEsc(e && e.message ? e.message : e) + '</span>');
+  }
+}
+// the DoA recording in an IQ recording's folder -> the log replay
+async function recReplayDoa(rel) {
+  try {
+    const token = storedToken();
+    const resp = await fetch('recording/' + rel.split('/').map(encodeURIComponent).join('/'), {cache: 'no-store', headers: token ? {'X-Kraken-Token': token} : {}});
+    if (!resp.ok) { recNote('<span class="rec-bad">Could not load it: HTTP ' + resp.status + ' ' + recEsc(await resp.text()) + '</span>'); return; }
+    lrLoadBuffer(rel.split('/').pop(), await resp.arrayBuffer(), null);
+  } catch (e) {
+    recNote('<span class="rec-bad">Could not load it: ' + recEsc(e && e.message ? e.message : e) + '</span>');
   }
 }
 async function recPlayAudio(rel) {

@@ -311,3 +311,6 @@ nothing and the menu does not open. Its Layers are `mapLayHtml(['base',
   outside the area, no page errors; the route refuses `..` paths, other files and
   a foreign Host; install.sh's step alone: complete, off, no internet (24 s, the
   install goes on), bad place. Not tested: a whole install.sh run, the Beelink
+
+**Mission row in Layers (2026-12-02):** Show → Mission draws planned flights on
+the live map (*log-replay.md*, *Missions on the live map*).

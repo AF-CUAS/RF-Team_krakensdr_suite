@@ -101,3 +101,5 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   page's whole WebSocket traffic (audio + DoA + status included): 262 KB/s
   -> 26-27 KB/s
 
+**Held while a replay shows its recorded spectrum (2026-12-02):** live frames
+are not drawn then (*log-replay.md*, *Recorded spectrum*).

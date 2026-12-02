@@ -548,7 +548,12 @@ void DoaLogger::setError(const std::string& msg) {
     if (!msg.empty()) cerr << "DoaLogger: " << msg << endl;
 }
 
-bool DoaLogger::start() {
+bool DoaLogger::pairedRunning() const {
+    std::lock_guard<std::mutex> lk(state_mtx_);
+    return running_.load() && paired_;
+}
+
+bool DoaLogger::start(const std::string& folder, const std::string& base) {
     if (running_.load()) return true;
 
     Format fmt;
@@ -558,13 +563,23 @@ bool DoaLogger::start() {
         fmt = format_;
         fname = filename_;
     }
+    const bool paired = !folder.empty();
+    if (paired) fname = base + (fmt == Format::CSV ? "_doa.csv" : "_doa.sqlite");
     if (fname.empty()) {
         setError("No recording filename set");
         return false;
     }
-    std::string full = doa_recordings_dir() + "/" + fname;
+    std::string full = paired ? folder + "/" + fname : doa_recordings_dir() + "/" + fname;
 
     if (!openSink(fmt, full)) return false;  // openSink sets last_error_
+    if (paired && fmt == Format::SQLITE) {   // the CSV beside it
+        csv_file_ = std::fopen((folder + "/" + base + "_doa.csv").c_str(), "a");
+        if (!csv_file_) {
+            closeSink();
+            setError("Cannot open CSV file for append: " + folder + "/" + base + "_doa.csv");
+            return false;
+        }
+    }
 
     entry_count_.store(0, std::memory_order_relaxed);
     file_bytes_.store(0, std::memory_order_relaxed);
@@ -572,6 +587,14 @@ bool DoaLogger::start() {
     last_write_ms_.clear();
     raw_count_.store(0, std::memory_order_relaxed);
     raw_dropped_.store(0, std::memory_order_relaxed);
+    spec_count_.store(0, std::memory_order_relaxed);
+    spec_dropped_.store(0, std::memory_order_relaxed);
+    last_spec_error_ms_ = 0;
+    {
+        std::lock_guard<std::mutex> lk(spec_mtx_);
+        spec_queue_.clear();
+        last_spec_ms_ = 0;
+    }
     last_drain_ms_ = last_config_ms_ = last_raw_error_ms_ = 0;
     last_config_.clear();
     {
@@ -582,11 +605,14 @@ bool DoaLogger::start() {
         std::lock_guard<std::mutex> lk(state_mtx_);
         active_format_ = fmt;
         active_filename_ = fname;
+        active_path_ = full;
+        paired_ = paired;
         last_error_.clear();
     }
 
     running_.store(true);
     raw_active_.store(raw_stmt_ != nullptr, std::memory_order_relaxed);
+    spec_active_.store(spec_stmt_ != nullptr, std::memory_order_relaxed);
     logger_thread_ = std::thread(&DoaLogger::loggerThread, this);
     refreshFileBytes();
 
@@ -597,6 +623,7 @@ bool DoaLogger::start() {
 void DoaLogger::stop() {
     if (!running_.exchange(false)) return;
     raw_active_.store(false, std::memory_order_relaxed);
+    spec_active_.store(false, std::memory_order_relaxed);
     if (logger_thread_.joinable()) logger_thread_.join();
     closeSink();
     refreshFileBytes();
@@ -695,6 +722,29 @@ bool DoaLogger::openSink(Format fmt, const std::string& path) {
         return false;
     }
 
+    // The spectrum beside the bearings, for the replay. Readers of `entries`
+    // ignore it
+    if (spec_.load(std::memory_order_relaxed)) {
+        const char* spec_schema =
+            "CREATE TABLE IF NOT EXISTS spectra("
+              "id INTEGER PRIMARY KEY,"
+              "ts_ms INTEGER NOT NULL,"
+              "center_hz INTEGER,"
+              "f0_hz REAL, step_hz REAL,"     // point i at f0_hz + i * step_hz
+              "wideband INTEGER,"             // 1 = the stitched wideband scan spectrum
+              "level BLOB);"                  // u8 a point: 0..255 = 0..120 dB above the noise floor
+            "CREATE INDEX IF NOT EXISTS idx_spectra_ts ON spectra(ts_ms);";
+        if (sqlite3_exec(db_, spec_schema, nullptr, nullptr, &err) != SQLITE_OK ||
+            sqlite3_prepare_v2(db_,
+                "INSERT INTO spectra(ts_ms,center_hz,f0_hz,step_hz,wideband,level) VALUES(?,?,?,?,?,?);",
+                -1, &spec_stmt_, nullptr) != SQLITE_OK) {
+            setError(std::string("SQLite spectra: ") + (err ? err : sqlite3_errmsg(db_)));
+            if (err) sqlite3_free(err);
+            closeSink();
+            return false;
+        }
+    }
+
     if (!raw_.load(std::memory_order_relaxed)) return true;
 
     // Raw frames: what the bearing tracker gets, one row per MUSIC frame, plus
@@ -732,6 +782,7 @@ bool DoaLogger::openSink(Format fmt, const std::string& path) {
 
 void DoaLogger::closeSink() {
     if (raw_stmt_) { sqlite3_finalize(raw_stmt_); raw_stmt_ = nullptr; }
+    if (spec_stmt_) { sqlite3_finalize(spec_stmt_); spec_stmt_ = nullptr; }
     // Final durable flush so a clean Stop leaves a complete, self-contained file.
     if (insert_stmt_) { sqlite3_finalize(insert_stmt_); insert_stmt_ = nullptr; }
     if (db_) {
@@ -835,6 +886,14 @@ bool DoaLogger::writeRecords(const std::vector<DoaRecord>& recs) {
 
     sqlite3_exec(db_, ok ? "COMMIT" : "ROLLBACK", nullptr, nullptr, &err);
     if (err) sqlite3_free(err);
+    if (ok && csv_file_) {   // the CSV beside it (paired recording)
+        for (const auto& r : recs)
+            if (std::fputs(format_doa_csv_line(r).c_str(), csv_file_) == EOF) {
+                setError("CSV write failed");
+                break;
+            }
+        std::fflush(csv_file_);
+    }
     return ok;
 }
 
@@ -993,14 +1052,85 @@ void DoaLogger::drainRaw(int64_t now_ms) {
     }
 }
 
+// ---- Spectra (docs/dev/log-replay.md "Recorded spectrum") ----
+
+void DoaLogger::pushSpectrum(double center_hz, double f0_hz, double step_hz, bool wideband,
+                             const std::vector<float>& db) {
+    if (!spec_active_.load(std::memory_order_relaxed) || db.size() < 2 || !(step_hz > 0)) return;
+    // as the bearings: not during a retune calibration, nor a debug playback
+    if (doa_is_calibrating() || playback::active()) return;
+    const int64_t now_ms = chrono::duration_cast<chrono::milliseconds>(
+        chrono::system_clock::now().time_since_epoch()).count();
+    std::lock_guard<std::mutex> lk(spec_mtx_);
+    // (the tick is 50 ms: a little early counts; a clock set back too)
+    if (now_ms >= last_spec_ms_ && now_ms - last_spec_ms_ < SPEC_INTERVAL_MS - 10) return;
+    last_spec_ms_ = now_ms;
+    if (spec_queue_.size() >= SPEC_QUEUE_MAX) {   // the disk can't keep up
+        spec_dropped_.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    const size_t n = db.size(), pool = (n + SPEC_POINTS_MAX - 1) / SPEC_POINTS_MAX;
+    DoaSpectrumRow r;
+    r.ts_ms = now_ms;
+    r.center_hz = std::llround(center_hz);
+    r.step_hz = step_hz * static_cast<double>(pool);
+    r.f0_hz = f0_hz + static_cast<double>(pool - 1) * step_hz / 2.0;   // a point sits at its pool's middle
+    r.wideband = wideband;
+    r.level.reserve((n + pool - 1) / pool);
+    for (size_t i = 0; i < n; i += pool) {
+        const float mx = *std::max_element(db.begin() + static_cast<std::ptrdiff_t>(i),
+                                           db.begin() + static_cast<std::ptrdiff_t>(std::min(i + pool, n)));
+        r.level.push_back(static_cast<uint8_t>(std::clamp(mx, 0.0f, 120.0f) * (255.0f / 120.0f) + 0.5f));
+    }
+    spec_queue_.push_back(std::move(r));
+}
+
+// Logger thread: what pushSpectrum queued since the last call, one transaction
+void DoaLogger::drainSpectra(int64_t now_ms) {
+    if (!spec_stmt_) return;
+    std::vector<DoaSpectrumRow> rows;
+    {
+        std::lock_guard<std::mutex> lk(spec_mtx_);
+        rows.swap(spec_queue_);
+    }
+    if (rows.empty()) return;
+
+    bool ok = sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr) == SQLITE_OK;
+    for (const auto& r : rows) {
+        if (!ok) break;
+        sqlite3_stmt* st = spec_stmt_;
+        sqlite3_bind_int64 (st, 1, r.ts_ms);
+        sqlite3_bind_int64 (st, 2, r.center_hz);
+        sqlite3_bind_double(st, 3, r.f0_hz);
+        sqlite3_bind_double(st, 4, r.step_hz);
+        sqlite3_bind_int   (st, 5, r.wideband ? 1 : 0);
+        sqlite3_bind_blob  (st, 6, r.level.data(), static_cast<int>(r.level.size()), SQLITE_TRANSIENT);
+        ok = sqlite3_step(st) == SQLITE_DONE;
+        sqlite3_reset(st);
+        sqlite3_clear_bindings(st);
+    }
+    ok = ok && sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr) == SQLITE_OK;
+    if (ok) {
+        spec_count_.fetch_add(rows.size(), std::memory_order_relaxed);
+        dirty_since_sync_ = true;
+        return;
+    }
+    const std::string why = sqlite3_errmsg(db_);
+    if (!sqlite3_get_autocommit(db_)) sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr);
+    spec_dropped_.fetch_add(rows.size(), std::memory_order_relaxed);
+    if (now_ms - last_spec_error_ms_ >= 10000) {
+        last_spec_error_ms_ = now_ms;
+        setError("spectra not written: " + why);
+    }
+}
+
 void DoaLogger::refreshFileBytes() {
-    std::string fname;
+    std::string path;
     {
         std::lock_guard<std::mutex> lk(state_mtx_);
-        fname = active_filename_;
+        path = active_path_;
     }
-    if (fname.empty()) return;
-    const std::string path = doa_recordings_dir() + "/" + fname;
+    if (path.empty()) return;
 
     // SQLite: report the LOGICAL database size (page_count * page_size). That is
     // the size the .sqlite will have once the WAL is checkpointed - i.e. the size
@@ -1056,8 +1186,9 @@ void DoaLogger::loggerThread() {
         // Raw frames: before the gates below - they are gated in the pipeline
         if (now_ms - last_drain_ms_ >= RAW_DRAIN_MS) {
             drainRaw(now_ms);
+            drainSpectra(now_ms);
             last_drain_ms_ = now_ms;
-            if (raw_stmt_) refreshFileBytes();
+            if (raw_stmt_ || spec_stmt_) refreshFileBytes();
         }
 
         if (doa_is_calibrating()) continue;  // skip garbage during retune
@@ -1107,16 +1238,20 @@ void DoaLogger::loggerThread() {
             refreshFileBytes();
         }
     }
-    drainRaw(chrono::duration_cast<chrono::milliseconds>(
-        chrono::system_clock::now().time_since_epoch()).count());   // the tail at Stop
+    const int64_t end_ms = chrono::duration_cast<chrono::milliseconds>(
+        chrono::system_clock::now().time_since_epoch()).count();   // the tail at Stop
+    drainRaw(end_ms);
+    drainSpectra(end_ms);
 }
 
 void DoaLogger::appendStatusJson(std::string& out) const {
     bool running = running_.load(std::memory_order_relaxed);
     std::string fname, err;
     Format fmt;
+    bool paired;
     {
         std::lock_guard<std::mutex> lk(state_mtx_);
+        paired = running && paired_;
         fname = running ? active_filename_ : filename_;
         err = last_error_;
         fmt = running ? active_format_ : format_;
@@ -1129,7 +1264,8 @@ void DoaLogger::appendStatusJson(std::string& out) const {
     out += formatToString(fmt);
     out += "\",\"file\":\"";
     out += json_escape(fname);
-    out += "\",\"bytes\":";
+    out += paired ? "\",\"paired\":true" : "\",\"paired\":false";
+    out += ",\"bytes\":";
     out += std::to_string(file_bytes_.load(std::memory_order_relaxed));
     out += ",\"entries\":";
     out += std::to_string(entry_count_.load(std::memory_order_relaxed));
@@ -1141,6 +1277,12 @@ void DoaLogger::appendStatusJson(std::string& out) const {
     out += std::to_string(raw_count_.load(std::memory_order_relaxed));
     out += ",\"frames_dropped\":";
     out += std::to_string(raw_dropped_.load(std::memory_order_relaxed));
+    out += ",\"spectrum\":";
+    out += spec_.load(std::memory_order_relaxed) ? "true" : "false";
+    out += ",\"spectra\":";
+    out += std::to_string(spec_count_.load(std::memory_order_relaxed));
+    out += ",\"spectra_dropped\":";
+    out += std::to_string(spec_dropped_.load(std::memory_order_relaxed));
     out += ",\"error\":\"";
     out += json_escape(err);
     out += "\"}";

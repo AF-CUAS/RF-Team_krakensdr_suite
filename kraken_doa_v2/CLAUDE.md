@@ -46,7 +46,7 @@ make -C plugins PLUGIN=<id>    # one plugin (a plugin that fails to compile only
 - Features: `src/digital/` (decoder engine, plugin processes),
   `saved_freqs`, `sf_scanner` / `sf_scan_plan`, `continuous_scanner`,
   `scanner_manager`, `recorder*` / `sigmf` / `playback`, `voice2text`,
-  `decoder_log`, `doa_logger` (DoA Recording; raw MUSIC frames),
+  `decoder_log`, `doa_logger` (DoA Recording; raw MUSIC frames, spectra),
   `incidents` / `geo_*`, `rdf_engine` / `rdf_mapper`, `talker_doa`,
   `vfo_level`, `array_cal`, `station_info`, `ai_*`.
 - `plugins/<id>/` decoders, `plugins/lib/` (libkrakendig), `plugins/sdk/`

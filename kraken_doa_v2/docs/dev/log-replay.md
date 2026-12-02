@@ -226,7 +226,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   spectrum: counter-clockwise from the array's front), or for a bearing-only
   row a Gaussian (sigma 5 deg) at 360 - the logged bearing, marked "(bearing
   only)"; "MUSIC: <peak in the display convention> · compass <heading +
-  bearing>", time · conf · power; Play / Pause (lrPlay) and Live. Redrawn
+  bearing>", time · conf · power. (Its Play / Pause and Live buttons went
+  2026-12-02: *Controls on the MUSIC DoA tab*.) Redrawn
   only when the row changes (lrRenderDyn asks every frame), forced by
   lrRender (load, signal, layers, close) and `lrDoaConv` (setDoaConvention).
 - While it shows, the live plots are hidden (`body.lr-doa`) unless **Live**
@@ -234,7 +235,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   the card exists. Closing the replay removes the card and brings them back.
 - Opening a replay (closed -> open, `lrToggle`) in coherent mode outside
   drive mode switches the pane to **Both** (the plot and the strip in view);
-  otherwise the DoA tab still goes to the map. Playback now pauses only when
+  otherwise it stays where it is. Playback now pauses only when
   the pane itself is hidden (`map-on`), not when the DoA tab alone shows it.
 - The live array calibrating / not converged used to grey the whole DoA
   pane with inline opacity / pointer-events, which also made the replay card
@@ -297,3 +298,31 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   error 0.0 deg; mission A against it refused; Clock moves the fitted start;
   Live off hides a decoded marker + the DF card, on / close restores; no page
   errors. Not tested with a real flight
+
+**⏯ Controls on the MUSIC DoA tab (2026-12-02):**
+- The user: replay controls only showed with the map open; they wanted them on
+  MUSIC DoA too, but one set when both show. There is one strip, `#map-lr`:
+  `lrStripPlace()` (from `rpApply`) moves it into `#right-pane` (static, below
+  the plots) while the body has no `rp-map`, else back into `#map-pane` before
+  `#map-status`. The replay card's own Play / Live buttons were removed, and
+  loading another log no longer leaves the DoA tab.
+
+**⏯ Recorded spectrum (2026-12-02):**
+- DoA Recording box, **Spectrum** (`LOG_SPECTRUM:0|1`, persisted
+  `log_spectrum`, replayed, default on; SQLite only): table `spectra(id, ts_ms,
+  center_hz, f0_hz, step_hz, wideband, level BLOB)`, ~10 rows a second
+  (`DoaLogger::pushSpectrum`, uWS loop; `drainSpectra`, logger thread). Frames
+  are max-pooled to <= 1980 points so that two rows fit a 4 KB SQLite page:
+  ~74 MB an hour. None while calibrating or during a playback.
+- The replay shows the row at its moment in the spectrum and fills the
+  waterfall (`lrSpecSync` / `lrSpecFill`); live frames are held meanwhile, and
+  the pointer can't retune the receiver. **Live** on, or a log without
+  spectra: the live spectrum.
+- Tests (WSL TEST build, headless Edge): 301 spectra in 30 s; seek both ways,
+  play, zoom, Live on / off, an older log, close; a drag doesn't retune. Levels
+  were not compared with a known strong carrier.
+
+**⏯ Missions on the live map (2026-12-02):** Layers → Show → **Mission**
+(`mapState.mission`: none, all or one; stored): `mpLive()` / `mpPathDraw`
+draw the path and waypoints while the replay doesn't hide the live map; fit
+all includes them.

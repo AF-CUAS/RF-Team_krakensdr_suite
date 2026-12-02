@@ -769,12 +769,16 @@ talker). And a signal whose payload is encrypted with unpublished keys
 (FLARM) still names its transmitter in the clear header: report the ID and
 its bearing, decode nothing else.
 
-## Test transmissions for the debug playback (required with a generator)
+## Test transmissions for the debug playback (optional)
+
+(Since 2026-12-02 only `lora` still has a catalogue, with its 902-928 MHz
+entries: the team tracks drones. The other plugins' generators and scenes in
+`tools/` are still there; their READMEs' debug-playback notes are history.)
 
 kraken_doa's sidebar box **🧪 Debug Playback** plays a decoder's synthetic
 multi-antenna test transmission through the REAL pipeline as if heimdall
 had received it (spectrum, waterfall, VFO, decoder, DoA, the 📡 DF panel)
-and checks the bearings. Every decoder with a generator registers its test
+and checks the bearings. A decoder with a generator can register its test
 transmissions in **`plugins/<id>/tools/testsignals.json`** - a JSON list;
 the folder carries it along when the plugin moves. Nothing large is
 committed: the user presses Generate, kraken_doa runs

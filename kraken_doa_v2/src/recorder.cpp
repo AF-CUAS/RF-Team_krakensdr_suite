@@ -21,6 +21,7 @@
 #include "recorder.hpp"
 #include "recorder_internal.hpp"
 #include "sigmf.hpp"
+#include "doa_logger.hpp"
 
 #include "channel_manager.hpp"
 #include "config.hpp"
@@ -109,12 +110,19 @@ bool ends_with(const std::string& s, const std::string& e) {
     return s.size() >= e.size() && s.compare(s.size() - e.size(), e.size(), e) == 0;
 }
 
+// the DoA recording made with an IQ recording (RECORDER_DOA; -wal / -shm: cut off by a power loss)
+bool doa_file(const std::string& n) {
+    for (const char* e : {"_doa.csv", "_doa.sqlite", "_doa.sqlite-wal", "_doa.sqlite-shm"})
+        if (ends_with(n, e)) return true;
+    return false;
+}
+
 // the files a recording consists of - the only ones served, deleted or
 // packed (the folder setting can point anywhere: a download must never hand
 // out settings, keys or anything else that happens to lie there)
 bool recording_file(const std::string& n) {
     return ends_with(n, ".sigmf-meta") || ends_with(n, ".sigmf-data") || ends_with(n, ".sigmf-collection") ||
-           ends_with(n, ".wav") || ends_with(n, ".opus");
+           ends_with(n, ".wav") || ends_with(n, ".opus") || doa_file(n);
 }
 
 std::string fmt(double v, int prec) {
@@ -166,6 +174,7 @@ struct Settings {
     std::string dir = DEFAULT_DIR;
     std::string mode = "iq";        // iq | audio
     std::string iq = "full";        // full | band
+    bool doa = false;               // an IQ recording starts a DoA recording in its folder
     int duration_s = 30;            // 0 = no time limit
     int band_vfo = -1;              // -1 = the VFO you listen to (the first 🔊)
     std::string aformat = "wav";    // wav | opus
@@ -297,6 +306,7 @@ struct Last {
 };
 Last g_last;
 std::string g_error;                      // the last refusal / failure
+bool g_doa_paired = false;                // the running IQ recording started a DoA recording
 std::atomic<uint64_t> g_ver{1}, g_list_ver{1};
 // measured write speeds per folder (speed test, or a recording that backed up)
 struct Speed {
@@ -914,6 +924,14 @@ void stop_recording_locked(const std::string& why) {
     if (detail::audio_running()) detail::audio_request_stop(why);
 }
 
+// the DoA recording of an IQ recording ends with it, however it ended (uWS loop)
+void doa_sync_locked() {
+    if (!g_doa_paired || (g_iq && g_iq_mode.load() != 0)) return;
+    g_doa_paired = false;
+    if (doa_logger.pairedRunning()) doa_logger.stop();   // (not one started since by hand)
+    bump_list();
+}
+
 // --- the folder ------------------------------------------------------------------
 double audio_file_seconds(const std::string& path, uint64_t size) {
     std::ifstream f(path, std::ios::binary);
@@ -980,7 +998,7 @@ std::string list_json_locked() {
             if (S_ISDIR(st.st_mode)) {
                 bool iq = false;
                 uint64_t bytes = 0;
-                std::vector<std::pair<std::string, uint64_t>> audio;
+                std::vector<std::pair<std::string, uint64_t>> audio, doa;
                 if (DIR* sd = opendir(p.c_str())) {
                     while (dirent* f = readdir(sd)) {
                         const std::string fn = f->d_name;
@@ -990,6 +1008,7 @@ std::string list_json_locked() {
                         bytes += static_cast<uint64_t>(fs.st_size);
                         mtime = std::max<int64_t>(mtime, static_cast<int64_t>(fs.st_mtime) * 1000);
                         if (ends_with(fn, ".sigmf-meta") || ends_with(fn, ".sigmf-collection")) iq = true;
+                        if (ends_with(fn, "_doa.csv") || ends_with(fn, "_doa.sqlite")) doa.emplace_back(fn, static_cast<uint64_t>(fs.st_size));
                         if (ends_with(fn, ".wav") || ends_with(fn, ".opus")) audio.emplace_back(fn, static_cast<uint64_t>(fs.st_size));
                     }
                     closedir(sd);
@@ -998,6 +1017,13 @@ std::string list_json_locked() {
                   << ",\"writing\":" << (writing ? "true" : "false");
                 if (iq) {
                     o << ",\"kind\":\"iq\",\"form\":\"folder\"";
+                    if (!doa.empty() && !writing) {
+                        std::sort(doa.begin(), doa.end());
+                        o << ",\"doa\":[";
+                        for (size_t i = 0; i < doa.size(); i++)
+                            o << (i ? "," : "") << "{\"name\":\"" << json_escape(doa[i].first) << "\",\"bytes\":" << doa[i].second << "}";
+                        o << "]";
+                    }
                     sigmf::Recording r;
                     std::string err;
                     if (writing) {
@@ -1149,7 +1175,7 @@ std::string settings_json_locked() {
     o << "{\"dir\":\"" << json_escape(s.dir) << "\",\"mode\":\"" << s.mode << "\",\"iq\":\"" << s.iq << "\",\"duration\":"
       << s.duration_s << ",\"band_vfo\":" << s.band_vfo << ",\"aformat\":\"" << s.aformat << "\",\"arate\":" << s.arate
       << ",\"akbps\":" << s.akbps << ",\"askip\":" << (s.askip ? "true" : "false") << ",\"avfos\":\"" << json_escape(s.avfos)
-      << "\",\"location\":" << (s.location ? "true" : "false") << ",\"name\":\"" << json_escape(s.name) << "\",\"notes\":\""
+      << "\",\"doa\":" << (s.doa ? "true" : "false") << ",\"location\":" << (s.location ? "true" : "false") << ",\"name\":\"" << json_escape(s.name) << "\",\"notes\":\""
       << json_escape(s.notes) << "\"}";
     return o.str();
 }
@@ -1248,7 +1274,7 @@ bool writing() {
 bool is_setting(std::string_view m) {
     static const char* keys[] = {"RECORDER_DIR:", "RECORDER_MODE:", "RECORDER_IQ:", "RECORDER_DURATION:", "RECORDER_BAND_VFO:",
                                  "RECORDER_AUDIO_FORMAT:", "RECORDER_AUDIO_RATE:", "RECORDER_AUDIO_KBPS:",
-                                 "RECORDER_AUDIO_SKIP:", "RECORDER_AUDIO_VFOS:", "RECORDER_LOCATION:"};
+                                 "RECORDER_AUDIO_SKIP:", "RECORDER_AUDIO_VFOS:", "RECORDER_LOCATION:", "RECORDER_DOA:"};
     for (const char* k : keys)
         if (m.starts_with(k)) return true;
     return false;
@@ -1258,8 +1284,12 @@ bool handle_command(std::string_view m, std::string* err, std::string* applied) 
     auto val = [&](size_t n) { return std::string(m.substr(n)); };
     std::lock_guard<std::mutex> lk(g_mu);
     applied->clear();
+    doa_sync_locked();
     if (m == "RECORDER_START") {
         if (busy_locked()) return *err = "already recording - stop it first", false;
+        const bool with_doa = g_set.doa && g_set.mode == "iq";
+        if (with_doa && doa_logger.isRunning())
+            return *err = "a DoA recording is running - stop it first (or untick DoA recording too)", false;
         *err = g_set.mode == "audio" ? start_audio_locked() : start_iq_locked();
         if (!err->empty()) {
             g_error = *err;
@@ -1270,11 +1300,16 @@ bool handle_command(std::string_view m, std::string* err, std::string* applied) 
         g_error.clear();
         g_set.name.clear();    // the name and notes were this recording's
         g_set.notes.clear();
+        if (with_doa && g_iq) {
+            if (doa_logger.start(g_iq->folder, g_iq->name)) g_doa_paired = true;
+            else *err = "the IQ recording runs, but its DoA recording could not be started";   // (told to the pages)
+        }
         bump_list();
         return true;
     }
     if (m == "RECORDER_STOP") {
         stop_recording_locked("stopped");
+        doa_sync_locked();
         bump();
         return true;
     }
@@ -1421,6 +1456,12 @@ bool handle_command(std::string_view m, std::string* err, std::string* applied) 
         bump();
         return true;
     }
+    if (m.starts_with("RECORDER_DOA:")) {
+        g_set.doa = val(13) == "1" || val(13) == "true";
+        *applied = std::string("RECORDER_DOA:") + (g_set.doa ? "1" : "0");
+        bump();
+        return true;
+    }
     *err = "unknown recorder command";
     return false;
 }
@@ -1493,6 +1534,7 @@ std::vector<std::string> tick_messages() {
     bool active;
     {
         std::lock_guard<std::mutex> lk(g_mu);
+        doa_sync_locked();
         active = g_iq != nullptr || detail::audio_running() || g_test.running;
     }
     // idle: also every 3 s - what it would record follows the VFOs, the mode, the drive
@@ -1652,6 +1694,7 @@ void on_band_block(int vfo, uint64_t seq, const std::complex<float>* const* ch, 
 bool download(const std::string& rel, Download* d, std::string* status, std::string* err) {
     std::lock_guard<std::mutex> lk(g_mu);
     *d = Download();
+    doa_sync_locked();
     const size_t sl = rel.find('/');
     const std::string name = rel.substr(0, sl);
     const std::string file = sl == std::string::npos ? "" : rel.substr(sl + 1);
@@ -1671,6 +1714,7 @@ bool download(const std::string& rel, Download* d, std::string* status, std::str
     auto ctype = [](const std::string& f) {
         if (ends_with(f, ".wav")) return "audio/wav";
         if (ends_with(f, ".opus")) return "audio/ogg";
+        if (ends_with(f, ".csv")) return "text/csv";
         if (ends_with(f, ".sigmf-meta") || ends_with(f, ".sigmf-collection")) return "application/json";
         return "application/octet-stream";
     };
