@@ -290,3 +290,18 @@ nothing and the menu does not open. Its Layers are `mapLayHtml(['base',
   after Save, the mixed-content check (via its protocol parameter - the
   test page is http), Test invalidation, the globals
 
+**Offline map (2026-12-02):**
+- `scripts/offline_map.py` (run by install.sh unless `OFFLINE_MAP=0`; more
+  places by hand) downloads USGS The National Map tiles (public domain; OSM and
+  Esri forbid bulk downloads) to `kraken_doa_v2/offline_map/<sat|topo>/z/x/y.jpg`
+  (gitignored) + `manifest.json` (`boxes`: layer, z, x0, y0, x1, y1). 13 x 13
+  tiles a zoom level: sat 9-18, topo 9-16. The USGS tile caches end at 16, so
+  17 / 18 are NAIP `exportImage` requests. It resumes; a place is added to those
+  there. 3042 tiles, 71 MB, 7 min
+- `GET /offline_map/*` (websocket_server.cpp; Host / Origin checks, only
+  manifest.json and digit-only tile paths) serves them from the working directory
+- Page: `mapLocalTile` draws one wherever an online tile failed or is still
+  loading after 3 s (`mapTileLate`), the nearest lower zoom where there is none;
+  topo under light base maps, else satellite. The offline notice stays away and
+  the attribution says so while it is drawn (`mapLocalAt`). No manifest (an older
+  receiver, not installed): as before. kraken_doa itself still fetches nothing

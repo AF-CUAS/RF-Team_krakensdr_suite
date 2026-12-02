@@ -27,6 +27,9 @@
 #                               # make still builds the static library if missing)
 #   WHISPER=1 ./install.sh      # also set up Voice to Text (local speech-to-text:
 #                               # whisper.cpp + a 142 MB model, ~10 min more)
+#   OFFLINE_MAP=0 ./install.sh  # don't download the offline map (~70 MB, ~7 min)
+#   OFFLINE_MAP="39.02,-104.89" ./install.sh   # of another place (LAT,LON; several:
+#                               # a space between)
 #
 # -E (errtrace): without it bash does not run the ERR trap inside functions or
 # subshells - and nearly every step lives in one (install_librtlsdr,
@@ -282,6 +285,22 @@ install_kraken_certs() {
     ok "Created kraken_doa_v2/server.crt + server.key (self-signed, 10 years)"
 }
 install_kraken_certs
+
+# --- 4b. offline map ----------------------------------------------------------
+# The map's background without internet: USGS tiles (public domain) around the
+# test area, served by kraken_doa itself. Only what is missing is downloaded;
+# without internet the install goes on. Other places later:
+# python3 scripts/offline_map.py LAT,LON
+if [[ "${OFFLINE_MAP:-1}" != "0" ]]; then
+    say "Downloading the offline map (USGS, ~70 MB the first time)"
+    MAP_PLACES=()
+    if [[ "${OFFLINE_MAP:-1}" != "1" ]]; then read -r -a MAP_PLACES <<< "$OFFLINE_MAP"; fi
+    if python3 "$SCRIPT_DIR/scripts/offline_map.py" ${MAP_PLACES[@]+"${MAP_PLACES[@]}"}; then
+        ok "Offline map ready -> kraken_doa_v2/offline_map/"
+    else
+        warn "The offline map is incomplete - with internet, run: python3 scripts/offline_map.py"
+    fi
+fi
 
 # --- 5. git secret guards ----------------------------------------------------
 # Auto-sanitize station secrets (KrakenPro key, lat/lon) so they can never be

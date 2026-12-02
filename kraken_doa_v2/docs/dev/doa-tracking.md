@@ -27,8 +27,8 @@ Next steps (none started):
   lambda spacing at 915 MHz), the VFO as wide as the signal; tune with the
   Tuning panel and log the lines that work (then make the best one the
   default in PARAM_SPECS + DTP_SPECS, or a profile)
-- record real flights with Raw frames on (below) and work on the filter
-  offline against the drone's GPS track
+- record real flights with Raw frames on (below) and tune with the filter
+  bench (below) against the drone's GPS track
 - the track in the DoA logger's `entries`, the web mapper, the 8081 page, drive mode
   (they still use the raw MUSIC peak)
 - elevation for close / high drones (UCA steering assumes 0 deg)
@@ -162,7 +162,7 @@ Map (the DF section's drawing, `rdfDrawTracks`): layer **Track**
 default) - per VFO selected in the DF card, from the station: the tracked
 COMPASS bearing (`doaToCompass(az, station heading)`, like the lobes; no
 heading -> nothing drawn) as an amber line to the map edge with a dark
-casing, a +-2 sigma wedge out to the lobe radius, dashed while coasting,
+casing, a +-2 sigma wedge out to the lobe radius (200 m on the ground: `mapLobeR`), dashed while coasting,
 grey once lost, a label (`D0 294deg +33.4deg/s (coasting)`, the rate in
 compass sense) and the last 10 s as fading lines (`doaTrackHist`, a
 bearing every 0.5 s). Not with a talker selected in the DF card. The
@@ -224,6 +224,52 @@ Checked against the fake heimdall (bursty 30 m pass, Normal, 207 frames, none
 dropped): MUSIC redone from `cov` and the logged positions gives az_deg to
 0.0013 deg; `bearing_tracker.hpp` fed the rows gives the logged trk_* (after
 3 frames: the recording joined a running track).
+
+## Filter bench (offline scoring and tuning)
+
+`tools/doa_track/filter_bench.py` (2026-12-02; python3 + g++, no packages):
+replays raw-frame recordings through the real `bearing_tracker.hpp`
+(`filter_bench_core.cpp`, rebuilt when the header is newer) and scores it
+against the drone's GPS log. The receiver isn't involved.
+
+    cd kraken_doa_v2/tools/doa_track
+    ./filter_bench.py --flight ../../doa_recordings/REC.sqlite truth_BL1.csv
+    ... --tune --check REC2.sqlite truth_B.csv     # tune on one flight, check on another
+    ... --set q=200,meas_k=4 --set profile=fast    # more settings
+    ... --filter my_filter.py                      # your own (copy example_filter.py)
+    ... --csv out.csv                              # every bearing, for plots
+
+- GPS logs: CSV with absolute time, latitude, longitude (the team's
+  `truth_*.csv`, PX4 `FlightLog_*.csv`, Airdata), RTKLIB `.pos` / Emlid
+  `.LLH` (GPS time: 18 s are taken off; a header saying UTC is honoured),
+  GPX. Rows without numbers ("ERR: ...") are skipped, repeated positions
+  thinned out. A log of seconds since take-off only can't be used.
+- The FlightLog's clock is hours off, differently per flight: `--align
+  FlightLog.csv air.pos` finds the shift, `FlightLog.csv@45600.74` uses it.
+  Prefer the RTK truth (the PX4 position is metres off: degrees at 100 m).
+- Station position and heading come from the recording (`--station`,
+  `--heading` override them, for every flight of the run). It says when the
+  raw bearings fit the GPS better with another clock or heading; `--fit`
+  applies that per flight. The clock can't be seen when the bearing hardly
+  moves (a hover).
+- Score: the bearing every 100 ms, as the page would show it, against the
+  truth, from 2 s after the first signal to 5 s after the last; the same
+  instants for every filter (no estimate = 90 deg), so going lost doesn't help.
+- A hover (> 5 s still) also gives the measured 1-sigma scatter and the
+  `meas_k` it implies (BL5 and the hover legs are flown for that).
+- `--tune`: one parameter at a time over the lists in `SEARCH`, up to four
+  rounds, RMS over all `--flight`s together. Always confirm with `--check`.
+- `--verify REC`: the replay against the recording's own trk_* columns.
+
+Tested (`filter_bench_test.py [GPS log]`): a simulated flight and the team's
+real RTK tracks (16 Nov 2026) with simulated frames, a 1.3 s clock and 10 deg
+heading error, found again; on a pure hover (P0) the clock checks fail, as
+they must. `truth_*.csv` against the `.pos`: 0.00 s apart; the FlightLogs
+pair up with the right flight only, within 0.6 s of the team's own offsets.
+Recorded through the real pipeline (fake heimdall, bursty100 + pass100):
+`--verify` 0.000 deg; bursty100 RMS 1.73 (normal) -> 0.61 (tuned), pass100,
+not tuned on, 0.47 -> 0.39. Not tested: a recording of a real flight - those
+tuned values are for a simulated signal, don't use them in the field.
 
 ## Measurements (simulation only)
 

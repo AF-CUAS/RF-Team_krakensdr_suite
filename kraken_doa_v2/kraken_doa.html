@@ -1324,6 +1324,7 @@ body.rp-both .rp-vsplit:hover, body.rp-both .rp-vsplit.dragging {background:var(
 .lr-doa-card .ti {font-size:11px;color:var(--t4);text-align:center;word-break:break-all}
 .lr-doa-card .lrd-ctl {display:flex;justify-content:center;gap:6px;margin-top:6px}
 body.lr-doa .doa-display:not(.lr-doa-card) {display:none}
+body.lr-doa .map-df {display:none !important}
 /* the live array calibrating / not converged: its plots greyed and inert - a replay's plot (body.lr-doa-on) stays usable */
 .doa-content.doa-cal {opacity:.5;pointer-events:none}
 body.lr-doa-on .doa-content.doa-cal {opacity:1;pointer-events:auto}
@@ -4271,6 +4272,9 @@ let mapStation = null;         // [lat, lon] or null
 let mapSel = null;             // key of the point whose popup is open
 let mapCv = null, mapCtx = null, mapW = 0, mapH = 0, mapDpr = 1, mapRaf = 0;
 let mapTileOk = 0, mapTileErrAt = 0, mapAutoFit = !mapState.z;
+// the offline map this receiver serves (offline_map/manifest.json, scripts/offline_map.py): null =
+// none; when one of its tiles was last drawn in place of an online one
+let mapLocal = null, mapLocalAt = 0;
 // 📡 the station / a viewshed point picked on the map (see 📡 STATION ON THE
 // MAP): selected, the drag in progress, the station's position + heading
 // while it is dragged and until the receiver reports it back
@@ -4436,17 +4440,25 @@ let vsWorker = null, vsJob = null, vsSeq = 0, vsWorkerErr = '', vsHovAt = null, 
 // mapDrawNow -> lrDraw reads them before that section is evaluated (lrReady)
 const lrUi = (() => {
   // (live: the live MUSIC DoA plots stay shown next to the replay's)
-  const d = {speed: 10, follow: true, track: true, lines: 120, lobe: true, heat: true, power: false, range: 10, live: false};
+  const d = {speed: 10, follow: true, track: true, lines: 120, lobe: true, heat: true, power: false, range: 10, live: false, mission: ''};
   try {
     const s = JSON.parse(localStorage.getItem('kraken_lr') || '{}');
     if ([0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].includes(s.speed)) d.speed = s.speed;
     if ([0, 30, 120, 600, -1].includes(s.lines)) d.lines = s.lines;
     for (const k of ['follow', 'track', 'lobe', 'heat', 'power', 'live']) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (Number.isInteger(s.range) && s.range >= 1 && s.range <= 50) d.range = s.range;
+    if (typeof s.mission === 'string') d.mission = s.mission;
   } catch (e) {}
   return d;
 })();
 let lr = null, lrOpen = false, lrReady = false;
+// the planned mission and the drone's GPS log next to the replay (MISSION + TRUTH): t0 = the
+// mission's second 0 in the log's time (null: not set), truth = the GPS log, clk = s added to its times
+const lrMp = {t0: null, truth: null, clk: 0, how: '', msg: ''};
+// live things are left off the map while a replay is shown (the replay's Live switch; lrDoaSync sets the class)
+function lrHidesLive() { return document.body.classList.contains('lr-doa'); }
+// the DoA lobes' radius on the ground: they zoom with the map, but stay visible from far out
+const MAP_LOBE_M = 200, MAP_LOBE_MIN_PX = 40;
 // the replay's MUSIC DoA plot (lrDoaSync): its PolarPlot and the row it shows
 // (-2 = none drawn yet); setDoaConvention reaches it through lrDoaConv
 let lrDoaPlot = null, lrDoaRow = -2;
@@ -17023,12 +17035,12 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   }
   function v2tLobeDraw(c) {
     if (!v2tLobes.size) return;
-    const R = 0.3 * Math.min(mapW, mapH);   // as the live lobes (rdfDraw)
+    const hide = lrHidesLive();
     for (const [id, o] of v2tLobes) {
       if (!o.el) o.el = v2tLobeTag(id, o);
       const org = v2tLobeOrigin(o.L);
-      if (!org) { o.el.style.display = 'none'; continue; }
-      const [sx, sy] = mapLatLonToScreen(org[0], org[1]);
+      if (!org || hide) { o.el.style.display = 'none'; continue; }
+      const [sx, sy] = mapLatLonToScreen(org[0], org[1]), R = mapLobeR(org[0]);
       c.save();
       rdfLobePath(c, o.L.lobe, sx, sy, R);
       c.globalAlpha = 0.16; c.fillStyle = o.col; c.fill();
@@ -18233,6 +18245,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     const L = mapLayer(), dyn = mapAttrDyn();
     const h = [dyn && L.attrFb ? '' : L.attr, dyn].filter(Boolean).join(' · ') +   // attrFb: attr only stands in for dyn
       (osm.length && !L.osm ? ' · ' + osm.join(' + ') + ' ' + OSM_ATTR : '') +
+      (Date.now() - mapLocalAt < 5000 && mapLocal ? ' · offline map: ' + escapeHtml(mapLocal.attr) : '') +
       (mapState.vs || rgState.on ? ' · terrain: Mapzen, SRTM, GMTED2010, ETOPO1 &amp; others' : '');
     if (at.dataset.html !== h) { at.dataset.html = h; at.innerHTML = h; }
   }
@@ -18280,27 +18293,56 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     t.st = 'loading';
     const img = new Image();
     img.decoding = 'async';
-    img.onload = () => { t.st = 'ok'; t.img = img; t.fails = 0; mapTileOk = Date.now(); mapDraw(); };
+    const local = url.startsWith('offline_map/');   // (says nothing about the internet)
+    t.at = Date.now();
+    if (mapLocal && !local) setTimeout(() => { if (t.st === 'loading') mapDraw(); }, 3100);   // mapTileLate
+    img.onload = () => { t.st = 'ok'; t.img = img; t.fails = 0; if (!local) mapTileOk = Date.now(); mapDraw(); };
     img.onerror = () => {
       t.st = 'err';
       t.fails++;
       t.retry = Date.now() + Math.min(300000, 15000 * Math.pow(2, t.fails - 1));
-      mapTileErrAt = Date.now();
+      if (!local) mapTileErrAt = Date.now();
       mapDraw();
     };
     img.src = url;
   }
+  // an online tile that can't be loaded, or takes long (a network without internet)
+  function mapTileLate(t) { return t.st === 'err' || t.st === 'loading' && (t.fails > 0 || Date.now() - t.at > 3000); }
+  // the offline map in place of tile (tz, xx, y): its own tile, or the part of the nearest
+  // lower-zoom one it has; topo under the light base maps, else satellite. true: drawn
+  function mapLocalTile(tz, xx, y, sx, sy, size) {
+    if (!mapLocal) return false;
+    const want = mapLayer().light ? 'topo' : 'sat';
+    for (let up = 0; up <= tz; up++) {
+      const pz = tz - up, f = Math.pow(2, up), px = Math.floor(xx / f), py = Math.floor(y / f);
+      if (!mapLocal.boxes.some(b => b[0] === want && b[1] === pz && px >= b[2] && px <= b[4] && py >= b[3] && py <= b[5])) continue;
+      const t = mapTile(`offline_map/${want}/${pz}/${px}/${py}.jpg`);
+      if (t.st !== 'ok') continue;   // (loading or missing: the next one up meanwhile)
+      const sub = t.img.naturalWidth / f;
+      mapCtx.drawImage(t.img, (xx % f) * sub, (y % f) * sub, sub, sub, sx, sy, size + 0.5, size + 0.5);
+      mapLocalAt = Date.now();
+      return true;
+    }
+    return false;
+  }
+  fetch('offline_map/manifest.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+    if (j && Array.isArray(j.boxes)) { mapLocal = {boxes: j.boxes.filter(b => Array.isArray(b) && b.length === 6), attr: String(j.attr || '')}; mapDraw(); }
+  }).catch(() => {});   // (none, or a receiver without the route)
   // draws tile (tz, x, y) of a layer into the screen rect, or the matching
   // part of an already loaded lower-zoom tile while it loads / can't load
   function mapDrawTile(urlf, tz, x, y, sx, sy, size, fallback) {
     const n = 1 << tz;
     const xx = ((x % n) + n) % n;
     const url = urlf(tz, xx, y);
-    if (!url) return;   // not ready (Google's session): drawn once it is
+    if (!url) {   // not ready (Google's session, a blocked URL): drawn once it is
+      if (fallback) mapLocalTile(tz, xx, y, sx, sy, size);
+      return;
+    }
     const t = mapTile(url);
     const c = mapCtx;
     if (t.st === 'ok') { c.drawImage(t.img, sx, sy, size + 0.5, size + 0.5); return; }
     if (!fallback) return;
+    if (mapTileLate(t) && mapLocalTile(tz, xx, y, sx, sy, size)) return;
     for (let up = 1; up <= 6 && tz - up >= 0; up++) {
       const pz = tz - up, f = 1 << up;
       const px = Math.floor(xx / f), py = Math.floor(y / f);
@@ -18357,7 +18399,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     let st = steps[steps.length - 1];
     for (const s of steps) if (s / kmPerPx >= 70) { st = s; break; }
     // darker on the light street map, light on the satellite / plain grid
-    const light = mapLayer().light && Date.now() - mapTileOk < 120000;
+    const light = mapLayer().light && (Date.now() - mapTileOk < 120000 || Date.now() - mapLocalAt < 5000);
     c.strokeStyle = light ? 'rgba(0,79,139,0.45)' : 'rgba(122,184,247,0.4)';
     c.fillStyle = light ? 'rgba(0,79,139,0.85)' : 'rgba(163,207,253,0.8)';
     c.lineWidth = 1;
@@ -18882,10 +18924,16 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         for (let x = x0; x <= x1; x++)
           mapDrawTile(urlf, tz, x, y, (x - left) * size, (y - top) * size, size, fb);
     }
+    if (Date.now() - mapLocalAt < 1000) mapAttrUpdate();
     vsDraw(c);
-    rgDraw(c);   // (📏 the range estimate: under the DF lobes)
-    rdfDraw(c);
+    const live = !lrHidesLive();
+    if (!live && mapSel && mapPts.has(mapSel)) mapSel = null;
+    if (live) {
+      rgDraw(c);   // (📏 the range estimate: under the DF lobes)
+      rdfDraw(c);
+    }
     v2tLobeDraw(c);
+    lrMpDraw(c);
     lrDraw(c);
     mastDraw(c);
     mapRings(c);
@@ -18896,12 +18944,13 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     const now = Date.now();
     const vis = [];
     for (const [k, p] of mapPts) {
+      if (!live) { p.sx = undefined; continue; }   // (nor clickable: mapHit)
       const [x, y] = mapLatLonToScreen(p.la, p.lo);
       p.sx = x; p.sy = y;
       if (x < -60 || y < -40 || x > mapW + 60 || y > mapH + 40) continue;
       vis.push([k, p]);
     }
-    if (mapState.trails) {
+    if (mapState.trails && live) {
       c.lineWidth = 1.6;
       for (const [, p] of mapPts) {
         if (!p.trail || p.trail.length < 2) continue;
@@ -18951,6 +19000,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       c.restore();
     }
     srchDraw(c);
+    lrMpDrawTop(c);
     lrDrawTop(c);
     mapRenderPopup();
     mkRender();
@@ -19242,6 +19292,12 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     if (x1 < 0 || y1 < 0 || x0 > mapW || y0 > mapH) return;
     c.drawImage(L.cv, x0, y0, x1 - x0, y1 - y0);
   }
+  // a lobe's radius in px at this zoom (the cap only keeps the canvas coordinates sane)
+  function mapLobeR(lat) {
+    return Math.max(MAP_LOBE_MIN_PX, Math.min(4 * Math.max(mapW, mapH), MAP_LOBE_M / rdfMpp(lat)));
+  }
+  // labels at a lobe's tip stay in view when the lobe is larger than the map
+  function mapLobeLabelR(R) { return Math.min(R, 0.36 * Math.min(mapW, mapH)); }
   function rdfLobePath(c, lobe, sx, sy, R) {
     let u = rdfLobeCache.get(lobe);
     if (!u) { u = rdfB64(lobe); if (rdfLobeCache.size > 64) rdfLobeCache.clear(); rdfLobeCache.set(lobe, u); }
@@ -19316,7 +19372,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     const showLobe = !!mapState.rdfLobe, showLines = !!mapState.rdfLines;
     if ((showLobe || showLines || mapState.rdfTrack) && st) {
       const [sx, sy] = mapLatLonToScreen(st.lat, st.lon);
-      const R = 0.3 * Math.min(mapW, mapH), L = 2 * Math.max(mapW, mapH);
+      const R = mapLobeR(st.lat), RL = mapLobeLabelR(R), L = 2 * Math.max(mapW, mapH);
       const lobes = [];
       if (rdfTidSel() === '') {
         const ids = rdfSelIds();
@@ -19358,7 +19414,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
           }
           if (label) {
             c.setLineDash([]); c.globalAlpha = 1;
-            rdfMapLabel(c, label + (t && t.active ? ' ●' : ''), sx + 1.08 * R * Math.sin(a) + 4, sy - 1.08 * R * Math.cos(a));
+            rdfMapLabel(c, label + (t && t.active ? ' ●' : ''), sx + 1.08 * RL * Math.sin(a) + 4, sy - 1.08 * RL * Math.cos(a));
           }
         }
         c.restore();
@@ -19416,7 +19472,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       c.setLineDash([]);
       // compass bearings run clockwise, the tracker's azimuth counter-clockwise: the rate flips
       const rate = -t.rate;
-      const [lx, ly] = ray(brg, 1.15 * R);
+      const [lx, ly] = ray(brg, 1.15 * mapLobeLabelR(R));
       rdfMapLabel(c, `D${id} ${brg.toFixed(0)}\u00b0 ${rate >= 0 ? '+' : ''}${rate.toFixed(1)}\u00b0/s${t.state === 'coasting' ? ' (coasting)' : lost ? ' (lost)' : ''}`, lx + 4, ly);
       c.restore();
     }
@@ -20311,7 +20367,8 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     // offline: tiles failing and none loaded for a while
     // (a blocked custom http:// URL requests nothing: say so at once)
     const blk = mapProv().custom && mapMixedBlocked(mapProvCfg.cu.url);
-    const off = blk || mapTileErrAt && Date.now() - mapTileErrAt < 60000 && Date.now() - mapTileOk > 30000;
+    // (not while the receiver's offline map stands in; this runs in every draw)
+    const off = (blk || mapTileErrAt && Date.now() - mapTileErrAt < 60000 && Date.now() - mapTileOk > 30000) && Date.now() - mapLocalAt > 5000;
     const ob = $id('map-offline');
     if (ob.style.display !== (off ? 'block' : 'none')) ob.style.display = off ? 'block' : 'none';
     if (off) {
@@ -29014,6 +29071,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     files = [...(files || [])];
     if (!files.length) return;
     const main = files.find(f => !/-wal$/i.test(f.name)) || files[0];
+    if (await lrTruthIs(main)) { lrTruthOpen(main); return; }   // (the drone's GPS log dropped on the map)
     const wal = files.find(f => f !== main && f.name.toLowerCase() === main.name.toLowerCase() + '-wal');
     if (main.size > 1024 * 1024 * 1024) { lrToggle(true); lrFail(`${main.name} is ${formatBytes(main.size)} - logs up to 1 GB can be replayed here`); return; }
     if (/-wal$/i.test(main.name)) { lrToggle(true); lrFail('That is only the -wal part of an SQLite log: open the database file itself (pick both at once)'); return; }
@@ -29038,13 +29096,9 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     if (m.op === 'loaded' && m.id === lrLoadSeq) { lrLoaded(m); return; }
     if (m.op === 'heat' && lr && lr.heat && m.job === lr.heat.job) lrOnHeat(m);
   }
-  // (m.retime: the same log with its times rebuilt again - the signal and
-  // the place on the timeline kept, the map left where it is)
-  function lrLoaded(m) {
-    const keep = m.retime && lr ? {key: lr.sigs[lr.sel].key, f: lr.a / lr.A1} : null;
-    const o = m.o, n = o.t.length, info = m.info;
-    const L = {name: lrLoadName, info, o, n, sigs: info.sigs, t: o.t[0], a: 0, playing: false, heat: null, snapCv: null};
-    // the vehicle's track: positioned rows in time order, in map coordinates
+  // the vehicle's track: positioned rows in time order, in map coordinates
+  function lrTrack(L) {
+    const o = L.o, n = L.n;
     L.pidx = [];
     for (let i = 0; i < n; i++) if (Number.isFinite(o.lat[i])) L.pidx.push(i);
     L.nx = new Float64Array(n); L.ny = new Float64Array(n);
@@ -29055,6 +29109,35 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
     L.bb = L.pidx.length ? [x0, y0, x1, y1] : null;
+  }
+  // a log without any position (recorded with no station location set - the DoA plot needs
+  // none, the map does): its rows take the station's current position and, when the log has no
+  // heading either, its heading; again when the station is moved. true: (re)placed
+  function lrPlace(L) {
+    if (L.info.pos) return false;
+    const st = mapStationPos(), o = L.o;
+    const live = rdfStatus && rdfStatus.station ? rdfStatus.station.hdg : null;
+    const h = mapStaticSource() ? mapStationHdg() : Number.isFinite(live) ? live : NaN;
+    const key = st ? st.join() + ',' + h : '';
+    if (L.placeKey === key) return false;
+    L.placeKey = key;
+    if (!L.hdg0) { L.hdg0 = o.hdg.slice(); L.noHdg = L.hdg0.every(x => !(x !== 0 && Number.isFinite(x))); }
+    for (let i = 0; i < L.n; i++) {
+      o.lat[i] = st ? st[0] : NaN;
+      o.lon[i] = st ? st[1] : NaN;
+      o.hdg[i] = L.noHdg ? h : L.hdg0[i];
+      o.brg[i] = Number.isFinite(o.hdg[i]) && Number.isFinite(o.rel[i]) ? (((o.hdg[i] + o.rel[i]) % 360) + 360) % 360 : NaN;
+    }
+    lrTrack(L);
+    return true;
+  }
+  // (m.retime: the same log with its times rebuilt again - the signal and
+  // the place on the timeline kept, the map left where it is)
+  function lrLoaded(m) {
+    const keep = m.retime && lr ? {key: lr.sigs[lr.sel].key, f: lr.a / lr.A1} : null;
+    const o = m.o, n = o.t.length, info = m.info;
+    const L = {name: lrLoadName, info, o, n, sigs: info.sigs, t: o.t[0], a: 0, playing: false, heat: null, snapCv: null};
+    if (!lrPlace(L)) lrTrack(L);
     // the timeline: segments between long pauses
     L.segs = [];
     for (let i = 0; i < n; i++) {
@@ -29073,6 +29156,8 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     lrSetSig(kept >= 0 ? kept : best, true);
     lrRender();
     if (keep) { lrSeekAxis(keep.f * lr.A1, true); return; }
+    lrMp.t0 = null; lrMp.how = '';
+    lrMpFit(false);
     lrSeekAxis(0, true);
     lrFit();
   }
@@ -29265,9 +29350,11 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   }
   // the whole track in view (above the strip)
   function lrFit() {
-    if (!lr || !lr.bb || !mapW) return;
-    lr.followAt = null;
-    const [x0, y0, x1, y1] = lr.bb, sh = lrStripH();
+    if (!mapW) return;
+    const bbs = [lr && lr.bb, lrMpBb(), lrTruthBb()].filter(Boolean);
+    if (!bbs.length) return;
+    if (lr) lr.followAt = null;
+    const x0 = Math.min(...bbs.map(b => b[0])), y0 = Math.min(...bbs.map(b => b[1])), x1 = Math.max(...bbs.map(b => b[2])), y1 = Math.max(...bbs.map(b => b[3])), sh = lrStripH();
     const span = Math.max((x1 - x0) / Math.max(1, mapW - 80), (y1 - y0) / Math.max(1, mapH - sh - 90), 1e-9);
     mapState.z = Math.max(MAP_MIN_Z, Math.min(17, Math.log2(1 / (span * 256))));
     mapState.mx = (x0 + x1) / 2;
@@ -29306,6 +29393,10 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   }
   function lrDraw(c) {
     if (!lrReady || !lr || !lrOpen) return;
+    if (!lr.info.pos) {
+      const first = !lr.pidx.length;
+      if (lrPlace(lr)) setTimeout(() => { if (!lr) return; lrRender(); if (first) lrFit(); }, 0);
+    }
     const o = lr.o, t = lr.t, idx = lr.idx;
     // the heat map as known then (coarse, then the fine grid around the estimate)
     if (lrUi.heat && lr.heat) {
@@ -29401,7 +29492,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     // the lobe of the row shown now, around the vehicle + its bearing to the edge of the map
     const ri = lrRowAt(t), p = lrPosAt(t);
     if (ri >= 0 && p && !p.before) {
-      const [sx, sy] = mapToScreen(p.nx, p.ny), R = 0.25 * Math.min(mapW, mapH), hd = o.hdg[ri];
+      const [sx, sy] = mapToScreen(p.nx, p.ny), R = mapLobeR(p.lat), hd = o.hdg[ri];
       c.save();
       if (lrUi.lobe && o.lob[ri] >= 0 && Number.isFinite(hd)) {
         const b = o.lob[ri] * 360;
@@ -29490,10 +29581,21 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
           <select id="lr-sig" onchange="lrSetSig(+this.value)" title="Which signal (frequency / VFO) of the log: its lobes, bearings and heat map. The track is the vehicle's - every signal's rows"></select>
           <span class="lr-sp"></span>
           <button type="button" class="map-btn" onclick="lrOpenDialog()" title="Open a DoA log: the KrakenSDR Android app's (.csv, or .sqlite / .db - pick its -wal file too if there is one) or a DoA Recording of this receiver. It is read in this browser - nothing is uploaded. Or drop the file on the map">${icon('folder')}</button>
-          <button type="button" class="map-btn lr-ld" onclick="lrFit()" title="Show the whole drive">${icon('fit')}</button>
+          <button type="button" class="map-btn lr-ld" onclick="lrFit()" title="Show the whole drive (and the mission and truth tracks)">${icon('fit')}</button>
           <button type="button" class="map-btn" onclick="lrClose()" title="Close the replay">${icon('close')}</button>
         </div>
         <div class="lr-msg" id="lr-msg"></div>
+        <div class="lr-row">
+          <label class="lr-dim" title="A planned flight: its path on the map and, at the replay's moment, where the plan has the drone">Mission <select id="lr-mission" onchange="lrMpSet(this.value)"><option value="">None</option>${MP_LIST.map(m => `<option value="${m.id}">${m.id} · ${m.name}</option>`).join('')}</select></label>
+          <span class="lr-ld"><label class="lr-dim" id="lr-mp-start" title="When the mission began (its second 0), in seconds from the start of this log">Start <input type="number" id="lr-mp-t0" step="0.5" style="width:64px" onkeydown="if(event.key==='Enter'){event.target.blur()}" onchange="lrMpT0Set(this.value)"> s</label></span>
+          <span class="lr-ld"><button type="button" class="map-btn" id="lr-mp-here" onclick="lrMpHere()" title="The mission began at the replay's moment">Start here</button></span>
+          <button type="button" class="map-btn" id="lr-mp-fit" onclick="lrMpFit(true)" title="Find the mission's start: the time at which the plan lies closest to the truth track">Fit to truth</button>
+          <button type="button" class="map-btn" onclick="lrTruthDialog()" title="Open the drone's GPS log (RTKLIB / Emlid .pos, .llh, CSV or GPX with a date and time, latitude and longitude on each row). It is read in this browser - nothing is uploaded">${icon('folder')}<span>Truth</span></button>
+          <span class="lr-nm" id="lr-tr-nm"></span>
+          <label class="lr-dim" id="lr-tr-clk" title="Seconds added to the GPS log's times, if its clock and the receiver's differ">Clock <input type="number" id="lr-tr-clk-v" step="0.1" style="width:64px" onkeydown="if(event.key==='Enter'){event.target.blur()}" onchange="lrTruthClk(this.value)"> s</label>
+          <button type="button" class="map-btn" id="lr-tr-x" onclick="lrTruthClose()" title="Remove the truth track">${icon('close')}</button>
+        </div>
+        <div class="lr-info" id="lr-mp-info"></div>
         <div class="lr-ld">
           <div class="lr-row">
             <button type="button" class="map-btn" onclick="lrSeekAxis(0)" title="To the start (Home)">${icon('first')}</button>
@@ -29510,6 +29612,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
             <label class="lr-dim" title="Half-width of the heat map's grid - the grid moves with the vehicle (and keeps a confident estimate inside), as the DF panel's Range">±<input type="number" id="lr-range" min="1" max="50" step="1" style="width:40px" onkeydown="if(event.key==='Enter'){event.target.blur()}" onchange="lrSetRange(this.value)"> km</label>
             <button type="button" class="map-btn" id="lr-b-power" onclick="lrSet('power', !lrUi.power)" title="The signal's power along the way: a dot per row, blue (weak) to red (strong) over this log's range">Power</button>
             <button type="button" class="map-btn" id="lr-b-follow" onclick="lrSet('follow', !lrUi.follow)" title="Keep the vehicle in the middle of the map - the map moves with it (dragging the map turns this off)">Follow</button>
+            <button type="button" class="map-btn" id="lr-b-live" onclick="lrSet('live', !lrUi.live)" title="Show the receiver's live lobes, bearings, heat map and decoded positions on the map (and the live MUSIC DoA plots) next to the replay. Off: only the replay is shown">Live</button>
           </div>
           <canvas class="lr-tl" id="lr-tl" tabindex="0" title="The timeline: a tick per row of this signal (colour + height = its power), white dots = bearings collected for the heat map. Click or drag to go there; long pauses are shortened (┊)"></canvas>
           <div class="lr-info" id="lr-info"></div>
@@ -29557,6 +29660,8 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
             `${icon('warn', 't')}<b>Times rebuilt</b>: a spreadsheet rounded this log's timestamps to ${lrFmtStep(R.q)} (${R.rows} of ${lr.info.rows} rows) - ${how}, placed ${where}. ` +
             `<label>The drive took <input type="number" id="lr-dur" min="1" max="10080" step="1" value="${Math.max(1, Math.round(R.durMs / 60000))}" style="width:56px" onkeydown="if(event.key==='Enter'){event.target.blur()}" onchange="lrRetimeTo(this.value)"> min</label></div>`;
     }
+    if (lr && !lr.info.pos && !lr.pidx.length) mh += `<div class="lr-warn">${icon('warn', 't')}No station position in this log and none set: set it in Station Information to see the replay on the map</div>`;
+    else if (lr && !lr.info.pos) mh += `<div class="lr-warn" title="The receiver had no location when this was recorded. The bearings are drawn from where the station is now">${icon('warn', 't')}No position in this log: shown at the station's current position${lr.noHdg ? (Number.isFinite(lr.o.hdg[0]) ? ' and heading' : ' - no heading is set, so no bearings on the map') : ''}</div>`;
     if (msg.dataset.html !== mh) { msg.dataset.html = mh; msg.innerHTML = mh; }
     if (lr) {
       $id('lr-nm').textContent = lr.name;
@@ -29574,10 +29679,11 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
       sel.style.display = lr.sigs.length > 1 ? '' : 'none';
       if (lr.sigs.length === 1) $id('lr-fmt').textContent += ' · ' + lrSigName(lr.sigs[0]);
     }
+    lrMpRender();
     $id('lr-speed').value = lrUi.speed;
     $id('lr-lines').value = lrUi.lines;
     if (document.activeElement !== $id('lr-range')) $id('lr-range').value = lrUi.range;
-    for (const k of ['track', 'lobe', 'heat', 'power', 'follow']) $id('lr-b-' + k).classList.toggle('on', !!lrUi[k]);
+    for (const k of ['track', 'lobe', 'heat', 'power', 'follow', 'live']) $id('lr-b-' + k).classList.toggle('on', !!lrUi[k]);
     lrPaneH();
     lrRenderDyn(true);
   }
@@ -29617,7 +29723,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         '<div class="di">MUSIC: <span class="peak" id="lrd-pk">---</span></div>' +
         '<div class="di" id="lrd-row"></div>' +
         '<div class="lrd-ctl"><button type="button" class="btn sm" id="lrd-play" onclick="lrPlay()" title="Play / pause the replay"></button>' +
-        '<button type="button" class="btn sm" id="lrd-live" onclick="lrSet(\'live\', !lrUi.live)" title="Show the live MUSIC DoA plots next to the replay\'s">Live</button></div>';
+        '<button type="button" class="btn sm" id="lrd-live" onclick="lrSet(\'live\', !lrUi.live)" title="Show the live MUSIC DoA plots and the live map layers (lobes, bearings, decoded positions) next to the replay\'s">Live</button></div>';
       box.prepend(card);
       lrDoaPlot = new PolarPlot('dcan-lr');
       lrDoaPlot.setConvention(doaConvention);
@@ -29668,6 +29774,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   }
   function lrRenderDyn(force) {
     lrDoaSync(false);
+    if (lrOpen) lrMpInfo();
     if (!lrOpen || !lr || !$id('lr-time')) return;
     $id('lr-time').textContent = (lr.info.retimed ? '≈ ' : '') + lrFmtT(lr.t);
     $id('lr-pos').textContent = lrFmtDur(lr.a) + ' / ' + lrFmtDur(lr.A1);
@@ -29800,6 +29907,332 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     else return;
     e.preventDefault();
   }
+
+  // --- MISSION + TRUTH: the planned flight and the drone's GPS log next to the replay ---
+  // The mission profiles (v2, 2026-09-25; DRAFT): waypoints [label, east m, north m, altitude m,
+  // arrives s, departs s] from MP_ORG, straight at constant speed in between (the plan's simulated
+  // flight is within 2 m of that, ~10 m in the fast legs of A and B).
+  const MP_ORG = [39.01885209, -104.89353741], MP_M = 111320;
+  const MP_LIST = [
+    {id: 'BL1', name: 'Baseline 1', wp: [['TAKEOFF', 0, 0, 0, 0, 0.7], ['BL1-1 Start', -180, -150, 30, 47.8, 59.2], ['BL1-2', 60, -150, 30, 107.5, 109.1], ['BL1-3', -180, -150, 30, 157.4, 159], ['BL1-4', 60, -150, 30, 207.3, 208.9], ['BL1-5 End', -180, -150, 30, 257.2, 268.8], ['LAND', 0, 0, 0, 308.5, 309]]},
+    {id: 'BL2', name: 'Baseline 2', wp: [['TAKEOFF', 0, 0, 0, 0, 0.7], ['BL2-1 Start', -60, -40, 30, 15.5, 26.8], ['BL2-2', -60, -280, 30, 75.1, 76.7], ['BL2-3', -60, -40, 30, 125, 126.6], ['BL2-4 End', -60, -280, 30, 174.9, 186.5], ['LAND', 0, 0, 0, 234.9, 235.4]]},
+    {id: 'BL3', name: 'Baseline 3', wp: [['TAKEOFF', 0, 0, 0, 0, 0.7], ['BL3-1 Start', -170, -60, 30, 37, 43.4], ['BL3-2', 50, -60, 30, 87.7, 94.3], ['BL3-3', 50, -280, 30, 138.6, 145.2], ['BL3-4', -170, -280, 30, 189.5, 196.1], ['BL3-5 End', -170, -60, 30, 240.4, 252], ['LAND', 0, 0, 0, 282.6, 283]]},
+    {id: 'BL4', name: 'Baseline 4', wp: [['TAKEOFF', 0, 0, 0, 0, 0.7], ['BL4-1 Far-low', -200, -290, 20, 71.4, 82.8], ['BL4-2 Near-high', 60, -145, 100, 142.6, 153.8], ['BL4-3 Far-low', -200, -290, 20, 213.6, 224.8], ['BL4-4 Near-high', 60, -145, 100, 284.6, 295.8], ['BL4-5 Far-low', -200, -290, 20, 355.6, 366.8], ['LAND', 0, 0, 0, 426.2, 426.9]]},
+    {id: 'BL5', name: 'Baseline 5', wp: [['TAKEOFF', 0, 0, 0, 0, 0.7], ['BL5-1 Near', -60, -150, 20, 33.3, 64.3], ['BL5-2 Near', -60, -150, 40, 71.7, 102.3], ['BL5-3 Near', -60, -150, 60, 109.7, 140.3], ['BL5-4 Near', -60, -150, 80, 147.7, 178.3], ['BL5-5 Near', -60, -150, 100, 185.7, 216.8], ['BL5-6 Far', -60, -280, 100, 243.1, 274.5], ['BL5-7 Far', -60, -280, 75, 289.9, 321.1], ['BL5-8 Far', -60, -280, 50, 336.5, 367.7], ['BL5-9 Far', -60, -280, 25, 383.1, 414.5], ['LAND', 0, 0, 0, 462.9, 463.4]]},
+    {id: 'A', name: 'Early warning', wp: [['A-0 Pre-launch dwell', 345, -290, 0, 0, 60.2], ['A-1 Takeoff', 345, -290, 15, 65.6, 71.7], ['A-2 Low ingress', 230, -280, 15, 87.5, 88.8], ['A-3 Low hover', 200, -240, 15, 96.4, 112.7], ['A-4 Dash', 120, -180, 20, 123.9, 125], ['A-5 Pop-up', 40, -100, 70, 145.6, 152.2], ['A-6 Egress', -120, -200, 70, 173.3, 174.6], ['A-7 Return', 345, -290, 30, 224.2, 225.3], ['LAND', 345, -290, 0, 244, 244.6]]},
+    {id: 'B', name: 'Precision cue', wp: [['TAKEOFF', 0, 0, 0, 0, 0.7], ['B-0 Transit', 150, -40, 60, 25.6, 27.2], ['B-1 Arc start', 281, -49, 60, 49.8, 51.2], ['B-2 Arc climb', 218, -183, 100, 76.6, 78], ['B-3 Speed step', 97, -268, 100, 93.3, 94.5], ['B-4 Fast descent', -97, -268, 40, 134.8, 136.4], ['B-5 Stop and hover', -163, -233, 40, 145.6, 166.7], ['B-6 Climb inbound', -40, -100, 70, 187.1, 188.4], ['B-7 Jink', 60, -160, 70, 204.4, 205.8], ['B-8 KPP-1 leg start', 300, -100, 50, 247.7, 253.9], ['B-9 KPP-1 leg end', 120, -270, 50, 295.8, 302.2], ['LAND', 0, 0, 0, 352, 352.4]]},
+    {id: 'C', name: 'Silent / low altitude', rfOff: true, wp: [['TAKEOFF', 345, -290, 0, 0, 0.2], ['C-1 Takeoff', 345, -290, 12, 4.4, 10.5], ['C-2 Low run west', 150, -290, 12, 43.7, 45.3], ['C-3 Far low hover', 0, -290, 10, 71, 92.6], ['C-4 Low run west', -150, -290, 10, 118.3, 119.9], ['C-5 West-edge low hover', -190, -150, 12, 144.8, 161.2], ['C-6 Creep', -110, -95, 12, 185.4, 186.8], ['C-7 Near low hover', -60, -80, 15, 199.7, 221.1], ['C-8 Egress', 100, -220, 20, 257.2, 258.4], ['C-9 Return', 345, -290, 20, 291.6, 292.7], ['LAND', 345, -290, 0, 304.8, 305.4]]},
+  ];
+  const MP_COL = '#48a0f4', TR_COL = '#40ae67';   // planned, flown
+  const lrMpCur = () => MP_LIST.find(m => m.id === lrUi.mission) || null;
+  const mpLL = (e, n) => [MP_ORG[0] + n / MP_M, MP_ORG[1] + e / (MP_M * Math.cos(MP_ORG[0] * Math.PI / 180))];
+  // where the plan has the drone at its second s: {e, n, alt, leg, on (within the flight)}
+  function mpAt(m, s) {
+    const W = m.wp, last = W[W.length - 1];
+    if (s <= W[0][4]) return {e: W[0][1], n: W[0][2], alt: W[0][3], leg: W[0][0], on: s >= 0};
+    for (let i = 0; i < W.length; i++) {
+      if (s <= W[i][5] && s >= W[i][4]) return {e: W[i][1], n: W[i][2], alt: W[i][3], leg: W[i][0], on: true};
+      const b = W[i + 1];
+      if (b && s > W[i][5] && s < b[4]) {
+        const f = (s - W[i][5]) / (b[4] - W[i][5]), k = j => W[i][j] + f * (b[j] - W[i][j]);
+        return {e: k(1), n: k(2), alt: k(3), leg: 'to ' + b[0], on: true};
+      }
+    }
+    return {e: last[1], n: last[2], alt: last[3], leg: last[0], on: false};
+  }
+  function lrMpT0() { return lrMp.t0 !== null ? lrMp.t0 : lr ? lr.o.t[0] : null; }
+  function lrMpNow() {   // the planned position at the replay's moment
+    const m = lrMpCur(), t0 = lrMpT0();
+    if (!m || !lr || t0 === null) return null;
+    const p = mpAt(m, (lr.t - t0) / 1000), [lat, lon] = mpLL(p.e, p.n);
+    return Object.assign(p, {lat, lon});
+  }
+  function lrTruthAt(t) {   // the flown position at log time t (null: no fix around it)
+    const T = lrMp.truth;
+    if (!T) return null;
+    const x = t - lrMp.clk * 1000;
+    if (x < T.t[0] || x > T.t[T.t.length - 1]) return null;
+    let lo = 0, hi = T.t.length - 1;
+    while (hi - lo > 1) { const k = (lo + hi) >> 1; if (T.t[k] <= x) lo = k; else hi = k; }
+    const d = T.t[hi] - T.t[lo];
+    if (d > T.gap) return null;
+    const f = d > 0 ? (x - T.t[lo]) / d : 0;
+    return {lat: T.lat[lo] + f * (T.lat[hi] - T.lat[lo]), lon: T.lon[lo] + f * (T.lon[hi] - T.lon[lo])};
+  }
+  function lrBbOf(pts) {
+    let b = null;
+    for (const [la, lo] of pts) {
+      const [x, y] = mapProj(la, lo);
+      b = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y];
+    }
+    return b;
+  }
+  function lrMpBb() { const m = lrMpCur(); return m ? lrBbOf(m.wp.map(w => mpLL(w[1], w[2]))) : null; }
+  function lrTruthBb() { return lrMp.truth ? lrMp.truth.bb : null; }
+  function lrMpSet(id) {
+    lrUi.mission = id;
+    lrSaveUi();
+    lrMp.t0 = null; lrMp.how = '';
+    lrMpFit(false);
+    lrRender();
+    if (id) lrFit();
+    mapDraw();
+  }
+  function lrMpT0Set(v) {
+    const s = parseFloat(v);
+    if (lr && Number.isFinite(s)) { lrMp.t0 = lr.o.t[0] + s * 1000; lrMp.how = 'set'; }
+    lrRender();
+    mapDraw();
+  }
+  function lrMpHere() {
+    if (!lr) return;
+    lrMp.t0 = lr.t; lrMp.how = 'set';
+    lrRender();
+    mapDraw();
+  }
+  // the mission's start: the shift at which the plan lies closest to the truth track (the whole
+  // plan counts, 50 m for a moment the track doesn't cover); asked = the button, else on a load
+  function lrMpFit(asked) {
+    const m = lrMpCur(), T = lrMp.truth;
+    lrMp.msg = '';
+    if (!m || !T) { if (asked) { lrMp.msg = 'Pick a mission and open the truth log first'; lrRender(); } return; }
+    const end = m.wp[m.wp.length - 1][5], S = [];
+    for (let s = 0; s <= end; s += end / 150) { const p = mpAt(m, s); S.push([s, ...mpLL(p.e, p.n)]); }
+    const kx = MP_M * Math.cos(MP_ORG[0] * Math.PI / 180);
+    const cost = (t0, step) => {
+      let d = 0, k = 0;
+      for (let i = 0; i < S.length; i += step) {
+        const p = lrTruthAt(t0 + S[i][0] * 1000);
+        d += p ? Math.min(50, Math.hypot((p.lat - S[i][1]) * MP_M, (p.lon - S[i][2]) * kx)) : 50;
+        k++;
+      }
+      return d / k;
+    };
+    const a = T.t[0] + lrMp.clk * 1000 - end * 1000, b = T.t[T.t.length - 1] + lrMp.clk * 1000, st = Math.max(1000, (b - a) / 20000);
+    let L = [];
+    for (let t0 = a; t0 <= b; t0 += st) L.push([cost(t0, 5), t0]);
+    L.sort((x, y) => x[0] - y[0]);
+    L = L.slice(0, 20).map(x => [cost(x[1], 1), x[1]]).sort((x, y) => x[0] - y[0]);
+    let best = L[0];
+    for (const [w, q] of [[st, 100], [100, 20]])
+      for (let d = -w, c0 = best[1]; d <= w; d += q) { const c = cost(c0 + d, 1); if (c < best[0]) best = [c, c0 + d]; }
+    if (best[0] > 25) lrMp.msg = `${m.id} doesn't fit the truth track (${Math.round(best[0])} m apart on average at best): another mission or flight?`;
+    else { lrMp.t0 = best[1]; lrMp.how = `fitted to the truth, ${best[0].toFixed(1)} m apart on average`; }
+    if (asked) { lrRender(); mapDraw(); }
+  }
+
+  // the drone's GPS log
+  function lrTruthDialog() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.pos,.llh,.csv,.txt,.gpx';
+    inp.onchange = () => { if (inp.files[0]) lrTruthOpen(inp.files[0]); };
+    inp.click();
+  }
+  async function lrTruthIs(f) {   // a dropped file: a GPS log (DoA logs have no header line)?
+    if (/\.(pos|llh|gpx)$/i.test(f.name)) return true;
+    if (!/\.(csv|txt)$/i.test(f.name)) return false;
+    try {
+      const l = (await f.slice(0, 4096).text()).split(/\r?\n/).find(x => x.trim() && !/^sep=/i.test(x)) || '';
+      return /^%/.test(l) || /lat/i.test(l) && /lo?ng?/i.test(l);
+    } catch (e) { return false; }
+  }
+  async function lrTruthOpen(f) {
+    lrMp.msg = '';
+    try {
+      if (f.size > 200 * 1024 * 1024) throw new Error('it is larger than 200 MB');
+      const T = lrTruthParse(f.name, await f.text());
+      T.name = f.name;
+      lrMp.truth = T; lrMp.clk = 0;
+      lrMpFit(false);
+    } catch (e) { lrMp.msg = 'Truth: could not read ' + f.name + ': ' + (e.message || e); }
+    if (!lrOpen) lrToggle(true); else lrRender();
+    if (lrMp.truth) lrFit();
+    mapDraw();
+  }
+  function lrTruthClk(v) {
+    const s = parseFloat(v), d = Number.isFinite(s) ? s - lrMp.clk : 0;
+    lrMp.clk += d;
+    if (/^fitted/.test(lrMp.how)) lrMp.t0 += d * 1000;   // (the plan was laid on the truth: it moves along)
+    lrRender();
+    mapDraw();
+  }
+  function lrTruthClose() { lrMp.truth = null; lrMp.clk = 0; lrMp.msg = ''; lrRender(); mapDraw(); }
+  // a date and time -> epoch ms (NaN: none - a time since the start is no use); no zone = UTC
+  function lrTruthTime(s) {
+    s = String(s === undefined || s === null ? '' : s).trim();
+    if (s && Number.isFinite(+s)) {
+      const v = +s;
+      for (const [lim, mul] of [[1e17, 1e-6], [1e14, 1e-3], [1e11, 1], [1e8, 1e3]]) if (v > lim) return v * mul;
+      return NaN;
+    }
+    let m = /^(\d{4})[-\/](\d\d?)[-\/](\d\d?)[T ]+(\d\d?):(\d\d):(\d\d)(\.\d+)?\s*(Z|[+-]\d\d:?\d\d)?$/i.exec(s), y, mo, d, h, mi, se, fr, z;
+    if (m) [, y, mo, d, h, mi, se, fr, z] = m;
+    else if ((m = /^(\d\d?)\/(\d\d?)\/(\d{4})[T ]+(\d\d?):(\d\d):(\d\d)(\.\d+)?\s*(AM|PM)?$/i.exec(s))) {
+      [, mo, d, y, h, mi, se, fr] = m;
+      if (m[8]) h = h % 12 + (/pm/i.test(m[8]) ? 12 : 0);
+    } else return NaN;
+    let t = Date.UTC(+y, mo - 1, +d, +h, +mi, +se) + (fr ? parseFloat('0' + fr) * 1000 : 0);
+    const q = z && /([+-])(\d\d):?(\d\d)/.exec(z);
+    if (q) t -= (q[1] === '-' ? -1 : 1) * (q[2] * 60 + +q[3]) * 60000;
+    return t;
+  }
+  // the formats of tools/doa_track/filter_bench.py: RTKLIB / Emlid (GPS time = UTC + 18 s unless
+  // the header says UTC), CSV with a header, GPX
+  function lrTruthParse(name, text) {
+    const pts = [];
+    const lines = text.replace(/^\uFEFF/, '').replace(/\0/g, '').split(/\r?\n/).filter(l => l.trim());
+    const data = lines.find(l => !l.startsWith('%')) || '';
+    if (/\.gpx$/i.test(name)) {
+      const doc = new DOMParser().parseFromString(text, 'text/xml');
+      for (const el of doc.getElementsByTagNameNS('*', 'trkpt')) {
+        const tm = el.getElementsByTagNameNS('*', 'time')[0];
+        pts.push([lrTruthTime(tm && tm.textContent), parseFloat(el.getAttribute('lat')), parseFloat(el.getAttribute('lon'))]);
+      }
+    } else if (lines.length && (lines[0].startsWith('%') || /^\d{4}\/\d\d\/\d\d\s+\d\d:\d\d:/.test(data))) {
+      let shift = 18000;
+      for (const l of lines) {
+        if (l.startsWith('%')) { if (l.slice(1).trim().split(/\s+/)[0] === 'UTC') shift = 0; continue; }
+        const w = l.trim().split(/\s+/);
+        if (w.length >= 5) pts.push([lrTruthTime(w[0] + ' ' + w[1]) - shift, parseFloat(w[2]), parseFloat(w[3])]);
+      }
+    } else {
+      if (lines.length && /^sep=/i.test(lines[0])) lines.shift();
+      const head = lines.shift() || '', sep = [',', ';', '\t'].reduce((a, b) => head.split(b).length > head.split(a).length ? b : a);
+      const cells = l => (l.match(new RegExp('("([^"]|"")*"|[^' + (sep === '\t' ? '\\t' : sep) + ']*)(' + (sep === '\t' ? '\\t' : sep) + '|$)', 'g')) || [])
+        .map(x => x.replace(new RegExp((sep === '\t' ? '\\t' : sep) + '$'), '').trim().replace(/^"|"$/g, ''));
+      const cols = cells(head).map(x => x.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const pick = (...n) => { for (const x of n) { const i = cols.indexOf(x); if (i >= 0) return i; } return -1; };
+      const tc = pick('datetimeutc', 'timestampms', 'tsms', 'epochms', 'timestamp', 'epoch', 'unixtime', 'utc', 'timeutc', 'utctime', 'gpstime', 'datetime', 'time');
+      const la = pick('latitude', 'lat', 'gpslat', 'gpslatitude', 'osdlatitude', 'latdeg', 'latitudedeg');
+      const lo = pick('longitude', 'lon', 'lng', 'long', 'gpslon', 'gpslongitude', 'osdlongitude', 'londeg', 'longitudedeg');
+      if (tc < 0 || la < 0 || lo < 0) throw new Error('no ' + (la < 0 ? 'latitude' : lo < 0 ? 'longitude' : 'date and time') + ' column');
+      // Airdata: whole seconds in datetime(utc), the fraction only in time(millisecond)
+      const el = pick('timemillisecond', 'timemilliseconds');
+      let off = -Infinity;
+      for (const l of lines) {
+        const v = cells(l);
+        let a = parseFloat(v[la]), b = parseFloat(v[lo]), t = lrTruthTime(v[tc]);
+        if (Math.abs(a) > 90 || Math.abs(b) > 180) { a *= 1e-7; b *= 1e-7; }   // 1e-7 degrees (autopilots)
+        if (el >= 0 && el !== tc) { off = Math.max(off, Number.isFinite(t - v[el]) ? t - v[el] : -Infinity); t = +v[el]; }
+        pts.push([t, a, b]);
+      }
+      if (el >= 0 && el !== tc) for (const p of pts) p[0] += off;
+    }
+    const P = pts.filter(([t, a, b]) => Number.isFinite(t) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && (Math.abs(a) > 1e-6 || Math.abs(b) > 1e-6)).sort((x, y) => x[0] - y[0]);
+    const O = [];
+    for (const p of P) {
+      const q = O[O.length - 1];
+      // (a logger faster than its position source repeats it: the repeats would make a staircase)
+      if (q && (p[0] <= q[0] || p[1] === q[1] && p[2] === q[2] && p[0] - q[0] < 1000)) continue;
+      O.push(p);
+    }
+    if (O.length < 2) throw new Error('no usable positions (a date and time, latitude and longitude on each row are needed; a time counted from the start of the flight is not enough)');
+    const gaps = O.slice(1).map((p, i) => p[0] - O[i][0]).sort((x, y) => x - y);
+    const T = {t: O.map(p => p[0]), lat: O.map(p => p[1]), lon: O.map(p => p[2]), gap: Math.max(2000, 3 * gaps[gaps.length >> 1])};
+    T.xy = O.map(p => mapProj(p[1], p[2]));
+    T.bb = lrBbOf(O.map(p => [p[1], p[2]]));
+    return T;
+  }
+
+  // the strip's mission row
+  function lrMpRender() {
+    const m = lrMpCur(), T = lrMp.truth, show = (id, on) => { $id(id).style.display = on ? '' : 'none'; };
+    $id('lr-mission').value = m ? m.id : '';
+    show('lr-mp-start', m); show('lr-mp-here', m); show('lr-mp-fit', m && T);
+    const a = document.activeElement;
+    if (lr && a !== $id('lr-mp-t0')) $id('lr-mp-t0').value = ((lrMpT0() - lr.o.t[0]) / 1000).toFixed(1);
+    if (a !== $id('lr-tr-clk-v')) $id('lr-tr-clk-v').value = lrMp.clk;
+    $id('lr-tr-nm').textContent = T ? T.name : '';
+    $id('lr-tr-nm').title = T ? `${T.name}: ${T.t.length} positions, ${lrFmtT(T.t[0])} - ${lrFmtT(T.t[T.t.length - 1])}` : '';
+    show('lr-tr-nm', T); show('lr-tr-clk', T); show('lr-tr-x', T);
+    lrMpInfo();
+  }
+  // the moment's numbers: planned and flown position from the station, the bearing's error
+  function lrMpInfo() {
+    const el = $id('lr-mp-info');
+    if (!el) return;
+    const m = lrMpCur(), T = lrMp.truth, out = [];
+    if (lrMp.msg) out.push(`<span class="e">${escapeHtml(lrMp.msg)}</span>`);
+    if (lr && (m || T)) {
+      const p = lrPosAt(lr.t), e = lrMpNow(), f = lrTruthAt(lr.t), ri = lrRowAt(lr.t), brg = ri >= 0 ? lr.o.brg[ri] : NaN;
+      const from = q => p && !p.before ? ` ${Math.round(mapBearing(p.lat, p.lon, q.lat, q.lon))}° · ${rdfDist(mapDistKm(p.lat, p.lon, q.lat, q.lon) * 1000)}` : '';
+      const err = q => {
+        if (!p || p.before || !Number.isFinite(brg)) return '';
+        const d = ((brg - mapBearing(p.lat, p.lon, q.lat, q.lon)) % 360 + 540) % 360 - 180;
+        return ` · DoA off by <b>${d >= 0 ? '+' : ''}${d.toFixed(1)}°</b>`;
+      };
+      if (m && e) out.push(`<b style="color:${MP_COL}">Planned</b> ` + (e.on ? `${escapeHtml(e.leg)} · ${Math.round(e.alt)} m up ·${from(e)}${f ? '' : err(e)}` : '<span class="lr-dim">not flying at this moment</span>') +
+        ` <span class="lr-dim">(start ${lrMp.how || 'not set: the log\'s first row'}${m.rfOff ? '; RF off' : ''})</span>`);
+      if (T) out.push(`<b style="color:${TR_COL}">Truth</b>` + (f ? from(f) + (e && e.on ? ` · ${rdfDist(mapDistKm(e.lat, e.lon, f.lat, f.lon) * 1000)} from the plan` : '') + err(f) :
+        ` <span class="lr-dim">no position at this moment${lr.o.t[0] > T.t[T.t.length - 1] + lrMp.clk * 1000 || lr.o.t[lr.n - 1] < T.t[0] + lrMp.clk * 1000 ? ` - the log is from ${lrFmtT(T.t[0])}, not this recording's time (Clock shifts it)` : ''}</span>`));
+    }
+    const h = out.join('<br>');
+    if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; }
+  }
+  // on the map: the plan (blue, dashed, its waypoints) and over it the flown track (green)
+  function lrMpDraw(c) {
+    if (!lrReady || !lrOpen) return;
+    const m = lrMpCur(), T = lrMp.truth;
+    c.save();
+    c.lineJoin = c.lineCap = 'round';
+    if (m) {
+      const S = m.wp.map(w => mapLatLonToScreen(...mpLL(w[1], w[2])));
+      c.beginPath();
+      S.forEach(([x, y], i) => { if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+      c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 4; c.stroke();
+      c.setLineDash([6, 5]); c.strokeStyle = MP_COL; c.lineWidth = 2; c.stroke();
+      c.setLineDash([]);
+      // waypoints, each place labelled once (several passes over one place share it)
+      const at = new Map();
+      m.wp.forEach((w, i) => {
+        const k = w[1] + ',' + w[2], s = w[0].split(' ')[0];
+        if (at.has(k)) at.get(k).n.push(s); else at.set(k, {p: S[i], n: [s]});
+      });
+      for (const {p, n} of at.values()) {
+        c.beginPath(); c.arc(p[0], p[1], 3.5, 0, 2 * Math.PI);
+        c.fillStyle = MP_COL; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1; c.stroke();
+        rdfMapLabel(c, n.length > 2 ? n[0] + ' … ' + n[n.length - 1] : n.join(', '), p[0] + 7, p[1] - 5);
+      }
+    }
+    if (T) {
+      c.beginPath();
+      let lx = -1e9, ly = -1e9, lt = -1e18;
+      T.xy.forEach(([nx, ny], i) => {
+        const [x, y] = mapToScreen(nx, ny);
+        if (T.t[i] - lt > T.gap) { c.moveTo(x, y); lx = x; ly = y; }
+        else if (Math.abs(x - lx) + Math.abs(y - ly) > 1.5) { c.lineTo(x, y); lx = x; ly = y; }
+        lt = T.t[i];
+      });
+      c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 4.5; c.stroke();
+      c.strokeStyle = TR_COL; c.lineWidth = 2.2; c.stroke();
+    }
+    c.restore();
+  }
+  function lrMpDrawTop(c) {
+    if (!lrReady || !lrOpen || !lr) return;
+    const e = lrMpNow(), f = lrTruthAt(lr.t);
+    const E = e && mapLatLonToScreen(e.lat, e.lon), F = f && mapLatLonToScreen(f.lat, f.lon);
+    c.save();
+    if (e && e.on && F) {   // how far off the plan
+      c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(...E); c.lineTo(...F); c.stroke();
+      c.setLineDash([]);
+    }
+    c.lineWidth = 1.5; c.strokeStyle = '#000';
+    if (E) {
+      c.globalAlpha = e.on ? 1 : 0.5;
+      c.fillStyle = MP_COL;
+      c.beginPath(); c.moveTo(E[0], E[1] - 8); c.lineTo(E[0] + 8, E[1]); c.lineTo(E[0], E[1] + 8); c.lineTo(E[0] - 8, E[1]); c.closePath(); c.fill(); c.stroke();
+    }
+    c.globalAlpha = 1;
+    if (F) {
+      c.fillStyle = TR_COL;
+      c.beginPath(); c.arc(F[0], F[1], 7, 0, 2 * Math.PI); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+
   // a file dropped on the map
   function lrDropInit() {
     const pane = $id('map-pane');

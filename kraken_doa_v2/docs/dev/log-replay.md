@@ -254,3 +254,41 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   click while "calibrating"; the live plot greyed, the card not; Live on /
   off; a bearing-only log; close restores the live plots and the grey; no
   page errors (22 / 22). Palette check OK.
+
+**⏯ Logs without a position, Live on the map, missions and truth (2026-12-02):**
+- The team's replays "only show up on the compass like view": a recording made
+  with no station location has lat / lon 0,0 in every row, the map drew
+  nothing (the DoA plot needs no position). `lrPlace`: a log with NO
+  positioned row takes the station's current position and, if its headings are
+  all 0 / missing, its heading (a static station's field, else the live GPS /
+  compass one); placed again when the station moves; the strip says so, or asks
+  for Station Information when there is none. Logs with any position are
+  untouched. The heat-map worker doesn't see it (a fixed station has none)
+- **Live** (`lrUi.live`, the switch the DoA card had; now also in the strip)
+  off - the default - also leaves the live lobes, lines, heat map, tracks,
+  range estimate, transcript lobes, decoded markers and the DF card off the
+  map (`lrHidesLive()` = `body.lr-doa`). Closing the replay brings them back
+- The strip's **Mission** row (section MISSION + TRUTH): `MP_LIST`, the eight
+  planned sorties (profiles v2, 2026-09-25, DRAFT; local metres from `MP_ORG`,
+  with the planned arrival / departure times - update it by hand when the
+  profiles change). Blue dashed path + waypoints, a diamond where the plan has
+  the drone (`mpAt`: straight, constant speed; within 2 m of the package's
+  simulated flights, ~10 m in the fast legs of A and B, 5 m in C). The
+  mission's second 0 in log time: Start s / Start here / Fit to truth
+  (`lrMpFit`, also run on a load; refused above 25 m on average)
+- **Truth**: the drone's GPS log, read in the browser (button, or dropped on
+  the map: .pos / .llh / .gpx, or a CSV whose header has lat and lon -
+  `lrTruthIs`). Formats and column names as `tools/doa_track/filter_bench.py`
+  (`lrTruthParse`; keep the two alike): GPS time = UTC + 18 s unless a .pos
+  says UTC. Green track + dot; Clock = seconds added to its times. The line
+  under the row: planned and flown bearing / range from the station, the
+  distance off the plan, "DoA off by" (the row's bearing - truth's, or the
+  plan's without truth)
+- The lobe radius is `mapLobeR` (200 m on the ground, at least 40 px), so it zooms with the map
+- Tests (headless Edge on the WSL TEST build, every host but localhost
+  unreachable): a 0,0 log with no station (message), then the station set
+  while loaded (drawn, bearing right); simulated mission B truth as .pos
+  (GPS time) and CSV shifted 20 s: start found at 20.02 s, 1.3 m apart, DoA
+  error 0.0 deg; mission A against it refused; Clock moves the fitted start;
+  Live off hides a decoded marker + the DF card, on / close restores; no page
+  errors. Not tested with a real flight

@@ -23,7 +23,7 @@ measurements and decisions; when they disagree with the code, the code wins.
 | Area | Read |
 |---|---|
 | heimdall: rules and invariants, then the internals (calibration, coherence recovery, pipeline, operating modes, drag retunes, calibration hold) | `heimdall_v2/CLAUDE.md`, then `heimdall_v2/docs/dev/` |
-| kraken_doa: rules, the command path, testing; then one file per feature (index at the end of its CLAUDE.md; in progress: `doa-tracking.md`, the drone bearing tracker and the raw-frame log for tuning its Kalman filter, `LOG_RAW:`) | `kraken_doa_v2/CLAUDE.md`, then `kraken_doa_v2/docs/dev/<topic>.md` |
+| kraken_doa: rules, the command path, testing; then one file per feature (index at the end of its CLAUDE.md; in progress: `doa-tracking.md`, the drone bearing tracker and the raw-frame log, `LOG_RAW:`, and `tools/doa_track/filter_bench.py` for tuning its Kalman filter) | `kraken_doa_v2/CLAUDE.md`, then `kraken_doa_v2/docs/dev/<topic>.md` |
 | Writing, testing and licensing a decoder plugin | `kraken_doa_v2/plugins/SDK.md`, `kraken_doa_v2/plugins/<id>/README.md` |
 | run.sh / install.sh internals, Docker, logging, network access checks, git secret guards | `docs/dev/run-and-deploy.md` |
 | The librtlsdr fork (fast retunes, USB transfer counts) | `docs/dev/librtlsdr-fork.md` |
@@ -57,9 +57,10 @@ on core, `dsp` and `net` on core + sdr, `web` on all four.
 ## Build and run
 
 ```bash
-./install.sh         # deps (apt), librtlsdr fork, both apps, plugins; WHISPER=1 adds Voice to Text
+./install.sh         # deps (apt), librtlsdr fork, both apps, plugins; WHISPER=1 adds Voice to Text; offline map tiles (OFFLINE_MAP=0: none)
 ./run.sh [-w|--wideband] [--kerberos|--kerberos_sw] [--ext_noise]  # tmux split; NO_TMUX=1 = headless, logs/
 ./run.sh stop
+./run.sh check [--freq MHz]   # pre-flight check of the running station (read-only)
 
 make -C heimdall_v2   [run|clean|rebuild|distclean|status|deps]   # fetches pinned uWebSockets + the fork's static lib
 make -C kraken_doa_v2 [run|clean|rebuild|distclean|status|debug|whisper]   # also builds liquid-dsp and every plugin

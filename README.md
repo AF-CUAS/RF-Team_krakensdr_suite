@@ -92,6 +92,7 @@ Options:
 | `--kerberos` | KerberosSDR. Calibration is manual: disconnect the antennas and start it from Heimdall's web page |
 | `--kerberos_sw` | KerberosSDR with antenna switches, for automatic calibration |
 | `--ext_noise` | Add-on antenna array with its own noise source on the CH0 bias tee |
+| `./run.sh check` | Pre-flight check of the running station (see below) |
 | `NO_TMUX=1 ./run.sh` | No terminal dashboards; log to `logs/` instead |
 | `NO_AUTOBUILD=1 ./run.sh` | Don't build first (see below) |
 
@@ -102,6 +103,12 @@ Meanwhile the web addresses above show a progress bar, and they switch to
 the real page when it is ready. The build log is `logs/build.log`. If the
 build fails, an older working build is started with a warning, or the page
 shows the error (for missing packages, run `./install.sh` once).
+
+**Pre-flight check.** `./run.sh check --freq 915.1` (your target's MHz) looks
+at the running station for about 5 seconds and prints OK / WARN / FAIL lines
+and READY or NOT READY: calibration, tuners, signal levels and overload,
+coherence losses, the DoA, tracker and array settings, temperature, disk,
+clock, USB and realtime priority. It changes nothing.
 
 **Start at boot (Pi).** `./install-pi-service.sh` installs a service that
 runs `run.sh` at every boot; `./install-pi-service.sh --uninstall` removes
@@ -322,7 +329,13 @@ Direction finding needs Coherent mode.
   power estimate and the receiver's level calibration.
 - **Replay.** The map's **Layers** → **Replay** plays back a drive logged by the
   KrakenSDR Android app (CSV or SQLite) or by this receiver's **DoA
-  Recording**. The file is read in your browser and not uploaded.
+  Recording**. The file is read in your browser and not uploaded. **Live**
+  in its strip shows or hides the receiver's live lobes and positions on the
+  map (off while a replay is shown, unless you turn it on). **Mission** draws
+  a planned flight, **Truth** the drone's GPS log (RTKLIB / Emlid `.pos`, CSV
+  or GPX): you see where the drone was meant to be, where it was, and how far
+  the DoA bearing was off. A recording made without a station location is
+  shown at the station's current one.
 - **Array calibration from aircraft** (experimental). ADS-B aircraft report
   where they are, so they can calibrate the cable lengths, antenna positions
   and rotation of the array: sidebar → **Experimental**.
@@ -363,7 +376,13 @@ map - and the tools with a panel of their own: Viewshed, Replay and Range.
 
 Map tiles, terrain, masts and address lookups come from the internet,
 loaded by your browser. Without a connection the map still works on a plain
-latitude / longitude grid.
+latitude / longitude grid - or, around the test area, on the **offline map**
+that `install.sh` downloads (USGS satellite and topo, US only, ~70 MB). The
+receiver serves it and the page uses it by itself when the online map can't be
+loaded: Satellite shows the imagery, Street the topo map. Another place:
+`python3 scripts/offline_map.py LAT,LON`, then reload the page (Docker: add
+`--out docker-data/kraken_doa/offline_map`). The DoA lobes keep their size on the ground (200 m),
+so they grow and shrink with the zoom.
 
 ### Saved frequencies and scanning
 
@@ -410,7 +429,9 @@ active frequency, so that all are heard, decoded and transcribed at once.
   frames** before starting to also log every MUSIC frame (bearing,
   covariance, power, the tracker's output), for testing tracking filters
   offline. The columns are in
-  [doa-tracking.md](kraken_doa_v2/docs/dev/doa-tracking.md). **Upload** adds
+  [doa-tracking.md](kraken_doa_v2/docs/dev/doa-tracking.md), and so is
+  `filter_bench.py`, which scores and tunes the filter on such a recording
+  with the drone's GPS log. **Upload** adds
   a log from your computer to the saved recordings.
 - **Voice to Text**: tick **Transcribe** on a VFO and what is said there
   is written down by a speech-to-text model running on the receiver. No

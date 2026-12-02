@@ -16,6 +16,10 @@ git secret guards.
   stay installed on the stock library.
 - `./run.sh [--wideband|-w] [--kerberos] [--kerberos_sw|--kerberos-sw] [--ext_noise|--ext-noise]` starts
   both apps in a tmux split (`NO_TMUX=1` = headless, logs in `logs/`);
+  `./run.sh check` is the pre-flight check (`scripts/preflight.py`, python3
+  only; reads heimdall's status and a few seconds of 8091, kraken_doa's page
+  and saved settings, /proc and /sys; starts, stops and writes nothing; exit
+  1 on a failure);
   `./run.sh stop` stops everything (`NO_AUTOBUILD=1`: don't build first,
   see *Automatic build*). Unknown arguments are an error (a
   mistyped flag used to be ignored silently); `-h` prints usage. heimdall

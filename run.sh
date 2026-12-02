@@ -20,6 +20,8 @@
 #   ./run.sh                    # split-screen; wait for convergence, then client
 #   ./run.sh stop               # stop everything (the tmux session and any
 #                               # stale heimdall/kraken_doa left outside it)
+#   ./run.sh check              # pre-flight check of the running station (read-only;
+#                               # check --help: options; scripts/preflight.py)
 #   ./run.sh --wideband         # KrakenSDR Wideband variant (passes --wideband
 #                               # to both apps; WIDEBAND=1 ./run.sh also works)
 #   ./run.sh --kerberos         # KerberosSDR: manual calibration only - the
@@ -131,7 +133,7 @@ usage() { sed -n '/^# Usage:/,/^# *NO_TMUX/s/^# \{0,1\}//p' "$SELF"; }
 # so e.g. a misspelled --kerberos_sw started a switchless KerberosSDR in
 # automatic calibration - calibrating against the live antennas.
 case "${1:-}" in
-    ""|stop|__supervise|__client_pane|__build_pane) ;;
+    ""|stop|check|__supervise|__client_pane|__build_pane) ;;
     -h|--help) usage; exit 0 ;;
     *) echo "${RED}${BOLD}Error:${RST} unknown option '$1'" >&2; usage >&2; exit 2 ;;
 esac
@@ -586,6 +588,13 @@ if [[ "${1:-}" == "__build_pane" ]]; then
     fi
     tmux set-option -w -t "${TMUX_PANE:-$SESSION:build}" remain-on-exit on 2>/dev/null
     exit 1
+fi
+
+# ===========================================================================
+# `check` subcommand: the pre-flight check. Read-only; starts / stops nothing.
+# ===========================================================================
+if [[ "${1:-}" == "check" ]]; then
+    exec python3 "$SCRIPT_DIR/scripts/preflight.py" "${@:2}"
 fi
 
 # ===========================================================================

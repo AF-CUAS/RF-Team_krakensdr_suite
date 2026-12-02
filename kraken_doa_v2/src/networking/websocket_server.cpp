@@ -28,6 +28,7 @@
 #include "utils/fs_compat.hpp"
 #include <iostream>
 #include <fstream>
+#include <regex>
 #include <sstream>
 #include <cmath>
 #include <chrono>
@@ -573,6 +574,26 @@ uWS::SSLApp WebSocketServer::create_ssl_app() {
             buffer << file.rdbuf();
             res->writeHeader("Content-Type", "text/html; charset=utf-8")
                ->writeHeader("Cache-Control", "no-cache")
+               ->end(buffer.str());
+        })
+        .get("/offline_map/*", [](auto* res, auto* req) {
+            // The offline map's tiles (scripts/offline_map.py writes them to
+            // offline_map/): only manifest.json and <layer>/<z>/<x>/<y>.jpg
+            if (!request_allowed(req)) { refuse_request(res, req); return; }
+            const std::string rel(req->getUrl().substr(std::string_view("/offline_map/").size()));
+            static const std::regex tile_re("(sat|topo)/[0-9]{1,2}/[0-9]{1,7}/[0-9]{1,7}\\.jpg");
+            const bool manifest = rel == "manifest.json";
+            std::ifstream file;
+            if (manifest || (rel.size() < 40 && std::regex_match(rel, tile_re)))
+                file.open("offline_map/" + rel, std::ios::binary);
+            if (!file.is_open()) {
+                res->writeStatus("404 Not Found")->end("no such tile");
+                return;
+            }
+            std::stringstream buffer;
+            buffer << file.rdbuf();
+            res->writeHeader("Content-Type", manifest ? "application/json" : "image/jpeg")
+               ->writeHeader("Cache-Control", manifest ? "no-cache" : "max-age=86400")
                ->end(buffer.str());
         })
         .get("/recordings/*", [](auto* res, auto* req) {
