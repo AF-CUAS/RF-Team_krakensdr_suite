@@ -95,6 +95,21 @@ public:
     // is published. Used by the DoA logger to dedup: the same frame is never logged
     // twice, and sub-frame logging intervals collapse to the real data rate.
     int64_t getResultStampMs() const { return result_stamp_ms_.load(std::memory_order_relaxed); }
+
+    // The input of the live frame published with this stamp, for the DoA
+    // logger's raw frames: its own covariance (trace-normalised, before the
+    // temporal averaging), the power the normalisation took out (mean |x|^2
+    // per channel, ADC full scale = 1), its VFO stream samples [a, b) at rate_hz. false: that
+    // stamp's result isn't a live frame (publishFromCovariance), or a held
+    // frame has been computed since.
+    struct FrameInput {
+        Eigen::MatrixXcd R;
+        double power = 0.0;
+        uint64_t a = 0, b = 0;
+        float rate_hz = 0.0f;
+    };
+    bool getFrameInput(int64_t stamp_ms, FrameInput* out) const;
+
     // True from a frequency change (centre retune or VFO move) until the next
     // published frame: the pseudospectrum still holds the OLD frequency's
     // bearing. Publishers of records (web mapper, DOA_value page, recorder)
@@ -301,6 +316,8 @@ private:
     FrameTap frame_tap_;
     Eigen::MatrixXcd frame_R_;             // the frame's covariance before temporal averaging
     uint64_t frame_a_ = 0, frame_b_ = 0;   // its stream samples [a, b)
+    double frame_power_ = 0.0;             // its mean |x|^2 per channel (taken out of frame_R_)
+    int64_t frame_stamp_ms_ = 0;           // result stamp it was published with, 0 = not published
     struct PosSeg { size_t g0; uint64_t pos; size_t n; };
     std::deque<PosSeg> acc_pos_;           // guarded by accumulator_.buffer_mutex
     uint64_t streamPosOf(size_t g) const;  // caller holds accumulator_.buffer_mutex

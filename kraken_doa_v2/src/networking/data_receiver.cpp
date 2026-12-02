@@ -106,15 +106,38 @@ static inline bool doa_retune_hold_active() {
 // MUSIC frame - from this packet's MUSIC pass or the Digital squelch's
 // confirmed-samples publish - deduplicated by its stamp. A retune or VFO
 // move (stale result) ends the track: the old bearing is another emitter's.
+// The same frames go into the DoA recording's raw frames, tracker on or off.
 static void update_bearing_tracker(DecimatorManager::DecimatorInstance& inst) {
-    if (doatrack::g_profile.load(std::memory_order_relaxed) == 0) return;
+    const bool track = doatrack::g_profile.load(std::memory_order_relaxed) != 0;
+    const bool log = doa_logger.rawActive() && !playback::active();   // a playback isn't recorded
+    if (!track && !log) return;
     MUSICProcessor* mp = inst.music_processor.get();
     if (!mp) return;
     if (mp->isResultStale()) { inst.bearing_tracker.reset(); return; }
     const int64_t stamp = mp->getResultStampMs();
-    if (stamp <= 0 || !inst.bearing_tracker.isNew(stamp)) return;
-    const float az = mp->getPeakAngleWithConfidence().first;
-    inst.bearing_tracker.update(stamp, az, mp->getEigenvalueRatio());
+    if (stamp <= 0) return;
+    const bool log_it = log && inst.raw_log_stamp != stamp;
+    const bool track_it = track && inst.bearing_tracker.isNew(stamp);
+    if (!log_it && !track_it) return;
+    const auto [az, conf] = mp->getPeakAngleWithConfidence();
+    const float ratio = mp->getEigenvalueRatio();
+    const bool used = track_it && inst.bearing_tracker.update(stamp, az, ratio);
+    if (!log_it) return;
+    inst.raw_log_stamp = stamp;
+
+    // The raw DoA log: exactly what the filter was given, and what it made of it
+    DoaRawFrame f;
+    f.stamp_ms = stamp;
+    f.decimator_id = inst.id;
+    f.freq_hz = static_cast<int64_t>(std::llround(mp->getEffectiveFrequency()));
+    f.az_deg = az;
+    f.confidence = conf;
+    f.ratio = ratio;
+    f.have_cov = mp->getFrameInput(stamp, &f.in);
+    f.tracked = track_it;
+    f.used = used;
+    if (track_it) f.trk = inst.bearing_tracker.snapshot(stamp);
+    doa_logger.pushRaw(std::move(f));
 }
 
 

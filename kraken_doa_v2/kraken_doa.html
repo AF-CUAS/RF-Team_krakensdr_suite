@@ -2755,7 +2755,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
     <!-- DoA Recording (doa_logger.cpp): bearings to a file. Not the 📼 recorder below (IQ / audio) -->
     <div class="sb-section coh-only" data-sb="doa-recording">
       <div class="sb-header" onclick="toggleSection(this)">
-        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>DoA Recording</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Logs the <b>DoA results</b> (bearing, confidence and the lobe of every VFO) to a file <b>on this device's disk</b> (<span class="os-lin">the KrakenPi</span><span class="os-win">the receiver's computer</span>), not your browser - for IQ samples or audio use the <b>IQ &amp; Audio Recorder</b>. <b>Legacy CSV</b> matches DOA_value.html line-for-line; <b>SQLite</b> is a compact, app-readable database for plotting on a map - <b>Replay</b> under Saved Recordings plays one back on this page's map (track, bearings, heat map); <b>Upload</b> adds a log from this computer (one from another KrakenSDR or the Android app) to the list, kept on the receiver for every page. The interval applies to both formats; below the actual DoA data rate it logs at the data rate, and duplicate frames are never written.</span></span></h3>
+        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>DoA Recording</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Logs the <b>DoA results</b> (bearing, confidence and the lobe of every VFO) to a file <b>on this device's disk</b> (<span class="os-lin">the KrakenPi</span><span class="os-win">the receiver's computer</span>), not your browser - for IQ samples or audio use the <b>IQ &amp; Audio Recorder</b>. <b>Legacy CSV</b> matches DOA_value.html line-for-line; <b>SQLite</b> is a compact, app-readable database for plotting on a map - <b>Replay</b> under Saved Recordings plays one back on this page's map (track, bearings, heat map); <b>Upload</b> adds a log from this computer (one from another KrakenSDR or the Android app) to the list, kept on the receiver for every page. The interval applies to both formats; below the actual DoA data rate it logs at the data rate, and duplicate frames are never written. <b>Raw frames</b> (SQLite) adds every MUSIC frame with its covariance and the bearing tracker's output, for testing tracking filters offline.</span></span></h3>
         <span class="sb-toggle"></span>
       </div>
       <div class="sb-content">
@@ -2772,6 +2772,10 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
           <span class="u">s</span>
         </div>
         <div class="ctrl-row">
+          <label for="log-raw" title="Also write every MUSIC frame to the SQLite recording, whatever the interval: bearing, eigenvalue ratio, covariance and the bearing tracker's output - for testing tracking filters offline. Takes effect at the next Start Recording">Raw frames</label>
+          <input type="checkbox" id="log-raw" onchange="send('LOG_RAW:' + (this.checked ? 1 : 0))">
+        </div>
+        <div class="ctrl-row">
           <label>File name</label>
           <input type="text" id="log-path" placeholder="(auto-named)" style="flex:1;min-width:0" onchange="setLogFile()">
           <button class="btn sm" title="Auto-name from current date &amp; time" onclick="autoNameLog()"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></button>
@@ -2784,6 +2788,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
           <div class="kv"><span>File</span><span id="log-file">&mdash;</span></div>
           <div class="kv"><span>Size</span><span id="log-size">&mdash;</span></div>
           <div class="kv"><span>Entries</span><span id="log-entries">0</span></div>
+          <div class="kv" id="log-frames-row" style="display:none"><span>Raw frames</span><span id="log-frames">0</span></div>
         </div>
         <div style="margin-top:10px;border-top:1px solid #333b46;padding-top:8px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
@@ -6986,6 +6991,10 @@ function applySyncCmdInner(cmd) {
   else if ((v = arg('LOG_FORMAT:')) !== null) {
     const el = $id('log-format');
     if (idle(el) && el.value !== v) el.value = v;
+  }
+  else if ((v = arg('LOG_RAW:')) !== null) {
+    const el = $id('log-raw');
+    if (el) el.checked = v === '1';
   }
   else if ((v = arg('LOG_INTERVAL:')) !== null) {
     const el = $id('log-interval');
@@ -17235,6 +17244,17 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
     // Mirror config into the inputs unless the user is actively editing them.
     const fmtEl = $id('log-format');
     if (fmtEl && document.activeElement !== fmtEl && rec.format && fmtEl.value !== rec.format) fmtEl.value = rec.format;
+    const rawEl = $id('log-raw');
+    if (rawEl) {
+      rawEl.disabled = rec.raw === undefined || rec.format === 'csv';   // an older receiver has no raw frames
+      if (rec.raw !== undefined) rawEl.checked = rec.raw;
+    }
+    const frRow = $id('log-frames-row');
+    if (frRow) {
+      frRow.style.display = rec.frames || rec.frames_dropped ? '' : 'none';
+      $id('log-frames').textContent = (rec.frames|0).toLocaleString() +
+        (rec.frames_dropped ? ` (${rec.frames_dropped.toLocaleString()} lost)` : '');
+    }
     const intEl = $id('log-interval');
     if (intEl && document.activeElement !== intEl && rec.interval_ms) {
       const s = rec.interval_ms / 1000;

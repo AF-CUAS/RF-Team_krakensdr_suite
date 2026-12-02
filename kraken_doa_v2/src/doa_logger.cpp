@@ -570,6 +570,14 @@ bool DoaLogger::start() {
     file_bytes_.store(0, std::memory_order_relaxed);
     last_stamp_.clear();
     last_write_ms_.clear();
+    raw_count_.store(0, std::memory_order_relaxed);
+    raw_dropped_.store(0, std::memory_order_relaxed);
+    last_drain_ms_ = last_config_ms_ = last_raw_error_ms_ = 0;
+    last_config_.clear();
+    {
+        std::lock_guard<std::mutex> lk(raw_mtx_);
+        raw_queue_.clear();
+    }
     {
         std::lock_guard<std::mutex> lk(state_mtx_);
         active_format_ = fmt;
@@ -578,6 +586,7 @@ bool DoaLogger::start() {
     }
 
     running_.store(true);
+    raw_active_.store(raw_stmt_ != nullptr, std::memory_order_relaxed);
     logger_thread_ = std::thread(&DoaLogger::loggerThread, this);
     refreshFileBytes();
 
@@ -587,6 +596,7 @@ bool DoaLogger::start() {
 
 void DoaLogger::stop() {
     if (!running_.exchange(false)) return;
+    raw_active_.store(false, std::memory_order_relaxed);
     if (logger_thread_.joinable()) logger_thread_.join();
     closeSink();
     refreshFileBytes();
@@ -685,10 +695,43 @@ bool DoaLogger::openSink(Format fmt, const std::string& path) {
         return false;
     }
 
+    if (!raw_.load(std::memory_order_relaxed)) return true;
+
+    // Raw frames: what the bearing tracker gets, one row per MUSIC frame, plus
+    // the settings they were made with. Readers of `entries` ignore them.
+    const char* raw_schema =
+        "CREATE TABLE IF NOT EXISTS frames("
+          "id INTEGER PRIMARY KEY,"
+          "ts_ms INTEGER NOT NULL,"
+          "decimator_id INTEGER,"
+          "freq_hz INTEGER,"
+          "az_deg REAL,"                     // MUSIC azimuth, counter-clockwise; NULL = no peak
+          "confidence REAL,"
+          "ratio REAL,"                      // eigenvalue ratio, linear
+          "power_db REAL,"                   // the frame's mean power per channel, dBFS
+          "sample_a INTEGER, sample_b INTEGER, rate_hz REAL,"  // VFO stream samples [a, b)
+          "num_elements INTEGER, cov BLOB,"  // complex64 LE, M x M row-major, trace 1
+          "trk_used INTEGER,"                // the live tracker (NULL = off)
+          "trk_state TEXT, trk_az REAL, trk_rate REAL, trk_sigma REAL);"
+        "CREATE INDEX IF NOT EXISTS idx_frames_ts ON frames(ts_ms);"
+        "CREATE TABLE IF NOT EXISTS frame_config("
+          "id INTEGER PRIMARY KEY, ts_ms INTEGER NOT NULL, json TEXT);";
+    if (sqlite3_exec(db_, raw_schema, nullptr, nullptr, &err) != SQLITE_OK ||
+        sqlite3_prepare_v2(db_,
+            "INSERT INTO frames(ts_ms,decimator_id,freq_hz,az_deg,confidence,ratio,power_db,"
+            "sample_a,sample_b,rate_hz,num_elements,cov,trk_used,trk_state,trk_az,trk_rate,trk_sigma) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);",
+            -1, &raw_stmt_, nullptr) != SQLITE_OK) {
+        setError(std::string("SQLite raw frames: ") + (err ? err : sqlite3_errmsg(db_)));
+        if (err) sqlite3_free(err);
+        closeSink();
+        return false;
+    }
     return true;
 }
 
 void DoaLogger::closeSink() {
+    if (raw_stmt_) { sqlite3_finalize(raw_stmt_); raw_stmt_ = nullptr; }
     // Final durable flush so a clean Stop leaves a complete, self-contained file.
     if (insert_stmt_) { sqlite3_finalize(insert_stmt_); insert_stmt_ = nullptr; }
     if (db_) {
@@ -795,6 +838,161 @@ bool DoaLogger::writeRecords(const std::vector<DoaRecord>& recs) {
     return ok;
 }
 
+// ---- Raw frames (docs/dev/doa-tracking.md "Raw frames") ----
+
+void DoaLogger::pushRaw(DoaRawFrame&& f) {
+    std::lock_guard<std::mutex> lk(raw_mtx_);
+    if (raw_queue_.size() >= RAW_QUEUE_MAX) {   // the disk can't keep up
+        raw_dropped_.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    raw_queue_.push_back(std::move(f));
+}
+
+bool DoaLogger::writeRawFrames(const std::vector<DoaRawFrame>& frames) {
+    sqlite3_stmt* st = raw_stmt_;
+    std::vector<float> cov;
+    for (const auto& f : frames) {
+        sqlite3_bind_int64(st, 1, f.stamp_ms);
+        sqlite3_bind_int  (st, 2, f.decimator_id);
+        sqlite3_bind_int64(st, 3, f.freq_hz);
+        if (f.az_deg >= 0) sqlite3_bind_double(st, 4, f.az_deg);
+        sqlite3_bind_double(st, 5, f.confidence);
+        sqlite3_bind_double(st, 6, f.ratio);
+        if (f.have_cov) {
+            const int M = static_cast<int>(f.in.R.rows());
+            cov.clear();
+            for (int r = 0; r < M; r++)
+                for (int c = 0; c < M; c++) {
+                    cov.push_back(static_cast<float>(f.in.R(r, c).real()));
+                    cov.push_back(static_cast<float>(f.in.R(r, c).imag()));
+                }
+            sqlite3_bind_double(st, 7, 10.0 * std::log10(std::max(f.in.power, 1e-20)));
+            sqlite3_bind_int64 (st, 8, static_cast<sqlite3_int64>(f.in.a));
+            sqlite3_bind_int64 (st, 9, static_cast<sqlite3_int64>(f.in.b));
+            sqlite3_bind_double(st, 10, f.in.rate_hz);
+            sqlite3_bind_int   (st, 11, M);
+            sqlite3_bind_blob  (st, 12, cov.data(), static_cast<int>(cov.size() * sizeof(float)), SQLITE_TRANSIENT);
+        }
+        if (f.tracked) {
+            sqlite3_bind_int (st, 13, f.used ? 1 : 0);
+            sqlite3_bind_text(st, 14, doatrack::state_name(f.trk.state), -1, SQLITE_STATIC);
+            if (f.trk.state != doatrack::State::IDLE) {
+                sqlite3_bind_double(st, 15, f.trk.bearing_deg);
+                sqlite3_bind_double(st, 16, f.trk.rate_dps);
+                sqlite3_bind_double(st, 17, f.trk.sigma_deg);
+            }
+        }
+        const int rc = sqlite3_step(st);
+        sqlite3_reset(st);
+        sqlite3_clear_bindings(st);
+        if (rc != SQLITE_DONE) return false;
+    }
+    return true;
+}
+
+bool DoaLogger::writeRawConfig(int64_t now_ms) {
+    std::ostringstream js;
+    js << std::setprecision(10);
+    js << "{\"uca_angle_sign\":" << uca_angle_sign()
+       << ",\"tracker\":{\"profile\":\""
+       << doatrack::profile_name(static_cast<doatrack::Profile>(doatrack::g_profile.load())) << "\""
+       << ",\"gate\":" << doatrack::g_min_ratio.load()
+       << ",\"params\":\"" << json_escape(doatrack::params_string()) << "\"}";
+    const StationLocation sl = station_info.resolve();
+    js << std::fixed << ",\"station\":{\"lat\":" << std::setprecision(6) << sl.lat << ",\"lon\":" << sl.lon
+       << ",\"heading\":" << std::setprecision(1) << sl.heading
+       << ",\"heading_valid\":" << (sl.heading_valid ? "true" : "false")
+       << ",\"heading_sensor\":\"" << (sl.from_compass ? "Compass" : "GPS") << "\"}";
+    js << ",\"gain_db\":[";
+    for (int ch = 0; ch < active_num_elements.load(std::memory_order_relaxed); ch++)
+        js << (ch ? "," : "") << ChannelManager::get_gain(ch);
+    js << "]" << std::defaultfloat << std::setprecision(10) << ",\"vfos\":[";
+    bool first = true;
+    for (const auto& d : decimator_manager.getAllDecimators()) {
+        if (!d || !d->music_processor || d->being_deleted.load()) continue;
+        const auto& mp = *d->music_processor;
+        const auto topo = mp.getArrayTopology();
+        const MUSICConfig cfg = mp.getConfig();
+        js << (first ? "" : ",") << "{\"id\":" << d->id
+           << ",\"bandwidth_hz\":" << d->bandwidth_hz.load()
+           << ",\"topology\":\"" << (topo == ArrayTopology::UCA ? "UCA" : topo == ArrayTopology::ULA ? "ULA" : "Custom")
+           << "\",\"num_elements\":" << mp.getNumElements()
+           << ",\"radius_mm\":" << mp.getArrayRadius()
+           << ",\"spacing_mm\":" << mp.getElementSpacing()
+           << ",\"array_offset_deg\":" << mp.getArrayOffset()
+           << ",\"calibration\":" << (mp.isCalibrationApplied() ? "true" : "false")
+           << ",\"cov_alpha\":" << mp.getCovarianceAveragingAlpha()
+           << ",\"sources\":" << mp.getNumSignalSources()
+           << ",\"auto_sources\":" << (mp.isAutoNumSources() ? "true" : "false")
+           << ",\"fb_averaging\":" << (mp.isFBAveragingEnabled() ? "true" : "false")
+           << ",\"half_plane\":" << static_cast<int>(topo == ArrayTopology::ULA    ? mp.getULAOutputMode()
+                                                     : topo == ArrayTopology::CUSTOM ? mp.getCustomOutputMode()
+                                                                                     : ULAOutputMode::BOTH)
+           << ",\"snapshot_length\":" << cfg.snapshot_length
+           << ",\"num_snapshots\":" << cfg.num_snapshots
+           << ",\"min_snapshots\":" << cfg.min_snapshots
+           << ",\"overlap\":" << cfg.overlap_samples;
+        std::vector<double> x, y, z;
+        if (mp.nominalPositions(&x, &y, &z)) {
+            js << ",\"positions_m\":[";
+            for (size_t i = 0; i < x.size(); i++)
+                js << (i ? "," : "") << "[" << x[i] << "," << y[i] << "," << z[i] << "]";
+            js << "]";
+        }
+        js << "}";
+        first = false;
+    }
+    js << "]}";
+    const std::string s = js.str();
+    if (s == last_config_) return true;
+
+    sqlite3_stmt* st = nullptr;
+    bool ok = sqlite3_prepare_v2(db_, "INSERT INTO frame_config(ts_ms,json) VALUES(?,?)", -1, &st, nullptr) == SQLITE_OK;
+    if (ok) {
+        sqlite3_bind_int64(st, 1, now_ms);
+        sqlite3_bind_text (st, 2, s.c_str(), -1, SQLITE_TRANSIENT);
+        ok = sqlite3_step(st) == SQLITE_DONE;
+    }
+    sqlite3_finalize(st);
+    if (ok) last_config_ = s;
+    return ok;
+}
+
+// Logger thread: what the pipelines queued since the last call, one transaction
+void DoaLogger::drainRaw(int64_t now_ms) {
+    if (!raw_stmt_) return;
+    std::vector<DoaRawFrame> frames;
+    {
+        std::lock_guard<std::mutex> lk(raw_mtx_);
+        frames.swap(raw_queue_);
+    }
+    if (frames.empty()) return;
+
+    const std::string config_before = last_config_;
+    bool ok = sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr) == SQLITE_OK;
+    if (ok && now_ms - last_config_ms_ >= RAW_CONFIG_MS) {
+        ok = writeRawConfig(frames.front().stamp_ms);
+        last_config_ms_ = now_ms;
+    }
+    ok = ok && writeRawFrames(frames);
+    ok = ok && sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr) == SQLITE_OK;
+    if (ok) {
+        raw_count_.fetch_add(frames.size(), std::memory_order_relaxed);
+        dirty_since_sync_ = true;
+        return;
+    }
+    const std::string why = sqlite3_errmsg(db_);
+    if (!sqlite3_get_autocommit(db_)) sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr);
+    last_config_ = config_before;   // rolled back too
+    last_config_ms_ = 0;
+    raw_dropped_.fetch_add(frames.size(), std::memory_order_relaxed);
+    if (now_ms - last_raw_error_ms_ >= 10000) {
+        last_raw_error_ms_ = now_ms;
+        setError("raw frames not written: " + why);
+    }
+}
+
 void DoaLogger::refreshFileBytes() {
     std::string fname;
     {
@@ -855,6 +1053,13 @@ void DoaLogger::loggerThread() {
             dirty_since_sync_ = false;
         }
 
+        // Raw frames: before the gates below - they are gated in the pipeline
+        if (now_ms - last_drain_ms_ >= RAW_DRAIN_MS) {
+            drainRaw(now_ms);
+            last_drain_ms_ = now_ms;
+            if (raw_stmt_) refreshFileBytes();
+        }
+
         if (doa_is_calibrating()) continue;  // skip garbage during retune
 
         // Cheap pre-check before the (heavier) capture: is any decimator due?
@@ -902,6 +1107,8 @@ void DoaLogger::loggerThread() {
             refreshFileBytes();
         }
     }
+    drainRaw(chrono::duration_cast<chrono::milliseconds>(
+        chrono::system_clock::now().time_since_epoch()).count());   // the tail at Stop
 }
 
 void DoaLogger::appendStatusJson(std::string& out) const {
@@ -928,6 +1135,12 @@ void DoaLogger::appendStatusJson(std::string& out) const {
     out += std::to_string(entry_count_.load(std::memory_order_relaxed));
     out += ",\"interval_ms\":";
     out += std::to_string(interval_ms_.load(std::memory_order_relaxed));
+    out += ",\"raw\":";
+    out += raw_.load(std::memory_order_relaxed) ? "true" : "false";
+    out += ",\"frames\":";
+    out += std::to_string(raw_count_.load(std::memory_order_relaxed));
+    out += ",\"frames_dropped\":";
+    out += std::to_string(raw_dropped_.load(std::memory_order_relaxed));
     out += ",\"error\":\"";
     out += json_escape(err);
     out += "\"}";

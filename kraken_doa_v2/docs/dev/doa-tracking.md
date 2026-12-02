@@ -19,8 +19,7 @@ headless-browser check). Committed to main as 82a08c6 (2026-11-20):
 field tuning (see "Tuning in the field"): every filter constant a runtime
 parameter (`DOA_TRACK_PARAMS:`), the MUSIC box's Tuning panel, NIS / innovation
 diagnostics. Not done:
-a Windows (MinGW) syntax check (no MinGW on the machine it was written
-on), real hardware, really weak signals, multipath, several emitters.
+real hardware, really weak signals, multipath, several emitters.
 
 Next steps (none started):
 - a real-hardware test: the drone at 915.1 MHz, Tracking Normal, Averaging
@@ -28,7 +27,9 @@ Next steps (none started):
   lambda spacing at 915 MHz), the VFO as wide as the signal; tune with the
   Tuning panel and log the lines that work (then make the best one the
   default in PARAM_SPECS + DTP_SPECS, or a profile)
-- the track in the DoA logger, the web mapper, the 8081 page, drive mode
+- record real flights with Raw frames on (below) and work on the filter
+  offline against the drone's GPS track
+- the track in the DoA logger's `entries`, the web mapper, the 8081 page, drive mode
   (they still use the raw MUSIC peak)
 - elevation for close / high drones (UCA steering assumes 0 deg)
 - coasting at a close pass lags up to ~20-30 deg through a 1 s gap: a
@@ -168,8 +169,61 @@ bearing every 0.5 s). Not with a talker selected in the DF card. The
 tracks are kept in `doaTracks` (globals block) by `dtOnMessage`, which
 also calls `mapDraw()` (rAF-coalesced, nothing while the map is hidden).
 
-Not done yet: the DoA logger, the web mapper, the 8081 page and drive mode
+Not done yet: the DoA logger's `entries`, the web mapper, the 8081 page and drive mode
 still use the raw MUSIC peak.
+
+## Raw frames (recording for offline filter work)
+
+Added 2026-12-02 so that filters can be tried on real flights. DoA Recording
+box, **Raw frames** (`LOG_RAW:0|1`, persisted `log_raw`, replayed, default
+off; takes effect at the next start, SQLite only): the recording gets two
+more tables beside `entries`, which is unchanged (so Replay still plays the
+file; its reader ignores them).
+
+`frames`: one row per published MUSIC frame and VFO, whatever the recording's
+interval, tracker on or off - written where the tracker is fed
+(`update_bearing_tracker`), so a row is exactly the filter's input. Frames
+below the gate (noise between bursts) and rejected ones are in it too.
+
+| Column | Meaning |
+|---|---|
+| ts_ms | the frame's stamp (system_clock ms, when it was PUBLISHED: the filter's time). The samples end a little earlier; their middle is another (sample_b - sample_a) / rate_hz / 2 before that |
+| decimator_id, freq_hz | VFO, its RF (float precision: +-64 Hz at 915 MHz) |
+| az_deg | MUSIC peak, counter-clockwise, array offset applied; NULL = no peak. Compass = heading - az_deg |
+| ratio, confidence | eigenvalue ratio (linear), peak-to-mean confidence |
+| power_db | mean power per channel in the VFO, dBFS (tuner gains: frame_config) |
+| sample_a, sample_b, rate_hz | the frame's samples [a, b) in the VFO's stream: spacing without the pipeline's jitter, gaps |
+| num_elements, cov | the frame's OWN covariance (before Covariance Averaging), trace 1: complex64 LE, M x M row-major. NULL for a Digital-squelch frame |
+| trk_used, trk_state, trk_az, trk_rate, trk_sigma | the live tracker just after the frame (az / rate as in `{"doa_track"}`); trk_used 0 = gated or rejected; NULL = tracker off |
+
+`frame_config`: a JSON row whenever something a frame depends on changed
+(checked once a second, so up to 1 s late): tracker profile / gate /
+parameters, tuner gains, station position and heading, and per VFO the
+bandwidth, topology, element positions (metres), array offset, averaging,
+source count and frame sizes. `calibration` true = the live steering had the
+array calibration in it; the positions don't.
+
+A frame is ~350 bytes (5 elements): 8 frames/s in a 25 kHz VFO is ~10 MB/h,
+the most (one per packet, ~146/s) ~180 MB/h. Queued by the pipeline (8192
+frames), written by the logger thread every 100 ms in one transaction;
+`{"recording"}` carries `raw`, `frames`, `frames_dropped`. Not during a
+playback. With a closed squelch MUSIC doesn't run, so nothing is logged:
+leave the squelch off.
+
+    import sqlite3, numpy as np
+    db = sqlite3.connect('doa_log.sqlite')
+    for t, az, ratio, m, cov in db.execute(
+            'select ts_ms, az_deg, ratio, num_elements, cov from frames where decimator_id=0 order by id'):
+        R = np.frombuffer(cov, '<c8').reshape(m, m)
+
+To score a filter the drone's own GPS track is needed, both clocks set
+(ts_ms is the receiver's: check the Pi's NTP - without internet it drifts),
+the station's position and the array's heading.
+
+Checked against the fake heimdall (bursty 30 m pass, Normal, 207 frames, none
+dropped): MUSIC redone from `cov` and the logged positions gives az_deg to
+0.0013 deg; `bearing_tracker.hpp` fed the rows gives the logged trk_* (after
+3 frames: the recording joined a running track).
 
 ## Measurements (simulation only)
 

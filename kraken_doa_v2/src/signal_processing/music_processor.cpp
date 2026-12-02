@@ -273,10 +273,9 @@ bool MUSICProcessor::processDecimatedIQ(const SharedDecimator::MultiChannelDecim
     // downstream consumers keep holding the last published frame.
     if (processed && frame_published_) {
         result_stale_.store(false, std::memory_order_relaxed);
-        result_stamp_ms_.store(
-            std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::system_clock::now().time_since_epoch()).count(),
-            std::memory_order_relaxed);
+        frame_stamp_ms_ = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        result_stamp_ms_.store(frame_stamp_ms_, std::memory_order_relaxed);
     }
 
     // Update statistics (reduced frequency)
@@ -570,6 +569,7 @@ bool MUSICProcessor::processSnapshotCollectionOptimized() {
     }
 
     frame_published_ = true;
+    frame_stamp_ms_ = 0;   // frame_R_ is about to change
 
     // Compute correlation matrix using optimized BLAS operations
     computeCorrelationMatrixOptimized(data_view);
@@ -639,7 +639,10 @@ void MUSICProcessor::computeCorrelationMatrixOptimized(const MatrixXcd& X) {
     if (trace_R > 1e-15) {
         correlation_matrix_ *= (1.0 / trace_R);
     }
-    if (frame_tap_) frame_R_ = correlation_matrix_;   // this frame alone (talker DoA)
+    if (frame_tap_) {
+        frame_R_ = correlation_matrix_;   // this frame alone (talker DoA, the raw DoA log)
+        frame_power_ = trace_R / M;
+    }
 
     // Temporal smoothing across frames: R_avg = (1-a)*R_avg + a*R_frame.
     // Reduces bearing jitter on weak/continuous signals at the cost of
@@ -1874,6 +1877,19 @@ void MUSICProcessor::setFrameTap(FrameTap tap) {
     lock_guard<mutex> config_lock(config_mutex_);
     frame_tap_ = std::move(tap);
     if (!frame_tap_) frame_R_.resize(0, 0);
+}
+
+bool MUSICProcessor::getFrameInput(int64_t stamp_ms, FrameInput* out) const {
+    lock_guard<mutex> config_lock(config_mutex_);
+    if (stamp_ms <= 0 || frame_stamp_ms_ != stamp_ms || frame_R_.size() == 0) return false;
+    out->R = frame_R_;
+    // without the decimator's gain (2.4 MHz / bandwidth, shared_decimator.cpp): full scale = 1
+    const double gain = last_input_bw_hz_ > 0 ? static_cast<double>(SAMPLE_RATE) / last_input_bw_hz_ : 1.0;
+    out->power = frame_power_ / (gain * gain);
+    out->a = frame_a_;
+    out->b = frame_b_;
+    out->rate_hz = last_input_rate_hz_;
+    return true;
 }
 
 bool MUSICProcessor::publishFromCovariance(const Eigen::MatrixXcd& R) {

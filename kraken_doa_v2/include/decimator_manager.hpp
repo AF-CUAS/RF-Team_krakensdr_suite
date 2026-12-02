@@ -78,6 +78,7 @@ public:
         // fed each newly published MUSIC frame by the pipeline, read by the
         // doa_track broadcast on the uWS loop (it locks itself)
         doatrack::BearingTracker bearing_tracker;
+        int64_t raw_log_stamp = 0;   // last frame given to the raw DoA log (pipeline only)
 
         DecimatorInstance(int _id)
             : id(_id)

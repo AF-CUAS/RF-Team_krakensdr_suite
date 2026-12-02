@@ -21,6 +21,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include "signal_processing/bearing_tracker.hpp"
+#include "signal_processing/music_processor.hpp"
+
 struct sqlite3;
 struct sqlite3_stmt;
 
@@ -42,6 +45,23 @@ struct DoaRecord {
     double   gps_heading = 0.0, compass_heading = 0.0;
     std::string heading_sensor;    // "GPS" / "Compass"
     std::vector<double> spectrum;  // doa_log[i] + shift (>= 0), one value per angle
+};
+
+// One published MUSIC frame as the bearing tracker gets it (the pipeline
+// thread, no interval), for offline work on the filter: the SQLite recording's
+// `frames` table (LOG_RAW:1, docs/dev/doa-tracking.md "Raw frames").
+struct DoaRawFrame {
+    int64_t stamp_ms = 0;        // MUSIC result stamp (system_clock ms, when it was published)
+    int     decimator_id = 0;
+    int64_t freq_hz = 0;
+    float   az_deg = -1;         // MUSIC azimuth (counter-clockwise, array offset applied); < 0 = none
+    float   confidence = 0;
+    float   ratio = 0;           // eigenvalue ratio, linear
+    bool    have_cov = false;
+    MUSICProcessor::FrameInput in;
+    bool    tracked = false;     // the live tracker was on
+    bool    used = false;        // ... and accepted the frame
+    doatrack::Snapshot trk;      // its state just after
 };
 
 // True while the server is pulsing the noise source for a retune calibration;
@@ -110,6 +130,11 @@ public:
     void setFormatString(const std::string& s); // "csv" | "sqlite"
     void setFilename(const std::string& name);  // bare name; saved under doa_recordings/
 
+    void setRaw(bool on) { raw_.store(on, std::memory_order_relaxed); }  // SQLite only; next start()
+    // A recording takes raw frames now. pushRaw (pipeline threads) only queues.
+    bool rawActive() const { return raw_active_.load(std::memory_order_relaxed); }
+    void pushRaw(DoaRawFrame&& f);
+
     int  intervalMs() const { return interval_ms_.load(std::memory_order_relaxed); }
     bool isRunning() const  { return running_.load(std::memory_order_relaxed); }
     std::string filename() const;        // configured target filename
@@ -132,6 +157,9 @@ private:
     void closeSink();
     bool writeRecords(const std::vector<DoaRecord>& recs);  // CSV append or SQLite tx
     bool sqliteWriteRecord(const DoaRecord& rec);
+    bool writeRawFrames(const std::vector<DoaRawFrame>& frames);
+    bool writeRawConfig(int64_t now_ms);   // a `frame_config` row when the settings changed
+    void drainRaw(int64_t now_ms);
     void syncSink();          // force durable to disk (fsync / WAL checkpoint)
     void refreshFileBytes();
     void setError(const std::string& msg);
@@ -141,6 +169,19 @@ private:
     std::atomic<int>  interval_ms_{1000};          // 1 ms .. 60 s
     std::atomic<uint64_t> entry_count_{0};         // entries written this session
     std::atomic<uint64_t> file_bytes_{0};
+
+    // Raw frames (SQLite): queued by the pipeline threads, written by the logger thread
+    static constexpr size_t  RAW_QUEUE_MAX = 8192;
+    static constexpr int64_t RAW_DRAIN_MS = 100;
+    static constexpr int64_t RAW_CONFIG_MS = 1000;
+    std::atomic<bool> raw_{false};                 // configured
+    std::atomic<bool> raw_active_{false};          // this recording takes them
+    std::atomic<uint64_t> raw_count_{0}, raw_dropped_{0};
+    std::mutex raw_mtx_;
+    std::vector<DoaRawFrame> raw_queue_;
+    // logger thread only
+    int64_t last_drain_ms_ = 0, last_config_ms_ = 0, last_raw_error_ms_ = 0;
+    std::string last_config_;
 
     mutable std::mutex state_mtx_;                  // guards the strings below
     Format       format_ = Format::SQLITE;          // configured
@@ -167,6 +208,7 @@ private:
     // SQLite sink
     sqlite3*      db_ = nullptr;
     sqlite3_stmt* insert_stmt_ = nullptr;
+    sqlite3_stmt* raw_stmt_ = nullptr;
 };
 
 extern DoaLogger doa_logger;

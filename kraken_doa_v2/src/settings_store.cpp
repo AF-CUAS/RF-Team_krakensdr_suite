@@ -214,6 +214,7 @@ bool write_file_atomic(const char* path, const std::string& data) {
         // the target filename is transient and not persisted)
         {"log_interval_sec",         "LOG_INTERVAL:",             VType::NUMBER, "1"},
         {"log_format",               "LOG_FORMAT:",               VType::STRING, "sqlite"},
+        {"log_raw",                  "LOG_RAW:",                  VType::BOOL,   "0"},
         // Wideband board telemetry log (wb_board.hpp): on/off, seconds between
         // rows, days kept
         {"wb_log_enabled",           "WB_LOG_ENABLE:",            VType::BOOL,   "1"},

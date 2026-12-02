@@ -48,8 +48,9 @@ make -C plugins PLUGIN=<id>    # one plugin (a plugin that fails to compile only
 - Features: `src/digital/` (decoder engine, plugin processes),
   `saved_freqs`, `sf_scanner` / `sf_scan_plan`, `continuous_scanner`,
   `scanner_manager`, `recorder*` / `sigmf` / `playback`, `voice2text`,
-  `decoder_log`, `incidents` / `geo_*`, `rdf_engine` / `rdf_mapper`,
-  `talker_doa`, `vfo_level`, `array_cal`, `station_info`, `ai_*`.
+  `decoder_log`, `doa_logger` (DoA Recording; raw MUSIC frames),
+  `incidents` / `geo_*`, `rdf_engine` / `rdf_mapper`, `talker_doa`,
+  `vfo_level`, `array_cal`, `station_info`, `ai_*`.
 - `plugins/<id>/` decoders, `plugins/lib/` (libkrakendig), `plugins/sdk/`
   (plugin API `kraken_plugin.hpp` + `plugin_host.cpp`); the plugin guide is
   `plugins/SDK.md`.
@@ -226,7 +227,7 @@ the job's scratch directory (not committed). The established setup:
 | Decoder plugins (process model, registry); digital voice (codecs, incl. DAB+'s AAC library) | `decoder-plugins.md`, `digital-voice.md` |
 | Digital squelch; fixed-frequency decoders | `digital-squelch.md`, `fixed-frequency-decoders.md` |
 | DoA per talker (ID separation, packets, covariances) | `doa-per-talker.md` |
-| Bearing tracker for moving emitters (Kalman per VFO, coasting between bursts, `DOA_TRACK:`, `{"doa_track"}`, the map's Track layer; every filter constant tunable live: `DOA_TRACK_PARAMS:`, the MUSIC box's Tuning panel, a field tuning guide); its status, next steps and how to re-run its tests | `doa-tracking.md` |
+| Bearing tracker for moving emitters (Kalman per VFO, coasting between bursts, `DOA_TRACK:`, `{"doa_track"}`, the map's Track layer; every filter constant tunable live: `DOA_TRACK_PARAMS:`, the MUSIC box's Tuning panel, a field tuning guide); raw MUSIC frames in the DoA recording for offline filter work (`LOG_RAW:`); its status, next steps and how to re-run its tests | `doa-tracking.md` |
 | Plugins: ACARS, VDL Mode 2, ADS-B, AIS, ISM, LoRa, Pagers, RDS, DAB / DAB+, Radiosonde, FLARM / OGN, Digital TV, LTE / 5G NR, Pulse radar, 1030 MHz, UAT, DME, ILS / VOR, Analog FM IDs, 406 MHz, 121.5 MHz beacons, Wildlife | `plugin-acars.md`, `plugin-vdl2.md`, `plugin-adsb.md`, `plugin-ais.md`, `plugin-ism.md`, `plugin-lora.md`, `plugin-pagers.md`, `plugin-rds.md`, `plugin-dab.md`, `plugin-radiosonde.md`, `plugin-flarm.md`, `plugin-dtv.md`, `plugin-cells.md`, `plugin-radar.md`, `plugin-ssr1030.md`, `plugin-uat.md`, `plugin-dme.md`, `plugin-ils.md`, `plugin-analog-id.md`, `plugin-beacon406.md`, `plugin-beacon121.md`, `plugin-wildlife.md` |
 | Analog TV (PAL/NTSC luma + display); TEMPEST screen reconstruction (auto/manual video-mode detection, display, source DoA); deep-reconstruction plan | `plugin-analogtv.md`, `plugin-tempest.md`, `tempest-deep-plan.md` |
 | Plugin video display channel (`host.video_frame`, the per-VFO canvas) | `plugins/SDK.md` *Video frames* |

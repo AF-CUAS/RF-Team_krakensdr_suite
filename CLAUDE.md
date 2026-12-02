@@ -6,6 +6,11 @@ the 4-channel KerberosSDR and the KrakenSDR Wideband downconverter. The main
 target is the Raspberry Pi 4/5 (aarch64, NEON); it also builds for x86_64
 Linux, native Windows 10/11 (MSYS2 UCRT64) and macOS.
 
+**This team runs the suite on Linux only** (decided 2026-12-02): don't build
+or test for Windows, and don't list a missing Windows check as open work. The
+port's code stays, so keep the compat rules below when editing. The
+development machine may still be Windows: Linux builds and tests run in WSL.
+
 This file holds what every session needs. Details are in files that are not
 loaded up front - read the one for the area you are changing. The docs record
 measurements and decisions; when they disagree with the code, the code wins.
@@ -13,7 +18,7 @@ measurements and decisions; when they disagree with the code, the code wins.
 | Area | Read |
 |---|---|
 | heimdall: rules and invariants, then the internals (calibration, coherence recovery, pipeline, operating modes, drag retunes, calibration hold) | `heimdall_v2/CLAUDE.md`, then `heimdall_v2/docs/dev/` |
-| kraken_doa: rules, the command path, testing; then one file per feature (index at the end of its CLAUDE.md; in progress: `doa-tracking.md`, the drone bearing tracker) | `kraken_doa_v2/CLAUDE.md`, then `kraken_doa_v2/docs/dev/<topic>.md` |
+| kraken_doa: rules, the command path, testing; then one file per feature (index at the end of its CLAUDE.md; in progress: `doa-tracking.md`, the drone bearing tracker and the raw-frame log for tuning its Kalman filter, `LOG_RAW:`) | `kraken_doa_v2/CLAUDE.md`, then `kraken_doa_v2/docs/dev/<topic>.md` |
 | Writing, testing and licensing a decoder plugin | `kraken_doa_v2/plugins/SDK.md`, `kraken_doa_v2/plugins/<id>/README.md` |
 | run.sh / install.sh internals, Docker, logging, network access checks, git secret guards | `docs/dev/run-and-deploy.md` |
 | Windows port; the librtlsdr fork (WinUSB fixes, fast retunes, USB transfer counts) | `docs/dev/windows.md`, `docs/dev/librtlsdr-fork.md` |
@@ -151,10 +156,9 @@ mode unavailable). Every consumer masks the low byte.
 ### Portability
 - A Windows or macOS change must not alter the Linux build: platform code
   goes under the Makefiles' `WINDOWS` / `MACOS` conditionals and `_WIN32` /
-  `__APPLE__`. Check each changed file with MinGW (`g++ -fsyntax-only` with
-  the Windows flags) and for Linux glibc (`zig c++ -target
-  x86_64-linux-gnu -c`; zig 0.13's `-fsyntax-only` is broken). A Linux
-  regression is the main risk.
+  `__APPLE__`. Check each changed file for Linux glibc (a WSL / Linux
+  build, or `zig c++ -target x86_64-linux-gnu -c`; zig 0.13's
+  `-fsyntax-only` is broken). A Linux regression is the main risk.
 - Windows is LLP64 (`long` is 32-bit): Hz, epoch ms, byte counts and sample
   counters are `int64_t` / `long long`; use `llround`, `stoll`, `%lld` /
   `PRId64`.
