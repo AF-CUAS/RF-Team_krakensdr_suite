@@ -122,7 +122,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     KB; rasters transferred. Progress `pct` + `why` (used / slow / turning /
     dup / nopos / nohdg / nolobe)
 - Page (globals block: `lrUi` - localStorage `kraken_lr` {speed, follow,
-  track, lines (s: 0 off, 30, 120, 600, -1 all), lobe, heat, power, range
+  track, lines (s: 0 only the moment's, 30, 120, 600, -1 all), lobe, heat, power, range
   km, live, mission}, rebuilt field by field -, `lr` the log, `lrOpen`, `lrReady`;
   mapDrawNow -> `lrDraw` (after v2tLobeDraw: heat snapshot <= t, track -
   driven solid amber, to come dashed on a dark underlay, broken at pauses -,
@@ -285,6 +285,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   under the row: planned and flown bearing / range from the station, the
   distance off the plan, "DoA off by" (the row's bearing - truth's, or the
   plan's without truth)
+- **Lines** defaults to **Now** (2026-12-02): only the moment's bearing. The
+  2 min trail it defaulted to drew a fan of 15 km lines from a fixed station,
+  which the team took for a glitch; the trail is a choice (30 s ... All). A trail
+  saved before (no `linesV: 2` in kraken_lr) is not taken over
 - The lobe radius is `mapLobeR` (200 m on the ground, at least 40 px), so it zooms with the map
 - Tests (headless Edge on the WSL TEST build, every host but localhost
   unreachable): a 0,0 log with no station (message), then the station set

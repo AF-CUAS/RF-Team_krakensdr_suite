@@ -4440,11 +4440,12 @@ let vsWorker = null, vsJob = null, vsSeq = 0, vsWorkerErr = '', vsHovAt = null, 
 // mapDrawNow -> lrDraw reads them before that section is evaluated (lrReady)
 const lrUi = (() => {
   // (live: the live MUSIC DoA plots stay shown next to the replay's)
-  const d = {speed: 10, follow: true, track: true, lines: 120, lobe: true, heat: true, power: false, range: 10, live: false, mission: ''};
+  const d = {speed: 10, follow: true, track: true, lines: 0, linesV: 2, lobe: true, heat: true, power: false, range: 10, live: false, mission: ''};
   try {
     const s = JSON.parse(localStorage.getItem('kraken_lr') || '{}');
     if ([0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].includes(s.speed)) d.speed = s.speed;
-    if ([0, 30, 120, 600, -1].includes(s.lines)) d.lines = s.lines;
+    // (linesV: before 2 the trail was on by default and saved with every other setting)
+    if (s.linesV === 2 && [0, 30, 120, 600, -1].includes(s.lines)) d.lines = s.lines;
     for (const k of ['follow', 'track', 'lobe', 'heat', 'power', 'live']) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (Number.isInteger(s.range) && s.range >= 1 && s.range <= 50) d.range = s.range;
     if (typeof s.mission === 'string') d.mission = s.mission;
@@ -29008,7 +29009,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
   // to over days, a stop for lunch); a row stays "current" LR_HOLD
   const LR_GAP = 60000, LR_GAPC = 4000, LR_HOLD = 30000;
   const LR_SPEEDS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500];
-  const LR_LINES = [[0, 'Off'], [30, '30 s'], [120, '2 min'], [600, '10 min'], [-1, 'All']];
+  const LR_LINES = [[0, 'Now'], [30, '30 s'], [120, '2 min'], [600, '10 min'], [-1, 'All']];
   const LR_COL = '#fdd89e';   // the replay's colour (no VFO's: getDecimatorColor)
   const LR_MODES = ['GPS', 'compass', 'KrakenSDR', 'manual'];
   let lrWorker = null, lrLoadSeq = 0, lrJobSeq = 0, lrRaf = 0, lrLastDraw = 0, lrInfoAt = 0, lrInfoT = 0, lrScrub = null;
@@ -29507,7 +29508,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
         c.globalAlpha = 0.18; c.fillStyle = LR_COL; c.fill();
         c.globalAlpha = 1; c.strokeStyle = LR_COL; c.lineWidth = 1.8; c.stroke();
       }
-      if ((lrUi.lobe || lrUi.lines) && Number.isFinite(o.brg[ri])) {
+      if (Number.isFinite(o.brg[ri])) {
         const a = o.brg[ri] * Math.PI / 180, L2 = 2 * Math.max(mapW, mapH);
         c.globalAlpha = 1; c.strokeStyle = LR_COL; c.setLineDash([8, 5]); c.lineWidth = 2;
         c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + L2 * Math.sin(a), sy - L2 * Math.cos(a)); c.stroke();
@@ -29606,7 +29607,7 @@ sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
             <span class="lr-time" id="lr-time"></span><span class="lr-dim lr-pos" id="lr-pos"></span>
             <span class="lr-sp"></span>
             <button type="button" class="map-btn" id="lr-b-track" onclick="lrSet('track', !lrUi.track)" title="The vehicle's track: driven solid, still to come dashed. Click it to go to that moment">Track</button>
-            <label class="lr-dim" title="Bearing lines: each row's bearing from where it was taken, for the last …">Lines <select id="lr-lines" onchange="lrSet('lines', +this.value)">${LR_LINES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+            <label class="lr-dim" title="Bearing lines. Now: only the bearing of the moment shown; a time: also the earlier rows' bearings of the last …, older fainter">Lines <select id="lr-lines" onchange="lrSet('lines', +this.value)">${LR_LINES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
             <button type="button" class="map-btn" id="lr-b-lobe" onclick="lrSet('lobe', !lrUi.lobe)" title="The DoA lobe of the row shown, around the vehicle (the logged spectrum, turned by the heading - linear, like the MUSIC DoA plot)">Lobe</button>
             <button type="button" class="map-btn" id="lr-b-heat" onclick="lrSet('heat', !lrUi.heat)" title="Where the transmitter probably is, as known at that moment: the live mobile DF's heat map and estimate (95 % ellipse), worked out from the log in this browser">Heat</button>
             <label class="lr-dim" title="Half-width of the heat map's grid - the grid moves with the vehicle (and keeps a confident estimate inside), as the DF panel's Range">±<input type="number" id="lr-range" min="1" max="50" step="1" style="width:40px" onkeydown="if(event.key==='Enter'){event.target.blur()}" onchange="lrSetRange(this.value)"> km</label>
