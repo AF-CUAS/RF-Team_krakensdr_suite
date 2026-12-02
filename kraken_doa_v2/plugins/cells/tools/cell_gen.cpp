@@ -13,7 +13,7 @@
 //
 // Build (from kraken_doa_v2/plugins):
 //   g++ -std=c++20 -O2 -Icells -Isdk -I../external/pffft cells/tools/cell_gen.cpp lib/build/libkrakendig.a -o /tmp/cell_gen
-//       (pffft is in the lib; Windows: make builds cells/tools/build/cell_gen.exe)
+//       (pffft is in the lib)
 // Run:
 //   cell_gen [--secs 3] [--rf HZ] [--lte_off HZ] [--nr_off HZ] [--rxoff HZ] [--nrscs 15|30]
 //            [--nrb 25] [--load 0.3] [--ssbper 20] [--snr DB] [--radius M] [--seed N]

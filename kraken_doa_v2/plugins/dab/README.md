@@ -387,8 +387,6 @@ it with dlopen at first use, like the AMBE codec (mbelib). It looks for
 `$KRAKEN_AAC_LIB` first (`none` / `off` disables it), then
 
 - Linux / Raspberry Pi OS: `libfdk-aac.so.2`, `/usr/local/lib/libfdk-aac.so.2`, `libfdk-aac.so.1`;
-- Windows: `libfdk-aac-2.dll`, `fdk-aac.dll`, `libfdk-aac.dll` (next to the program, in the working directory or on the PATH);
-- macOS: `libfdk-aac.2.dylib`, `/opt/homebrew/lib/...`, `/usr/local/lib/...`.
 
 Install:
 
@@ -396,8 +394,6 @@ Install:
 |---|---|
 | Debian / Raspberry Pi OS | `sudo apt install libfdk-aac2` (Debian: the `non-free` component; Raspberry Pi OS normally has it). Older releases: `libfdk-aac1` (0.1.6) works too |
 | Ubuntu | `sudo apt install libfdk-aac2` (multiverse) |
-| Windows (MSYS2 UCRT64) | `pacman -S mingw-w64-ucrt-x86_64-fdk-aac`, then copy `/ucrt64/bin/libfdk-aac-2.dll` into the kraken_doa_v2 folder (or `KRAKEN_AAC_LIB=<path>`) |
-| macOS | `brew install fdk-aac` |
 | Docker | copy the host's `libfdk-aac.so.2` into `docker-data/codecs/` (the entrypoint sets `KRAKEN_AAC_LIB`) |
 
 The "Voice codec" fact and ⚙ Setup Settings → Decoders show its state,

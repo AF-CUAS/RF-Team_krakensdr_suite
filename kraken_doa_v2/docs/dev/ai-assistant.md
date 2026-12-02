@@ -303,6 +303,8 @@ the internet and writes / changes decoder plugins):
 - Gate unchanged: `ai/ai_config.json` `"enabled": true` only via `python3
   ai/kraken_ai.py setup` on the Pi; backend "command" (another CLI) gets the
   text only - no MCP, no tools, the last exchanges as context
+- HISTORY - the Windows port was removed on 2026-12-02; the two items below
+  describe code that is gone.
 - Windows (merge of 2026-10-20; `py -3 ai/kraken_ai.py setup` on the PC):
   the dock, MCP server, map_plot / map layers and conversations work
   (smoke-tested, below); capture_iq and the viewshed / path-loss tools are

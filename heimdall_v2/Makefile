@@ -5,29 +5,6 @@ CC = g++
 TARGET = heimdall
 CONFIG_HEADER = config.h
 
-# Windows: a native build with MSYS2's UCRT64 toolchain (MinGW-w64 GCC; see
-# ../WINDOWS.md) - run `make` in the UCRT64 shell, or ../build_windows.bat.
-# Everything Windows-specific in this Makefile is under WINDOWS; the Linux
-# build is unchanged.
-WINDOWS := $(if $(findstring mingw,$(shell $(CC) -dumpmachine 2>/dev/null)),1,)
-ifeq ($(WINDOWS),1)
-TARGET = heimdall.exe
-# linked to a temporary name, then moved: Windows can't overwrite a running
-# exe, MSYS2's mv moves the busy one aside (a rebuild while the stack runs)
-LINK_TMP = .tmp
-endif
-
-# macOS (Apple clang + Homebrew: eigen, openssl@3, libusb, cmake, pkg-config -
-# `make deps-macos`): the Linux build plus the shims of mac/posix_compat.h
-# (force-included) and Homebrew's keg-only OpenSSL. Everything macOS-specific
-# is under MACOS.
-MACOS := $(if $(filter Darwin,$(shell uname -s)),1,)
-ifeq ($(MACOS),1)
-# one deployment target for everything (this macOS version, as CMake picks
-# it for librtlsdr / liquid-dsp): no "built for newer macOS" link warnings
-export MACOSX_DEPLOYMENT_TARGET ?= $(shell sw_vers -productVersion | cut -d. -f1-2)
-endif
-
 # Source files organized by module
 CORE_SOURCES = src/core/utils.cpp src/core/settings.cpp src/core/forward_comp.cpp src/core/status_dashboard.cpp \
                src/core/platform.cpp src/core/fs_compat.cpp src/core/version_info.cpp src/core/run_capture.cpp
@@ -48,12 +25,6 @@ FLAGS_STAMP = $(BUILD_DIR)/.flags
 # FFTW 2026-10-17) - the correlation FFTs (src/dsp/fft_plan.cpp)
 PFFFT_OBJECTS = $(BUILD_DIR)/pffft/pffft.o $(BUILD_DIR)/pffft/pffft_common.o
 OBJECTS = $(SOURCES:src/%.cpp=$(BUILD_DIR)/%.o) $(PFFFT_OBJECTS)
-# Windows: process setup (binary file mode, timers, Winsock - win/win_init.cpp)
-# and the manifest (UTF-8 code page, long paths) in every exe
-ifeq ($(WINDOWS),1)
-WIN_OBJECTS = $(BUILD_DIR)/win/win_init.o $(BUILD_DIR)/win/app_res.o
-OBJECTS += $(WIN_OBJECTS)
-endif
 
 # Check if uWebSockets is installed
 UWS_EXISTS := $(shell test -d uWebSockets && echo yes || echo no)
@@ -130,9 +101,7 @@ endif
 # rtlsdr_finish_tune; 00606c0 has none). A clone from before is
 # fast-forwarded to its upstream (git fetch + merge --ff-only - what
 # install.sh's `git pull --ff-only` does); local changes the merge would
-# overwrite stop it and are never discarded (Windows only: a librtlsdr.c
-# this Makefile once patched with win/librtlsdr-windows.patch, bd357dd's
-# fixes - the patch is gone - is restored first). The working librtlsdr.c is
+# overwrite stop it and are never discarded. The working librtlsdr.c is
 # checked on every make (RTLSDR_CHECK), so a library built from an older
 # tree is never linked: while it lacks the mark, every make tries the update
 # and stops with instructions if that fails (offline, detached HEAD - e.g. a
@@ -157,30 +126,6 @@ else ifneq ($(RTLSDR_HEAD),$(shell cat $(RTLSDR_TRIED) 2>/dev/null))
 RTLSDR_UPDATE = rtlsdr-update
 endif
 endif
-endif
-endif
-# Windows: the fork's CMake names the static library librtlsdr_static.a there
-# (librtlsdr.a would be its DLL's import library); libusb reaches the dongles
-# through the WinUSB driver (installed per dongle with Zadig, ../WINDOWS.md).
-# The fork's rtl_* tools need gnu17 + sys/time.h with GCC 15+ (C23 default).
-ifeq ($(WINDOWS),1)
-RTLSDR_LIB  = $(RTLSDR_DIR)/build/src/librtlsdr_static.a
-RTLSDR_CMAKE_FLAGS = -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DLINK_RTLTOOLS_AGAINST_STATIC_LIB=ON \
-    -DCMAKE_C_FLAGS="-std=gnu17 -include sys/time.h -Wno-error=incompatible-pointer-types" \
-    -DCMAKE_EXE_LINKER_FLAGS=-static
-# The rtl_* tools (rtl_test / rtl_eeprom, ../windows/build.sh) static too: the
-# fork's FindLibUSB finds libusb's DLL import library and links it by its full
-# path, which -static doesn't change - the tools needed MSYS2's
-# libusb-1.0.dll. -ULIBUSB_FOUND: with LIBUSB_FOUND cached FindLibUSB skips
-# everything, its -DHAVE_LIBUSB_* defines too, so a reconfigure of an existing
-# build dir compiled the library without them (unlike a fresh one); it is
-# also what makes FindLibUSB take the path below
-RTLSDR_CMAKE_FLAGS += -ULIBUSB_FOUND \
-    -DLIBUSB_LIBRARIES:FILEPATH=$(shell pkg-config --variable=libdir libusb-1.0)/libusb-1.0.a
-# a build dir configured with the import library (before the line above) is
-# configured again
-ifneq ($(shell grep -s '^LIBUSB_LIBRARIES:' $(RTLSDR_DIR)/build/CMakeCache.txt | grep 'dll\.a'),)
-RTLSDR_RECONFIGURE = rtlsdr-reconfigure
 endif
 endif
 # Every platform: the library is rebuilt when the fork's sources change (a
@@ -211,59 +156,16 @@ endif
 # Add SSL if available (optional for uWebSockets)
 LDFLAGS += -lssl -lcrypto
 
-# macOS: Apple clang has no -fcx-fortran-rules (GCC only) - mac/fast_complex.h
-# takes libc++'s inf / NaN recovery out of std::complex * and norm instead;
-# OpenSSL from Homebrew is keg-only (not in the default search paths)
-ifeq ($(MACOS),1)
-    CFLAGS := $(filter-out -fcx-fortran-rules,$(CFLAGS)) -include mac/posix_compat.h -include mac/fast_complex.h
-    OPENSSL_PREFIX := $(or $(shell brew --prefix openssl@3 2>/dev/null),/usr/local/opt/openssl@3)
-    CFLAGS += -I$(OPENSSL_PREFIX)/include
-    LDFLAGS += -L$(OPENSSL_PREFIX)/lib -framework IOKit -framework CoreFoundation
-endif
-
 # Architecture detection
 ARCH := $(shell uname -m)
-# macOS on Apple Silicon says arm64 (Linux: aarch64) - the same 64-bit ARM
-# with NEON. `override`: also when ARCH=arm64 is given on the command line
-ifeq ($(ARCH),arm64)
-override ARCH := aarch64
-endif
-# the aarch64 CPU flag: this CPU (-mcpu=native) - except on macOS, where
-# older Apple clang rejects "native" on arm64 and its default target is
-# already the M1 (NEON, dot product, fp16); `make MAC_CPU=-mcpu=apple-m2`
-# for a newer chip's extras
-MAC_CPU ?=
 AARCH64_CPU = -mcpu=native
-ifeq ($(MACOS),1)
-AARCH64_CPU = $(MAC_CPU)
-endif
 
 # pffft is C (CC above is g++): built with gcc, its SIMD named explicitly on
 # ARM - without -DPFFFT_ENABLE_NEON it silently builds its scalar code
 PFFFT_CC = gcc
 PFFFT_CFLAGS = -O3 -Wno-unused-parameter
 
-ifeq ($(WINDOWS),1)
-    # An exe that runs on other PCs too: AVX2 (x86-64-v3, Haswell / Zen and
-    # later) rather than -march=native (this build machine's AVX-512 crashes
-    # elsewhere with an illegal instruction); `make WIN_MARCH=-march=native`
-    # for this PC only. -muse-unaligned-vector-move: GCC can't align the
-    # stack to 32 bytes on Win64 (GCC bug 54412), so an AVX spill with an
-    # aligned move could fault - the assembler emits unaligned moves instead
-    # (no cost on these CPUs).
-    WIN_MARCH ?= -march=x86-64-v3 -mtune=generic
-    CFLAGS += -O3 $(WIN_MARCH) -Wa,-muse-unaligned-vector-move
-    PFFFT_CFLAGS += $(WIN_MARCH) -Wa,-muse-unaligned-vector-move
-    # Windows 10+ API, windows.h without min/max macros and GDI (its ERROR
-    # macro), M_PI & co. under -std=c++20, 64-bit off_t / stat sizes, libuv
-    # under uSockets, and the POSIX functions MinGW lacks (win/posix_compat.h,
-    # force-included)
-    # PFFFT_STATIC_DEFINE: pffft.h otherwise declares its API dllimport on _WIN32
-    CFLAGS += -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00 -DWIN32_LEAN_AND_MEAN -DNOMINMAX -DNOGDI \
-              -D_USE_MATH_DEFINES -D_FILE_OFFSET_BITS=64 -DLIBUS_USE_LIBUV -DPFFFT_STATIC_DEFINE \
-              -include win/posix_compat.h
-    PFFFT_CFLAGS += -DPFFFT_STATIC_DEFINE
-else ifeq ($(ARCH),aarch64)
+ifeq ($(ARCH),aarch64)
     # -mcpu=native: this CPU's instructions AND its tuning (a Pi 5: Cortex-A76,
     # LSE atomics inline; it was -march=armv8-a -mtune=cortex-a72, the Pi 4's
     # core). Like kraken_doa and the plugins, the build then runs only on the
@@ -280,14 +182,6 @@ else
     CFLAGS += -O2
 endif
 
-# Windows: one self-contained exe (no MSYS2 DLLs needed to run it) - static
-# libstdc++ / winpthread / libusb / libuv (uSockets' event loop there: no
-# epoll) / OpenSSL / zlib, plus the Windows system libraries they use
-ifeq ($(WINDOWS),1)
-    LDFLAGS = -static $(RTLSDR_LIB) $(shell pkg-config --static --libs libusb-1.0 libuv) \
-              -lssl -lcrypto -lz -lws2_32 -lcrypt32 -lbcrypt -lgdi32 -luser32 -ladvapi32 \
-              -lwinmm -lavrt -lsetupapi -lhid -lpthread
-endif
 
 # Default target
 all: check-deps $(TARGET)
@@ -352,28 +246,17 @@ $(BUILD_DIR)/pffft/%.o: external/pffft/%.c external/pffft/pffft.h external/pffft
 	@mkdir -p $(dir $@)
 	$(PFFFT_CC) $(PFFFT_CFLAGS) -c $< -o $@
 
-# Windows process setup + manifest resource (see WIN_OBJECTS)
-$(BUILD_DIR)/win/win_init.o: win/win_init.cpp win/posix_compat.h $(FLAGS_STAMP) | $(BUILD_DIR)
-	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
-
-$(BUILD_DIR)/win/app_res.o: win/app.rc win/app.manifest | $(BUILD_DIR)
-	@mkdir -p $(dir $@)
-	windres --include-dir win -O coff $< -o $@
-
 # The compiler flags the objects were built with (every platform). Rewritten
 # (and so newer than every object) only when they differ, so a flags change
-# recompiles everything, not only the files that changed - e.g. `make
-# WIN_MARCH=-march=x86-64-v2` for a CPU without AVX2 (the objects of the
-# default x86-64-v3 build would otherwise stay in the exe and still crash
-# there), or new optimisation flags reaching an existing build
+# recompiles everything, not only the files that changed (new optimisation
+# flags reaching an existing build)
 # "native" names no CPU: the same flags text stands for different instruction
 # sets on a Pi 4 (Cortex-A72) and a Pi 5 (A76: LSE atomics, dot product), so a
 # tree whose objects were built on another kind of CPU (a copied folder, an SD
 # card moved to another Pi) looked up to date and died with "Illegal
 # instruction" (status 132). The stamp therefore also names this machine's
 # CPU(s) - /proc/cpuinfo's "CPU part" (ARM) / "model name" (x86) - whenever
-# the flags say native; no /proc/cpuinfo (macOS) = nothing added
+# the flags say native
 HOST_CPU :=
 ifneq ($(findstring native,$(CC) $(CFLAGS) | $(PFFFT_CC) $(PFFFT_CFLAGS)),)
 HOST_CPU := $(shell sed -n -E 's/^(CPU part|model name)[[:space:]]*:[[:space:]]*//p' /proc/cpuinfo 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr -c 'A-Za-z0-9._\n-' '_' | paste -sd+ -)
@@ -389,7 +272,7 @@ $(FLAGS_STAMP):
 .PHONY: flags-changed
 flags-changed:
 # forcing prerequisite of the fork's library: configure its build dir again
-# (every platform: the -DHAVE_LIBUSB_* check above; Windows: the import library)
+# (the -DHAVE_LIBUSB_* check above)
 .PHONY: rtlsdr-reconfigure
 rtlsdr-reconfigure:
 # forcing prerequisites of the fork's library (every platform, see RTLSDR_FIX_MARK)
@@ -398,7 +281,7 @@ rtlsdr-update rtlsdr-check:
 
 # Auto-generated header dependencies (one .d per object, alongside the .o).
 # Leading '-' silences the harmless "no such file" on the very first build.
--include $(filter-out $(PFFFT_OBJECTS:.o=.d) $(WIN_OBJECTS:.o=.d),$(OBJECTS:.o=.d))
+-include $(filter-out $(PFFFT_OBJECTS:.o=.d),$(OBJECTS:.o=.d))
 
 # Build the target
 $(TARGET): $(OBJECTS) $(CONFIG_HEADER) $(RTLSDR_LIB) | check-uws
@@ -407,11 +290,8 @@ $(TARGET): $(OBJECTS) $(CONFIG_HEADER) $(RTLSDR_LIB) | check-uws
 	@echo "Architecture: $(ARCH)"
 	@echo "Modules: core, sdr, dsp (with Eigen), net, web"
 	$(CC) $(CFLAGS) -IuWebSockets/src -IuWebSockets/uSockets/src \
-	    -o $(TARGET)$(LINK_TMP) $(OBJECTS) \
+	    -o $(TARGET) $(OBJECTS) \
 	    uWebSockets/uSockets/*.o $(LDFLAGS)
-ifeq ($(WINDOWS),1)
-	@mv -f $(TARGET)$(LINK_TMP) $(TARGET)
-endif
 	@echo "Build complete - Using eigenvalue decomposition for phase calibration!"
 	@echo "Modular architecture with $(words $(SOURCES)) source files"
 	@echo "Run with: ./$(TARGET)"
@@ -419,8 +299,6 @@ endif
 # Build the fork's static library (only that target - install.sh builds and
 # installs the rtl_* tools). Clones the fork if ../librtlsdr is missing or is
 # the empty placeholder directory (git clone refuses a non-empty one).
-# (core.autocrlf=false: Git for Windows would check its scripts out with
-# CRLF line ends; no effect elsewhere)
 $(RTLSDR_LIB): $(RTLSDR_SRCS) $(RTLSDR_CHECK) $(RTLSDR_UPDATE) $(RTLSDR_RECONFIGURE)
 	@if [ ! -f $(RTLSDR_DIR)/CMakeLists.txt ]; then \
 	    echo "KrakenSDR librtlsdr fork not found - cloning into $(RTLSDR_DIR)"; \
@@ -430,9 +308,6 @@ $(RTLSDR_LIB): $(RTLSDR_SRCS) $(RTLSDR_CHECK) $(RTLSDR_UPDATE) $(RTLSDR_RECONFIG
 	    echo "Updating the librtlsdr fork in $(RTLSDR_DIR) (it predates krakenrf/librtlsdr 578b43d)"; \
 	    if git -C $(RTLSDR_DIR) fetch -q && git -C $(RTLSDR_DIR) grep -q $(RTLSDR_FIX_MARK) '@{u}' -- src/librtlsdr.c 2>/dev/null && \
 	       git -C $(RTLSDR_DIR) merge-base --is-ancestor HEAD '@{u}'; then \
-	        if [ "$(WINDOWS)" = 1 ] && git -C $(RTLSDR_DIR) diff HEAD -- src/librtlsdr.c | grep -q librtlsdr-windows.patch; then \
-	            git -c core.autocrlf=false -C $(RTLSDR_DIR) checkout -- src/librtlsdr.c || exit 1; \
-	        fi; \
 	        git -c core.autocrlf=false -C $(RTLSDR_DIR) merge -q --ff-only '@{u}' || true; \
 	    fi; \
 	    git -C $(RTLSDR_DIR) grep -q $(RTLSDR_FIX_MARK) HEAD -- src/librtlsdr.c || { \
@@ -446,11 +321,7 @@ $(RTLSDR_LIB): $(RTLSDR_SRCS) $(RTLSDR_CHECK) $(RTLSDR_UPDATE) $(RTLSDR_RECONFIG
 	@touch $(RTLSDR_LIB)   # newer than RTLSDR_SRCS also when nothing recompiled
 
 # Install uWebSockets
-# Windows: uSockets on libuv (no epoll there), without LTO
 USOCKETS_FLAGS = WITH_SSL=0
-ifeq ($(WINDOWS),1)
-USOCKETS_FLAGS = WITH_SSL=0 WITH_LIBUV=1 WITH_LTO=0 CC=gcc
-endif
 install-uws:
 	@if [ ! -d uWebSockets ]; then \
 		echo "Installing uWebSockets $(UWS_COMMIT) locally..."; \
@@ -503,10 +374,6 @@ deps-arch:
 	    git \
 	    make \
 	    openssl
-
-# For macOS (Homebrew)
-deps-macos:
-	brew install cmake libusb eigen openssl@3 pkg-config
 
 # Clean build artifacts
 clean:
@@ -597,7 +464,6 @@ help:
 	@echo "  deps             - Install system dependencies (Debian/Ubuntu)"
 	@echo "  deps-fedora      - Install dependencies for Fedora/RHEL"
 	@echo "  deps-arch        - Install dependencies for Arch Linux"
-	@echo "  deps-macos       - Install dependencies for macOS (Homebrew)"
 	@echo "  clean            - Remove build artifacts"
 	@echo "  distclean        - Remove everything including uWebSockets"
 	@echo "  rebuild          - Clean and rebuild"
@@ -622,4 +488,4 @@ help:
 	@echo "Modules: $(words $(SOURCES)) source files"
 	@echo ""
 
-.PHONY: all check-deps check-uws check-eigen install-uws deps deps-fedora deps-arch deps-macos clean distclean rebuild run status debug help
+.PHONY: all check-deps check-uws check-eigen install-uws deps deps-fedora deps-arch clean distclean rebuild run status debug help

@@ -137,7 +137,7 @@ void load() {
     std::string line;
     bool first_line = true;
     while (std::getline(f, line)) {
-        // A UTF-8 byte-order mark (Windows editors - Notepad - save one) would
+        // A UTF-8 byte-order mark would
         // otherwise be part of the first key, which was then silently ignored
         if (first_line) {
             first_line = false;

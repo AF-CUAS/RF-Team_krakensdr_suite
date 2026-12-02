@@ -7,7 +7,7 @@
 
 #include "networking/gpsd_client.hpp"
 #include "config.hpp"
-#include "utils/net_compat.hpp"   // sockets: BSD on Linux, Winsock on Windows
+#include "utils/net_compat.hpp"
 
 #include <sys/types.h>
 #include <sys/time.h>
@@ -114,16 +114,6 @@ int gpsd_port() {
     return GPSD_PORT;
 }
 
-#ifdef _WIN32
-// 127.x / ::1 - a refused connect there can't be a lost SYN
-bool is_loopback(const struct sockaddr* a) {
-    if (a->sa_family == AF_INET)
-        return (ntohl(reinterpret_cast<const sockaddr_in*>(a)->sin_addr.s_addr) >> 24) == 127;
-    if (a->sa_family == AF_INET6)
-        return IN6_IS_ADDR_LOOPBACK(&reinterpret_cast<const sockaddr_in6*>(a)->sin6_addr);
-    return false;
-}
-#endif
 
 // Open a TCP connection to gpsd with a bounded connect timeout. Returns the fd
 // (with a read timeout already applied) or -1 on failure.
@@ -142,18 +132,6 @@ int connect_gpsd(const char* host, int port) {
         fd = sock_socket(ai->ai_family, ai->ai_socktype | SOCK_CLOEXEC, ai->ai_protocol);
         if (fd < 0) continue;
 
-#ifdef _WIN32
-        // Windows: Winsock leaves errno alone (the EINPROGRESS test below
-        // never matched, so no connect ever completed) and reports a refused
-        // connect in select()'s EXCEPT set, not the write set -
-        // sock_connect_timeout handles both and leaves the socket blocking.
-        // There is no native gpsd for Windows, so a local one is usually not
-        // running: refused at once instead of after ~2 s of SYN retries (a
-        // remote gpsd via KRAKEN_GPSD_HOST, or one in WSL, works).
-        if (is_loopback(ai->ai_addr)) sock_loopback_fast_refuse(fd);
-        if (sock_connect_timeout(fd, ai->ai_addr, static_cast<socklen_t>(ai->ai_addrlen), 2000) == 0)
-            break;  // connected
-#else
         // Non-blocking connect with a select() timeout so an unreachable host
         // can't wedge the thread.
         int flags = fcntl(fd, F_GETFL, 0);
@@ -178,7 +156,6 @@ int connect_gpsd(const char* host, int port) {
                 }
             }
         }
-#endif
         sock_close(fd);
         fd = -1;
     }

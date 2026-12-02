@@ -35,10 +35,6 @@
 #include <map>
 #include <set>
 #include <mutex>
-#ifdef _WIN32
-#include <filesystem>
-#include <system_error>
-#endif
 
 using namespace std;
 using namespace std::chrono;
@@ -637,16 +633,6 @@ string MessageBuilders::build_system_status_message() {
     // heimdall's antenna bias tees, from its control-port status (antenna_bias.hpp;
     // state "none" / "old" when it isn't there or doesn't have them)
     json << ",\"antenna_bias\":" << antbias::state_json();
-#ifdef _WIN32
-    // running from the source folder (kraken_doa_v2/Makefile in the cwd) or
-    // from a package (windows/package.sh: no sources, Makefile or MSYS2) -
-    // the UI's build steps differ. Once: the cwd doesn't change
-    static const bool source_tree = [] {
-        std::error_code ec;
-        return std::filesystem::is_regular_file("Makefile", ec);
-    }();
-    json << ",\"source_tree\":" << (source_tree ? "true" : "false");
-#endif
 
     // KerberosSDR support mode (heimdall --kerberos): calibration is manual,
     // so the UI must warn when the server is uncalibrated or the calibration

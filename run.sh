@@ -720,19 +720,8 @@ run_headless() {
     say "${GRN}Stack is up.${RST} Logs are errors-only (HEIMDALL_VERBOSE_LOG=1 /"
     say "KRAKEN_DOA_VERBOSE_LOG=1 for full output). Press ${BOLD}Ctrl+C${RST} to stop everything."
     echo "-------------------------------------------------------------------------------"
-    if [[ "$(uname -s)" == Darwin ]]; then
-        # BSD tail has no --pid: follow the logs until heimdall ends
-        # (disowned: its end is no "Terminated" job notice)
-        tail -n 0 -F "$hlog" "$klog" &
-        tpid=$!
-        disown "$tpid" 2>/dev/null
-        while kill -0 "$hpid" 2>/dev/null; do sleep 1; done
-        kill "$tpid" 2>/dev/null
-        tpid=""
-    else
-        tail -n 0 -F --pid="$hpid" "$hlog" "$klog" &
-        wait "$!" 2>/dev/null || true
-    fi
+    tail -n 0 -F --pid="$hpid" "$hlog" "$klog" &
+    wait "$!" 2>/dev/null || true
     # Heimdall ended. Pass its status on (it exits 0 after a clean signal
     # shutdown, 1 on a startup failure, 128+N when killed by signal N): this
     # used to return 0 even after a crash, so a container restart policy or

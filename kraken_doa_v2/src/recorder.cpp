@@ -152,12 +152,6 @@ bool write_file(const std::string& path, const std::string& data) {
 }
 
 uint64_t mem_available() {
-#if defined(_WIN32) || defined(__APPLE__)
-    // no /proc/meminfo: GlobalMemoryStatusEx's available physical memory /
-    // the Mach VM statistics (without it the memory buffer fell to its 64 MB
-    // floor)
-    return fs_mem_available();
-#else
     std::ifstream f("/proc/meminfo");
     std::string k;
     uint64_t v;
@@ -165,7 +159,6 @@ uint64_t mem_available() {
     while (f >> k >> v >> unit)
         if (k == "MemAvailable:") return v * 1024;
     return 0;
-#endif
 }
 
 // --- settings ---------------------------------------------------------------------
@@ -1077,15 +1070,7 @@ std::string item_path_locked(const std::string& name) {
 // fs_same_name: on Windows "iq_x" names the folder "IQ_x" too
 bool being_recorded_locked(const std::string& name) {
     if (g_iq && fs_same_name(g_iq->name, name)) return true;
-#ifdef _WIN32
-    // the running audio recording's name = its status' first "name"
-    const std::string aj = detail::audio_status_json();
-    const size_t a = aj.find("\"name\":\"");
-    const size_t b = a == std::string::npos ? std::string::npos : aj.find('"', a + 8);
-    return b != std::string::npos && fs_same_name(aj.substr(a + 8, b - a - 8), name);
-#else
     return detail::audio_status_json().find("\"name\":\"" + json_escape(name) + "\"") != std::string::npos;
-#endif
 }
 
 std::string delete_locked(const std::string& name) {
@@ -1111,11 +1096,6 @@ std::string delete_locked(const std::string& name) {
         }
         closedir(d);
     }
-#ifdef _WIN32
-    // Windows can't delete a file another program has open (a download being
-    // sent, a media player, Explorer's preview) - not "other files"
-    if (in_use) return "a file of the recording is in use (a download, a player?) - try again later";
-#endif
     if (rmdir(p.c_str()) != 0) return "deleted the recording's files; the folder holds other files and was kept";
     return "";
 }
@@ -1347,23 +1327,6 @@ bool handle_command(std::string_view m, std::string* err, std::string* applied) 
         std::string d = fs_normalize_dir(val(13));
         if (d.empty()) d = DEFAULT_DIR;
         if (d.size() > 400 || d.find('\n') != std::string::npos) return *err = "bad folder", false;
-#ifdef _WIN32
-        // characters no Windows file name can hold (':' only after a drive letter)
-        if (d.find_first_of("*?\"<>|") != std::string::npos || (d.find(':') != std::string::npos && d.find(':') != 1) ||
-            d.find(':', 2) != std::string::npos)
-            return *err = "bad folder: Windows folder names can't hold * ? \" < > | :", false;
-        // a share: Windows would sign in to the host a page names, as this
-        // user (fs_compat.hpp). The settings replay too: a stored share
-        // leaves the default folder
-        if (fs_is_network_path(d)) {
-            const char* e = getenv("KRAKEN_ALLOW_NETWORK_DIRS");
-            if (!e || std::string(e) != "1") {
-                std::cerr << "Recorder: folder " << d << " refused - a network share" << std::endl;
-                return *err = "bad folder: network shares (\\\\server\\share) are refused - map the share to a drive letter, "
-                              "or start kraken_doa with KRAKEN_ALLOW_NETWORK_DIRS=1", false;
-            }
-        }
-#endif
         if (d != g_set.dir) {
             if (!SettingsStore::sandboxed() && !diskutil::mkdirs(diskutil::absolute(d))) return *err = "can't create the folder " + d, false;
             g_set.dir = d;

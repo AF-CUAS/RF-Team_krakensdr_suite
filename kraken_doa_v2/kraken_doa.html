@@ -660,14 +660,6 @@ body:not(.mode-independent) .indep-only {display:none !important}
 body.mode-independent .not-indep {display:none !important}
 body.mode-wideband .doa-panel, body.mode-independent .doa-panel {display:none !important}
 body.mode-independent #fp, body.mode-independent #wf-container, body.mode-independent #fp-split {display:none !important}
-/* The receiver's OS (system_status.platform, setServerOs): a text naming
-   Linux commands or the Pi has a Windows twin; an older backend that doesn't
-   say = Linux */
-body:not(.os-windows) .os-win {display:none !important}
-body.os-windows .os-lin {display:none !important}
-/* a Windows text in two forms: the source folder's build steps (os-win-src)
-   and a package's (os-win-pkg: windows/package.sh, no sources - serverPkg) */
-body.win-pkg .os-win-src, body:not(.win-pkg) .os-win-pkg {display:none !important}
 #indep-grid {display:none}
 /* rows of up to 3 panes (5 tuners = 3 + 2), the last row centered; pane
    size set by panesLayout() through --pane-w / --pane-h */
@@ -2635,7 +2627,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
     <!-- Station Information -->
     <div class="sb-section" data-sb="station">
       <div class="sb-header" onclick="toggleSection(this)">
-        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-antenna"/></svg><span>Station Information</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Callsign &amp; location are published to DOA_value.html and the API. <b>Mobile App</b> takes location from a phone app (pending — reports 0's for now); <b>Static</b> uses the values above; <span class="os-lin"><b>KrakenPi GPS</b> uses the gpsd-connected receiver.</span><span class="os-win"><b>Receiver GPS</b> uses gpsd - Windows has none of its own: a gpsd on the network (KRAKEN_GPSD_HOST).</span></span></span></h3>
+        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-antenna"/></svg><span>Station Information</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Callsign &amp; location are published to DOA_value.html and the API. <b>Mobile App</b> takes location from a phone app (pending — reports 0's for now); <b>Static</b> uses the values above; <b>KrakenPi GPS</b> uses the gpsd-connected receiver.</span></span></h3>
         <span class="sb-toggle"></span>
       </div>
       <div class="sb-content">
@@ -2674,7 +2666,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
         <!-- GPS (gpsd): the fix and what the receiver reports - updateGpsStatus() -->
         <div class="sec" id="gps-sec">
           <div class="ctrl-row">
-            <label>GPS<span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Location &amp; heading come from gpsd. A compass heading is used when the receiver provides one; otherwise heading is inferred from movement (course over ground). With no GPS, all values are 0.<span class="os-win"> Windows has no gpsd of its own: set KRAKEN_GPSD_HOST (and KRAKEN_GPSD_PORT) to one on the network, or use a Static location.</span></span></span></label>
+            <label>GPS<span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Location &amp; heading come from gpsd. A compass heading is used when the receiver provides one; otherwise heading is inferred from movement (course over ground). With no GPS, all values are 0.</span></span></label>
             <span class="cv" id="gps-status-cv">
               <span id="gps-dot" style="color:#707883">&#9679;</span>
               <span id="gps-status-text">No GPS</span>
@@ -2755,7 +2747,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
     <!-- DoA Recording (doa_logger.cpp): bearings to a file. Not the 📼 recorder below (IQ / audio) -->
     <div class="sb-section coh-only" data-sb="doa-recording">
       <div class="sb-header" onclick="toggleSection(this)">
-        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>DoA Recording</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Logs the <b>DoA results</b> (bearing, confidence and the lobe of every VFO) to a file <b>on this device's disk</b> (<span class="os-lin">the KrakenPi</span><span class="os-win">the receiver's computer</span>), not your browser - for IQ samples or audio use the <b>IQ &amp; Audio Recorder</b>. <b>Legacy CSV</b> matches DOA_value.html line-for-line; <b>SQLite</b> is a compact, app-readable database for plotting on a map - <b>Replay</b> under Saved Recordings plays one back on this page's map (track, bearings, heat map); <b>Upload</b> adds a log from this computer (one from another KrakenSDR or the Android app) to the list, kept on the receiver for every page. The interval applies to both formats; below the actual DoA data rate it logs at the data rate, and duplicate frames are never written. <b>Raw frames</b> (SQLite) adds every MUSIC frame with its covariance and the bearing tracker's output, for testing tracking filters offline.</span></span></h3>
+        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>DoA Recording</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Logs the <b>DoA results</b> (bearing, confidence and the lobe of every VFO) to a file <b>on this device's disk</b> (the KrakenPi), not your browser - for IQ samples or audio use the <b>IQ &amp; Audio Recorder</b>. <b>Legacy CSV</b> matches DOA_value.html line-for-line; <b>SQLite</b> is a compact, app-readable database for plotting on a map - <b>Replay</b> under Saved Recordings plays one back on this page's map (track, bearings, heat map); <b>Upload</b> adds a log from this computer (one from another KrakenSDR or the Android app) to the list, kept on the receiver for every page. The interval applies to both formats; below the actual DoA data rate it logs at the data rate, and duplicate frames are never written. <b>Raw frames</b> (SQLite) adds every MUSIC frame with its covariance and the bearing tracker's output, for testing tracking filters offline.</span></span></h3>
         <span class="sb-toggle"></span>
       </div>
       <div class="sb-content">
@@ -2813,7 +2805,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
     <!-- 📼 IQ & Audio Recorder (recorder.cpp, recorder_audio.cpp; playback: playback.cpp) - all modes -->
     <div class="sb-section" data-sb="recorder" id="iqr-section">
       <div class="sb-header" onclick="toggleSection(this)">
-        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-tape"/></svg><span>IQ &amp; Audio Recorder</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Records to <b>this device's disk</b> (<span class="os-lin">the KrakenPi</span><span class="os-win">the receiver's computer</span>):<br><b>IQ</b> (coherent mode): the raw samples of <b>every antenna</b>, phase-calibrated - the whole 2.4 MHz (as heimdall sends it, 2 bytes per sample per antenna: 24 MB/s with 5 antennas) or just one VFO's band (much smaller). Saved in the open <b>SigMF</b> format: one recording per antenna + a collection file tying them together, in one folder; downloaded as one <code>.sigmf</code> archive. <b>Open</b> plays a recording back through the receiver - spectrum, VFOs, decoders, DoA, the map - as if the antennas picked it up again.<br><b>Audio</b>: what one or more VFOs demodulate (their demod - NBFM / AM / WBFM - or with demod <i>Digital</i> their decoder's voice), a WAV or Opus file per VFO.<br><br>A recording stops at its time limit, when you press Stop, or before the drive is full (a reserve is kept free). It doesn't start when it can't fit. An SD card writes ~8-20 MB/s: a full-band recording of 5 antennas is then held in memory and written after it ends - only short ones fit; use the VFO band or a USB SSD for long ones.</span></span></h3>
+        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-tape"/></svg><span>IQ &amp; Audio Recorder</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Records to <b>this device's disk</b> (the KrakenPi):<br><b>IQ</b> (coherent mode): the raw samples of <b>every antenna</b>, phase-calibrated - the whole 2.4 MHz (as heimdall sends it, 2 bytes per sample per antenna: 24 MB/s with 5 antennas) or just one VFO's band (much smaller). Saved in the open <b>SigMF</b> format: one recording per antenna + a collection file tying them together, in one folder; downloaded as one <code>.sigmf</code> archive. <b>Open</b> plays a recording back through the receiver - spectrum, VFOs, decoders, DoA, the map - as if the antennas picked it up again.<br><b>Audio</b>: what one or more VFOs demodulate (their demod - NBFM / AM / WBFM - or with demod <i>Digital</i> their decoder's voice), a WAV or Opus file per VFO.<br><br>A recording stops at its time limit, when you press Stop, or before the drive is full (a reserve is kept free). It doesn't start when it can't fit. An SD card writes ~8-20 MB/s: a full-band recording of 5 antennas is then held in memory and written after it ends - only short ones fit; use the VFO band or a USB SSD for long ones.</span></span></h3>
         <span class="acal-badge" id="iqr-badge"></span>
         <span class="sb-toggle"></span>
       </div>
@@ -3542,8 +3534,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
     <div class="ai-dk-setup" id="ai-dk-setup">
       <b>Not set up on this receiver</b><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">The assistant answers questions about what the receiver shows and can operate it. It needs Claude Code installed and logged in on the receiver first (a Claude subscription or an Anthropic API key) - see README, "AI assistant". The page can't switch it on itself: it lets anyone using the page run an AI agent on the receiver.</span></span>
       <div>Run once on the receiver:</div>
-      <code class="os-lin">cd kraken_doa_v2 &amp;&amp; python3 ai/kraken_ai.py setup</code>
-      <code class="os-win">cd kraken_doa_v2 &amp;&amp; py -3 ai\kraken_ai.py setup</code>
+      <code>cd kraken_doa_v2 &amp;&amp; python3 ai/kraken_ai.py setup</code>
       <div class="n">It opens here by itself once it is set up.</div>
     </div>
     <div class="ai-dk-warn" id="ai-dk-warn"></div>
@@ -3675,7 +3666,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
       <div class="sec"><span>Voice codecs<span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">The voice codecs the digital decoders can use. The AMBE and TETRA codecs are not shipped (licensing): you build them yourself, for personal use - whether that is allowed where you live is your responsibility.</span></span></span>
         <button class="btn sm" type="button" onclick="send('PLUGIN_CODECS')" title="Look for the voice codecs again after installing one - then switch the decoder off and on"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span>Check</span></button></div>
       <div id="dig-codecs-box"><div class="dig-help">Checking the voice codecs…</div></div>
-      <div class="sec"><span>Decoder plugins <span id="dig-plug-count"></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip"><b>Auto detect</b> on a plugin = it runs when a VFO's decoder is on Auto detect (untick the ones you never need: each costs CPU). Plugins are plain source folders (plugins/&lt;id&gt;/): to add one, <span class="os-win os-win-pkg">build it in the KrakenSDR source folder (build_windows.bat - this package has no sources or compiler), copy its kraken_doa_v2\plugins\&lt;id&gt;\build\decoder.exe into the same place in this folder</span><span class="os-win-src">copy its folder into kraken_doa_v2/plugins/, run </span><span class="os-lin">make in kraken_doa_v2</span><span class="os-win os-win-src">build_windows.bat (or make in kraken_doa_v2 in the MSYS2 UCRT64 shell)</span> and press <b>Rescan</b>. To decode a VFO, tick <b>Digital decoder</b> on it in the Decimators box and pick <b>Auto detect</b> or a decoder; any number of VFOs can decode at once, each with its own tab in the panel under the waterfall. Voice plays with Demod "Digital" (or Listen in the VFO's tab).</span></span></span>
+      <div class="sec"><span>Decoder plugins <span id="dig-plug-count"></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip"><b>Auto detect</b> on a plugin = it runs when a VFO's decoder is on Auto detect (untick the ones you never need: each costs CPU). Plugins are plain source folders (plugins/&lt;id&gt;/): to add one, copy its folder into kraken_doa_v2/plugins/, run make in kraken_doa_v2 and press <b>Rescan</b>. To decode a VFO, tick <b>Digital decoder</b> on it in the Decimators box and pick <b>Auto detect</b> or a decoder; any number of VFOs can decode at once, each with its own tab in the panel under the waterfall. Voice plays with Demod "Digital" (or Listen in the VFO's tab).</span></span></span>
         <button class="btn sm" type="button" onclick="send('PLUGINS_RESCAN')" title="Re-read the plugins folder (after copying a plugin in and running make)"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span>Rescan</span></button></div>
       <div id="ai-plugins"><div class="dig-help">No plugins yet.</div></div>
     </div>
@@ -3688,7 +3679,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
          A sidebar box (data-sb "decoder-logging") until 2026-11-19 -->
     <div class="set-pane" data-t="declog" role="tabpanel">
       <div class="dig-codec dl-card off" id="dl-card">
-        <div class="h"><span class="i" id="dl-card-i">&#9679;</span><label for="dl-enable" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off">Allow logging to disk</label><span class="help wide" tabindex="0" role="button" aria-label="Help">?<span class="tip">Allows the <b>digital decoders</b> and the <b>transcripts</b> to be saved to files <b>on this device's disk</b>; nothing is written while it is off. What is written is chosen where the data is: each decoder's <b>Logging</b> in its tab under the waterfall (<b>Log</b>: its events, text messages, positions and incidents; <b>Log All</b>: those plus raw frames and the messages a control channel repeats constantly), and the <b>Logging</b> of the Transcription panel. A folder per decoder with a JSON Lines file per day (<code>adsb/adsb-YYYY-MM-DD.jsonl</code>; the transcripts in <code>transcripts/</code>). Finished days stay plain for <b>Keep</b> days, then gzipped (<code>.jsonl.gz</code>, read with <code>zcat</code> / <code>zgrep</code>) for <b>Then compressed</b> days, then they are deleted (only these files - nothing else in the folder). To spare the <span class="os-lin">SD card</span><span class="os-win">disk</span> the records are collected in memory and written every few seconds; writing pauses when less than 100 MB is free. Raw frames (Log All: ADS-B, APRS, POCSAG / FLEX pagers) can be large - ADS-B near an airport is roughly 100-300 MB a day before gzip.</span></span><span class="u" id="dl-state">&mdash;</span><input type="checkbox" class="sw" id="dl-enable" aria-label="Allow logging to disk" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off" onchange="dlSetEnabled(this.checked)"></div>
+        <div class="h"><span class="i" id="dl-card-i">&#9679;</span><label for="dl-enable" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off">Allow logging to disk</label><span class="help wide" tabindex="0" role="button" aria-label="Help">?<span class="tip">Allows the <b>digital decoders</b> and the <b>transcripts</b> to be saved to files <b>on this device's disk</b>; nothing is written while it is off. What is written is chosen where the data is: each decoder's <b>Logging</b> in its tab under the waterfall (<b>Log</b>: its events, text messages, positions and incidents; <b>Log All</b>: those plus raw frames and the messages a control channel repeats constantly), and the <b>Logging</b> of the Transcription panel. A folder per decoder with a JSON Lines file per day (<code>adsb/adsb-YYYY-MM-DD.jsonl</code>; the transcripts in <code>transcripts/</code>). Finished days stay plain for <b>Keep</b> days, then gzipped (<code>.jsonl.gz</code>, read with <code>zcat</code> / <code>zgrep</code>) for <b>Then compressed</b> days, then they are deleted (only these files - nothing else in the folder). To spare the SD card the records are collected in memory and written every few seconds; writing pauses when less than 100 MB is free. Raw frames (Log All: ADS-B, APRS, POCSAG / FLEX pagers) can be large - ADS-B near an airport is roughly 100-300 MB a day before gzip.</span></span><span class="u" id="dl-state">&mdash;</span><input type="checkbox" class="sw" id="dl-enable" aria-label="Allow logging to disk" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off" onchange="dlSetEnabled(this.checked)"></div>
         <div id="dl-warn"></div>
         <div id="dl-old" class="wn" hidden><svg class="ic t" aria-hidden="true"><use href="#i-warn"/></svg><span title="The program running on this receiver is older than this page: it logs by the types under What to log. Rebuild it (make in kraken_doa_v2, or install.sh) for a Logging choice on each decoder">Per-decoder logging needs the updated program</span></div>
         <div id="dl-status" class="dl-status">
@@ -4240,13 +4231,6 @@ const VIEW_STORE_KEY = 'kraken_pane_view';
 let viewStore = {v: 1, g: {}, t: {}};
 let viewTarget = null, viewBtn = null;
 const VIEW_ICON = icon('sliders');
-
-// The receiver runs Windows (system_status.platform, see setServerOs): the
-// boxes that tell how to install / build something show its commands
-let serverWin = false;
-// ... from a package (windows/package.sh: no Makefile, sources or MSYS2 -
-// system_status.source_tree false): building happens in the source folder
-let serverPkg = false;
 
 // 🗺 Map state (see 🗺 MAP below). Up here: rpApply runs from applyOpModeUI,
 // which can run before the map section has been evaluated.
@@ -8545,23 +8529,6 @@ function initFreqSelector() {
   });
 }
 
-// Windows receiver: a retune takes ~0.45 s there, and heimdall skips a
-// retune that a newer one replaces - after a drag the frames can still show
-// a frequency left behind for up to a second. The digits / centre don't take
-// such a frame (they jumped back, then forward) until one is at the
-// frequency sent last, for at most 2 s (a drag settles within ~1 s). Not
-// armed during a playback (kraken_doa refuses FREQ there), dropped on its
-// refusal notice. Linux: never armed.
-let lastSentFreqMhz = null, lastSentFreqAt = 0;
-function retunePending(fm) {
-  if (lastSentFreqMhz === null) return false;
-  if (Math.abs(fm - lastSentFreqMhz) < 0.0015 || Date.now() - lastSentFreqAt > 2000) {
-    lastSentFreqMhz = null;
-    return false;
-  }
-  return true;
-}
-
 // Helper function to send frequency change - uses WIDEBAND_FREQ in wideband mode
 function sendFreqChange(freqMhz) {
   if (opMode === 'independent') {
@@ -8573,7 +8540,6 @@ function sendFreqChange(freqMhz) {
     send('WIDEBAND_FREQ:' + freqMhz.toFixed(3));
   } else {
     send('FREQ:' + freqMhz.toFixed(3));
-    if (serverWin && !(pbState && pbState.active)) { lastSentFreqMhz = Math.round(freqMhz * 1000) / 1000; lastSentFreqAt = Date.now(); }
     restartCooldownCountdown();
   }
   updateWbReadout();
@@ -10070,8 +10036,7 @@ function specHeaderSync(fm, gd, aa, isWb, realChannel) {
     }
   }
 
-  const pending = retunePending(fm);  // Windows: a frame from before the last retune
-  if (!pending) updateFreqDisplay(fm);
+  updateFreqDisplay(fm);
 
   // Sync gain slider from the broadcast header (mirrors changes made in
   // other browser sessions). Same echo guard as the frequency display.
@@ -10104,7 +10069,7 @@ function specHeaderSync(fm, gd, aa, isWb, realChannel) {
   // Skip while the user is actively dragging - a lagging server echo
   // would yank currentCenterFreq back mid-pan (the frequency digits
   // display already has this same guard).
-  if (!freqUserChanging && !isScrollDragging && !pending) {
+  if (!freqUserChanging && !isScrollDragging) {
     if (Math.abs(currentCenterFreq - fm) > 0.0001) {
       currentCenterFreq=fm;
       decimatorInfo.forEach(dec => refreshDecimatorPanelItem(dec.id));
@@ -14711,16 +14676,7 @@ function addTouchHandlers(el, down, move, up) {
 
   // ⚙ Setup Settings, Decoders tab: the voice codecs the decoders can use,
   // as the plugins find them ({"codecs":{...}}, plugins/lib/tools/codecs.cpp)
-  // and how to install the missing ones (same steps as the README). A
-  // Windows receiver gets install_win + win_note instead: mbelib built as a
-  // DLL in MSYS2 (CMake 4 needs the policy minimum for its 2.6 project), put
-  // where the plugins' dlopen() finds it - they run in the kraken_doa_v2
-  // folder. TETRA: the ETSI programs built natively in MSYS2 (the plugin
-  // hands them named pipes instead of /dev/stdin and /dev/stdout), the zip
-  // fetched in a browser - etsi.org's firewall refuses scripted downloads -,
-  // patched with patch --binary (MSYS2's patch reads a patch file in text
-  // mode, and the zip's sources and osmo-tetra's patches have CRLF lines),
-  // found as tetra-*.exe in that folder (lib/dig_vocoder.cpp find_codec)
+  // and how to install the missing ones (same steps as the README)
   const DIG_CODECS = [
     {key: 'imbe', name: 'IMBE', used: 'P25 Phase 1, Yaesu Fusion VW'},
     {key: 'ambe', name: 'AMBE / AMBE+2 (mbelib)', used: 'P25 Phase 2, DMR, D-STAR, NXDN, Yaesu Fusion DN / V/D 1',
@@ -14730,15 +14686,7 @@ cd mbelib && mkdir build && cd build
 cmake .. -DDISABLE_TEST=ON
 make -j3
 sudo make install
-sudo ldconfig`,
-     install_win: `# in the MSYS2 UCRT64 shell (C:\\msys64\\ucrt64.exe)
-pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
-git clone https://github.com/szechyjs/mbelib.git
-cd mbelib
-cmake -S . -B build -G Ninja -DDISABLE_TEST=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-cmake --build build`,
-     win_note: 'Then copy <code>build\\libmbe.dll</code> into the kraken_doa_v2 folder, next to kraken_doa.exe (or set ' +
-       'KRAKEN_MBELIB to its full path and restart the software), and '},
+sudo ldconfig`},
     {key: 'acelp', name: 'ACELP (ETSI TETRA codec)', used: 'TETRA',
      install: `sudo apt-get install -y git build-essential unzip patch wget
 git clone https://github.com/osmocom/osmo-tetra.git
@@ -14749,37 +14697,14 @@ sh ./download_and_patch.sh
 cd ../codec/c-code
 make
 sudo install -m 755 cdecoder /usr/local/bin/tetra-cdecoder
-sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`,
-     install_win: `# in the MSYS2 UCRT64 shell (C:\\msys64\\ucrt64.exe)
-pacman -S --needed git make patch unzip mingw-w64-ucrt-x86_64-gcc
-git clone https://github.com/osmocom/osmo-tetra.git
-cd osmo-tetra/etsi_codec-patches
-# download the codec in your browser (etsi.org may refuse scripted downloads):
-#   https://www.etsi.org/deliver/etsi_en/300300_300399/30039502/01.03.01_60/en_30039502v010301p0.zip
-cp "$(cygpath "$USERPROFILE")/Downloads/en_30039502v010301p0.zip" etsi_tetra_codec.zip
-md5sum etsi_tetra_codec.zip     # must be a8115fe68ef8f8cc466f4192572a1e3e
-sed -i 's/patch -p1/patch --binary -p1/' download_and_patch.sh   # the codec's files are CRLF
-sh ./download_and_patch.sh
-cd ../codec/c-code
-make
-explorer .                      # the folder with cdecoder.exe and sdecoder.exe`,
-     win_note: 'Then copy <code>cdecoder.exe</code> and <code>sdecoder.exe</code> into the kraken_doa_v2 folder, next to ' +
-       'kraken_doa.exe, as <code>tetra-cdecoder.exe</code> and <code>tetra-sdecoder.exe</code> (or set ' +
-       'KRAKEN_TETRA_CODEC_DIR to the folder holding cdecoder.exe and sdecoder.exe and restart the software), and '},
+sudo install -m 755 sdecoder /usr/local/bin/tetra-sdecoder`},
     // DAB+ audio: Fraunhofer FDK AAC, loaded by the dab plugin at run time
     // (plugins/dab/audio_aaclib.hpp, KRAKEN_AAC_LIB) - reported only by a
     // receiver whose codec check was built with that plugin
     {key: 'aac', name: 'HE-AAC v2 (libfdk-aac)', used: 'DAB+',
-     install: `sudo apt-get install -y libfdk-aac2   # Debian: needs the non-free component; Ubuntu: multiverse
-# macOS: brew install fdk-aac`,
-     install_win: `# in the MSYS2 UCRT64 shell (C:\\msys64\\ucrt64.exe)
-pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
-     win_note: 'Then copy <code>C:\\msys64\\ucrt64\\bin\\libfdk-aac-2.dll</code> into the kraken_doa_v2 folder, next to kraken_doa.exe (or set ' +
-       'KRAKEN_AAC_LIB to its full path and restart the software), and '},
+     install: `sudo apt-get install -y libfdk-aac2   # Debian: needs the non-free component; Ubuntu: multiverse`},
   ];
-  let digCodecsLast = null;   // the last {"codecs"}: drawn again when the receiver's OS becomes known
   function digOnCodecs(c) {
-    digCodecsLast = c;
     const el = $id('dig-codecs-box');
     if (!el) return;
     let html;
@@ -14792,16 +14717,12 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
         const ok = !!c[k.key + '_ok'];
         // "not installed (libfdk-aac2)": the hint stays, "not installed" once
         const st = String(c[k.key] || '').replace(/\s*\(see README[^)]*\)/, '').replace(/^not installed(?= \()/, '');
-        // a package (windows/package.sh) has no MSYS2: build it on any PC that has
-        let inst = serverWin ? k.install_win : k.install;
-        if (serverPkg && inst)
-          inst = '# needs MSYS2 (https://www.msys2.org - not part of this package; any PC with it will do)\n' + inst;
+        const inst = k.install;
         return `<div class="dig-codec ${ok ? 'ok' : 'missing'}">` +
           `<div class="h"><span class="i">${icon(ok ? 'ok' : 'no')}</span><b>${digEsc(k.name)}</b><span class="u">${digEsc(k.used)}</span></div>` +
           `<div class="s">${ok ? digEsc(st) : 'Not installed' + (st && st !== 'not installed' ? (st.startsWith(' (') ? '' : ' — ') + digEsc(st) : '')}</div>` +
           (!ok && inst ? `<details><summary>How to install</summary><pre>${digEsc(inst)}</pre>` +
-            (serverWin ? '<div class="dig-help">' + (k.win_note || 'Then ') + 'switch the decoders off and on, or restart the KrakenSDR software.</div></details>'
-              : '<div class="dig-help">Then switch the decoders off and on, or restart the KrakenSDR software. Docker: README, "Digital voice codecs".</div></details>') : '') +
+            '<div class="dig-help">Then switch the decoders off and on, or restart the KrakenSDR software. Docker: README, "Digital voice codecs".</div></details>' : '') +
           '</div>';
       }).join('');
     }
@@ -15342,7 +15263,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
       'It controls the receiver and runs code on it. Set an API token: README → API token.']);
     if (st.enabled && st.backend === 'claude' && st.sandbox === false)
       w.push(['No sandbox: it can\'t build plugins or run scripts',
-        'No sandbox for its shell (' + (st.sandbox_why || (serverWin ? 'none on Windows' : 'bubblewrap + socat')) + '): it can answer and use the receiver only.']);
+        'No sandbox for its shell (' + (st.sandbox_why || 'bubblewrap + socat') + '): it can answer and use the receiver only.']);
     const warn = $id('ai-dk-warn');
     const wh = w.map(([t, tip]) => `<span title="${digEsc(tip)}">${icon('warn', 't')}<span>${digEsc(t)}</span></span>`).join('<br>');
     if (warn && warn.dataset.html !== wh) { warn.dataset.html = wh; warn.innerHTML = wh; }
@@ -15479,15 +15400,10 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
     if (!el) return;
     let html;
     // how a plugin gets built on this receiver
-    const make = serverPkg ? 'build_windows.bat in the KrakenSDR source folder and copy the new decoder.exe here'
-      : serverWin ? 'build_windows.bat (or make in kraken_doa_v2 in the MSYS2 UCRT64 shell)' : 'make in kraken_doa_v2';
-    if (!digPlugins.length && serverPkg) {
-      html = '<div class="dig-help">No plugins yet. This package has no plugin sources or compiler: build them in the KrakenSDR ' +
-        'source folder (build_windows.bat), copy each kraken_doa_v2\\plugins\\&lt;id&gt;\\build\\decoder.exe into the same place ' +
-        'in this folder and press <b>Rescan</b>.</div>';
-    } else if (!digPlugins.length) {
+    const make = 'make in kraken_doa_v2';
+    if (!digPlugins.length) {
       html = '<div class="dig-help">No plugins yet. Ask the assistant to write one, or copy a plugin folder into kraken_doa_v2/plugins/ and run ' +
-        (serverWin ? 'build_windows.bat' : 'make') + '.</div>';
+        'make.</div>';
     } else {
       html = digPlugins.map(p => `<div class="ai-plugin">
           <div style="display:flex;align-items:center;gap:6px">
@@ -16406,39 +16322,24 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
     send('DECODER_LOG_ZIP_DAYS:' + v);
   }
   // The drive lists of the folder pickers (here and the 📼 Recorder's): mount
-  // points on Linux ("/", "/media/usb"), drives on Windows ("C:/",
-  // "//srv/share" - '/'-separated, diskutil::mounts_json). The system disk is
+  // points ("/", "/media/usb" - diskutil::mounts_json). The system disk is
   // the one the default folders are on (relative = inside kraken_doa's
   // folder): picking it gives the default folder back.
-  const drvIsAbs = p => /^([\\/]|[A-Za-z]:)/.test(p || '');
-  // no trailing separator except on a root ("C:\" -> "C:/", "/" stays), so a
-  // folder name is joined with one '/' ("C:/" + "/x" was "C://x")
+  // no trailing '/' except on a root, so a folder name is joined with one '/'
   function drvStrip(p) {
     p = String(p || '');
-    if (/^[A-Za-z]:[\\/]*$/.test(p)) return p.slice(0, 2) + '/';
-    return p.replace(/[\\/]+$/, '') || (p ? '/' : '');
+    return p.replace(/\/+$/, '') || (p ? '/' : '');
   }
   const drvJoin = (mp, name) => { const b = drvStrip(mp); return b + (b.endsWith('/') ? '' : '/') + name; };
-  // one spelling to compare: '/' separators; drive letters and shares in any case
-  function drvKey(p) {
-    const s = drvStrip(String(p || '').replace(/\\/g, '/'));
-    return /^([A-Za-z]:|\/\/)/.test(s) ? s.toLowerCase() : s;
-  }
-  // Windows has no "/": the working directory's drive is learnt from a status
-  // whose folder is relative (Decoder Logging's or the Recorder's) - the
-  // drive that status names for it
-  let drvCwdMount = '';
-  function drvNoteCwd(dir, mount) { if (dir && mount && !drvIsAbs(dir)) drvCwdMount = mount; }
-  // is mp the system disk of the list? The one the backend marks sys, else
-  // "/" (Linux), else - a list of drive letters (Windows) - the working
-  // directory's drive
+  // one spelling to compare
+  const drvKey = drvStrip;
+  // is mp the system disk of the list? The one the backend marks sys, else "/"
   function drvIsSystem(mounts, mp) {
     if (!mp) return false;
     mounts = mounts || [];
     const k = drvKey(mp);
     if (mounts.some(m => m.sys)) return mounts.some(m => m.sys && drvKey(m.path) === k);
-    if (mp === '/') return true;
-    return !!drvCwdMount && mounts.some(m => /^[A-Za-z]:/.test(m.path || '')) && drvKey(drvCwdMount) === k;
+    return mp === '/';
   }
   // a drive picked from the list: a folder on it (the system disk = the default folder)
   function dlPickDrive(mp) {
@@ -16531,14 +16432,11 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
     $id('dl-pos-wrap').hidden = !!d.pos_per_vfo;
     const dir = $id('dl-dir');
     if (idle(dir) && $id('dl-dir-err').style.display === 'none') dir.value = d.dir;
-    // drive list: path - free of total. Windows' "system disk" (drive letters,
-    // shares) is the one kraken_doa runs from, not necessarily Windows' own
-    drvNoteCwd(d.dir, d.mount);
+    // drive list: path - free of total
     const sel = $id('dl-drive');
     if (idle(sel)) {
-      const sysLabel = mp => /^([A-Za-z]:|\/\/)/.test(mp || '') ? ' (KrakenSDR\'s drive - default folder)' : ' (system disk)';
       const opts = (d.mounts || []).map(m =>
-        `<option value="${escapeHtml(m.path)}">${escapeHtml(m.path)}${drvIsSystem(d.mounts, m.path) ? sysLabel(m.path) : m.type === 'tmpfs' ? ' (RAM - lost at reboot)' : ''} - ${dlBytes(m.free)} free of ${dlBytes(m.total)}</option>`).join('');
+        `<option value="${escapeHtml(m.path)}">${escapeHtml(m.path)}${drvIsSystem(d.mounts, m.path) ? ' (system disk)' : m.type === 'tmpfs' ? ' (RAM - lost at reboot)' : ''} - ${dlBytes(m.free)} free of ${dlBytes(m.total)}</option>`).join('');
       const html = opts || '<option value="">(no drives found)</option>';
       if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
       const own = (d.mounts || []).find(m => drvKey(m.path) === drvKey(d.mount));
@@ -16745,16 +16643,6 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
   const v2tHelp = (html) => `<span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">${html}</span></span>`;
   // Voice to Text is not installed: what to run on the receiver (⚙ Setup Settings → 🗣 Voice to Text)
   function v2tInstallHtml() {
-    if (serverPkg)
-      return 'This package was made without Voice to Text.' +
-           v2tHelp('It has no sources or compiler to build it. In the KrakenSDR source folder: <code>set WHISPER=1</code>, run ' +
-                   '<code>build_windows.bat</code>, then make the package again (windows/package.sh) - or copy its ' +
-                   '<code>kraken_doa_v2\\transcribe\\build\\kraken_whisper.exe</code> into the same place in this folder. ' +
-                   'Free, and everything stays on this device.');
-    if (serverWin)
-      return 'Not set up yet. Run once on the receiver:<br><code>cd kraken_doa_v2 && make whisper</code>' +
-           v2tHelp('In the MSYS2 UCRT64 shell (C:\\msys64\\ucrt64.exe), in the KrakenSDR folder. It builds whisper.cpp - a few minutes on a PC - ' +
-                   'and downloads the base.en model (142 MB). Free, and everything stays on this device.');
     return 'Not set up yet. Run once on the receiver:<br><code>cd kraken_doa_v2 && make whisper</code>' +
            v2tHelp('It builds whisper.cpp - about 10 min on a Pi 5 - and downloads the base.en model (142 MB). Free, and everything ' +
                    'stays on this device. Docker: the image includes it - rebuild it without WHISPER=0.');
@@ -16844,8 +16732,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
     if (vl.dataset.vadTip === undefined) vl.dataset.vadTip = tipText(vl);
     vl.title = s.vad_model ? vl.dataset.vadTip
       : 'The voice detection model is not downloaded (Get any model' +
-        (serverPkg ? '' : ', or run transcribe/setup.sh' + (serverWin ? ' in the MSYS2 UCRT64 shell' : '')) +
-        '): every transmission goes to the speech model';
+        ', or run transcribe/setup.sh): every transmission goes to the speech model';
     const keep = $id('v2t-keep');
     if (idle(keep)) keep.checked = !!s.keep_audio;
     // where the clips are, how many, how long they're kept, disk trouble
@@ -18559,12 +18446,10 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
     const pre = (t) => '<pre>' + digEsc(t) + '</pre>';
     // --- the assistant
     const a = (typeof aiState !== 'undefined') ? aiState : null;
-    const claude = serverWin
-      ? '# Claude Code, in PowerShell (it needs Git for Windows; a Claude subscription or an Anthropic API key)\nirm https://claude.ai/install.ps1 | iex\nclaude          # log in, then /exit'
-      : '# Claude Code (a Claude subscription or an Anthropic API key)\ncurl -fsSL https://claude.ai/install.sh | bash\nclaude          # log in, then /exit';
-    const setup = serverWin ? '# switch the assistant on\ncd kraken_doa_v2\npy -3 ai\\kraken_ai.py setup'
-                            : '# switch the assistant on\ncd kraken_doa_v2\npython3 ai/kraken_ai.py setup';
-    const off = serverWin ? 'py -3 ai\\kraken_ai.py disable' : 'python3 ai/kraken_ai.py disable';
+    const claude =
+      '# Claude Code (a Claude subscription or an Anthropic API key)\ncurl -fsSL https://claude.ai/install.sh | bash\nclaude          # log in, then /exit';
+    const setup = '# switch the assistant on\ncd kraken_doa_v2\npython3 ai/kraken_ai.py setup';
+    const off = 'python3 ai/kraken_ai.py disable';
     let h;
     if (!a) {
       h = card('', 'AI assistant', 'Checking…', []);
@@ -18585,7 +18470,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-fdk-aac`,
       if (!a.token) lines.push('<div class="wn">' + icon('warn', 't') + '<span>No API token: anyone who opens this page can use the assistant</span>' +
         helpTip('It controls the receiver and runs code on it. Set an API token: README, "API token".') + '</div>');
       if (a.backend === 'claude' && a.sandbox === false) lines.push('<div class="wn">' + icon('warn', 't') + '<span>No sandbox: it can\'t build plugins or run scripts</span>' +
-        helpTip('No sandbox for its shell (' + digEsc(a.sandbox_why || (serverWin ? 'none on Windows' : 'bubblewrap + socat')) +
+        helpTip('No sandbox for its shell (' + digEsc(a.sandbox_why || 'bubblewrap + socat') +
                 '): it can answer and use the receiver only.') + '</div>');
       h = card('ok', 'AI assistant', 'Set up', lines);
     }
@@ -29997,32 +29882,6 @@ function updateCalIndicator(phaseState, noiseOn, wideband, cooldownActive) {
 
 }
 
-  // The receiver's OS: system_status.platform ("windows" / "linux"; hw.os is
-  // taken too). The body class os-windows swaps the static texts (.os-lin /
-  // .os-win); the boxes built from status messages are drawn again from
-  // their last data. A backend that doesn't say runs Linux. src: its
-  // source_tree (sent by Windows only; false = a package, body class win-pkg)
-  function setServerOs(os, src) {
-    const win = os === 'windows';
-    const pkg = win && src === false;
-    if (win === serverWin && pkg === serverPkg) return;
-    serverWin = win;
-    serverPkg = pkg;
-    document.body.classList.toggle('os-windows', win);
-    document.body.classList.toggle('win-pkg', pkg);
-    const gps = document.querySelector('#location-source option[value="gps"]');
-    if (gps) gps.textContent = win ? 'Receiver GPS (gpsd)' : 'KrakenPi GPS';
-    if (digCodecsLast) digOnCodecs(digCodecsLast);
-    const aiModelLbl = $id('ai-dk-model') && $id('ai-dk-model').parentElement;
-    if (aiModelLbl) aiModelLbl.title = aiModelLbl.title.replace(win ? 'python3 ai/kraken_ai.py setup --model' : 'py -3 ai\\kraken_ai.py setup --model',
-                                                               win ? 'py -3 ai\\kraken_ai.py setup --model' : 'python3 ai/kraken_ai.py setup --model');
-    aiRender();
-    aiRenderPlugins();
-    v2tRenderBox();
-    setDlgAi();
-    recRender();
-  }
-
   // The version line at the bottom of the sidebar (docs/dev/version.md):
   // system_status.version = {text "r294 · 63a4917", count, hash, date, branch,
   // modified, shallow, source git|file|build|unknown, build = the program's
@@ -30388,7 +30247,6 @@ function updateCalIndicator(phaseState, noiseOn, wideband, cooldownActive) {
   }
 
   function updateSystemStatus(status) {
-    setServerOs(status.platform || (status.hw && status.hw.os), status.source_tree);
     sbVersionRender(status.version, status.heimdall_version);
     // the antenna bias tees (BIAS TEE; absent from an older kraken_doa)
     biasOnState(status.antenna_bias);
@@ -30813,7 +30671,7 @@ function openHeimdall(){
 // Nothing on the page promises an action that is not in `actions`: the
 // buttons' titles, the row's tip and the dialogs are built from it. An action
 // not offered for a reason the user can do something about (or should know:
-// a container, Windows' privilege) stays visible in an unavailable look; using
+// a container) stays visible in an unavailable look; using
 // it says why and, where there is one, the command that allows it. Left out
 // on purpose by the admin (KRAKEN_POWER / KRAKEN_NO_POWER: "config" / "off")
 // it is hidden, as before - the Setup Settings System tab still lists it.
@@ -30843,16 +30701,11 @@ const PW_WHY = {
               'To allow it - only <code>systemctl reboot</code> and <code>poweroff</code>, nothing else - run <code>' + PW_FIX + '</code> on the receiver\'s computer, ' +
               'in the krakensdr_suite folder, as that user (it asks for the sudo password once), then restart the software. To undo it: <code>' + PW_UNFIX + '</code>.'},
   no_supervisor: {s: 'Not started by run.sh', show: true,
-    tip: () => 'Nothing would start the software again after it ends. Restart works when <code>./run.sh</code> (also under the boot service), Docker or krakensdr.exe started it.'},
+    tip: () => 'Nothing would start the software again after it ends. Restart works when <code>./run.sh</code> (also under the boot service) or Docker started it.'},
   container: {s: 'In a container', show: true,
     tip: v => 'The receiver runs in a Docker container, which can\'t ' + v + ' its computer. Restart software restarts the container.'},
   no_systemd: {s: 'Not a systemd system', show: true,
     tip: v => 'The receiver can ' + v + ' the computer only through systemd (<code>systemctl</code>), which this computer doesn\'t use.'},
-  no_sudo_rule: {s: 'Needs a sudo rule', show: true,
-    tip: v => 'macOS: shutdown needs root. To allow it, add a sudo rule (<code>sudo visudo -f /etc/sudoers.d/krakensdr-power</code>) for the user that runs the receiver: ' +
-              '<code>NOPASSWD: /sbin/shutdown -r now, /sbin/shutdown -h now</code>, then restart the software.'},
-  no_privilege: {s: 'No shutdown privilege', show: true,
-    tip: v => 'The Windows user that runs the receiver has no right to shut the computer down (a policy setting: "Shut down the system").'},
   unsupported: {s: 'Not on this system', show: true, tip: v => 'The receiver can\'t ' + v + ' this kind of computer.'},
   pending: {s: 'Checking…', show: false, tip: () => 'The receiver is finding out what it may do.'},
   config: {s: 'Turned off on the receiver', show: false,
@@ -31794,7 +31647,7 @@ function pbEsc(t) {
   return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 }
 function pbOnMessage(m) {
-  if (m.notice !== undefined) { lastSentFreqMhz = null; pbNotice(m.notice); return; }
+  if (m.notice !== undefined) { pbNotice(m.notice); return; }
   pbState = m;
   const cat = [];
   for (const c of (m.catalog || [])) {
@@ -31995,7 +31848,7 @@ function recSetFormat(v) {
   send(f === 'wav' ? 'RECORDER_AUDIO_RATE:' + x : 'RECORDER_AUDIO_KBPS:' + x);
 }
 function recOnStatus(m) {
-  if (m.notice !== undefined) { lastSentFreqMhz = null; pbNotice(m.notice); return; }
+  if (m.notice !== undefined) { pbNotice(m.notice); return; }
   recState = m;
   recRender();
 }
@@ -32125,7 +31978,7 @@ function recRender() {
       if (slow) n += '<br><span class="rec-warn" title="The drive is slower than the recording: it is held in memory (' + recFmtB(need.mem) +
                      ') and written out after it ends. For longer recordings: one VFO\'s band, or a faster drive (USB SSD).">' + icon('warn', 't') + '<span>Slow drive: at most ' + recFmtLong(need.ram_s) + '</span></span>';
     } else if (iq && need.bps > 8e6) {
-      n += ' · <span class="rec-meta" title="' + (serverWin ? 'A slow drive' : 'An SD card') + ' may not keep up: Test write speed under Drive, below">drive not tested</span>';
+      n += ' · <span class="rec-meta" title="An SD card may not keep up: Test write speed under Drive, below">drive not tested</span>';
     }
   }
   set('iqr-need', n);
@@ -32184,7 +32037,6 @@ function recRender() {
     (st.test && st.test.running ? '<br>Testing… ' + st.test.pct + ' %' : st.test && st.test.error ? '<br><span class="rec-bad">' + recEsc(st.test.error) + '</span>' : ''));
   const dir = $id('iqr-dir');
   if (dir && document.activeElement !== dir && dir.dataset.v !== S.dir) { dir.value = S.dir; dir.dataset.v = S.dir; }
-  drvNoteCwd(S.dir, disk.mount);
   const ms = $id('iqr-mount');
   if (ms && document.activeElement !== ms) {
     let h = '';

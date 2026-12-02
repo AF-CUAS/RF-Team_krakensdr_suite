@@ -195,8 +195,7 @@ make, no network, nothing written). An app needs a build when:
   is missing on x86_64 / aarch64 / armv7l, where liquid.mk adds one);
 - a source (`*.cpp *.hpp *.h *.c Makefile *.mk CXXFLAGS LICENSE`, `build`
   dirs pruned) is newer than the reference: heimdall `src external config.h
-  Makefile`; kraken_doa `src include external Makefile liquid.mk plugins`
-  (plus each app's `mac/` on macOS, force-included there);
+  Makefile`; kraken_doa `src include external Makefile liquid.mk plugins`;
   the reference is the newer of the executable and the success stamp
   (`build/.autobuild_ok` / `obj/.autobuild_ok`, touched to the build's START
   time after a successful build). The success stamp stops rebuild loops for
@@ -454,9 +453,7 @@ automatically:
   `tetra-*decoder[.exe]`, `libmbe*`), the ETSI zip and osmo-tetra / mbelib
   checkouts in any folder; the pre-push hook blocks outgoing commits that
   add one anyway (`git add -f`), any `*.exe` / `*.dll` (everything is built
-  from source) or the ETSI sources. `windows/package.sh` copies a fixed
-  list of files, so a codec next to kraken_doa.exe doesn't reach the
-  package either
+  from source) or the ETSI sources.
 - Filters and hooks are per-clone git config, so `install.sh` registers them
   (`filter.kraken-secrets.*`, `core.hooksPath .githooks`). A clone that never
   ran install.sh silently skips both — run it once after cloning.

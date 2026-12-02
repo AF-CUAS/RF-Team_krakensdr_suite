@@ -51,10 +51,6 @@ krakensdr_v2/                        # repository root
     └── kraken_doa.html         # Client web UI
 ```
 
-Windows port (see `windows.md`): `WINDOWS.md`,
-`build_windows.bat` and `run.bat` at the root, `windows/` (MSYS2 setup,
-build and package scripts, the `krakensdr.exe` launcher's source).
-
 ## Build Commands
 
 ### Heimdall Server
@@ -579,13 +575,10 @@ decoders `kraken_doa_v2/plugins/`
   checked against dsdcc (VW's corrected to the on-air order then) and
   against off-air DN / VW recordings, whose voice decodes to speech. TETRA
   ACELP the user-built ETSI codec programs (`tetra-cdecoder` /
-  `tetra-sdecoder` on PATH or `KRAKEN_TETRA_CODEC_DIR`; Windows also
-  `tetra-*.exe` in the kraken_doa_v2 folder, fed through named pipes - the
-  programs need file names, Windows has no /dev/stdin), DAB+ HE-AAC v2 the
+  `tetra-sdecoder` on PATH or `KRAKEN_TETRA_CODEC_DIR`), DAB+ HE-AAC v2 the
   user's libfdk-aac (dlopen by the dab plugin, `KRAKEN_AAC_LIB`; DAB's
   Layer II is built in, minimp3) - none of them is shipped
-  (licensing); README "Digital voice codecs" has the install steps
-  (Windows: WINDOWS.md). Docker:
+  (licensing); README "Digital voice codecs" has the install steps. Docker:
   files in `docker-data/codecs/` are picked up by the entrypoint. Encrypted
   calls are muted
 - Fed from the VFO's decimated stream (beamformer output when beamforming
@@ -675,10 +668,6 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   can't take over)
 - OFF unless enabled on the Pi (`python3 ai/kraken_ai.py setup`); native
   install only. Tests in the job scratch (ai/t_*.py)
-- Windows (`py -3 ai/kraken_ai.py setup` on the PC): everything but the
-  sandboxes - no shell for the agent (Claude Code has no sandbox there) and a
-  plugin it changed doesn't run until trusted (capture_iq and the viewshed /
-  path-loss tools not yet tested there); see `windows.md`
 
 **Decoder plugins** (details: `kraken_doa_v2/CLAUDE.md`):
 - A plugin = a source folder `kraken_doa_v2/plugins/<id>/` (decoder.cpp +

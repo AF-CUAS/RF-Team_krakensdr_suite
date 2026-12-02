@@ -128,7 +128,7 @@ compensation is running (Compensating / All stable).
 | Antenna Bias Tees | Array Elements, "Bias tees" (a switch per channel) |
 | SDR Settings ("Current: …") | Tuning ("Frequency now", "Gain now") |
 | RTL-TCP Output Control | RTL-TCP (Source, Server, Streaming) |
-| Array Elements (+ hardware notes) | Array Elements, notes in its `?` (with the Windows `--kerberos_sw` line) |
+| Array Elements (+ hardware notes) | Array Elements, notes in its `?` |
 | Forward Phase Compensation (S2P) | Forward Compensation; the explanation in `?`, the folder as a line |
 | Compensation Status (table, buttons, notes, last check) | Calibration; column notes in the header titles and the card's `?` |
 | Phase History, the correlation plots, the zoom hint | Phase History, Cross-Correlation (zoom hint in its `?`) |

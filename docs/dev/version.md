@@ -38,7 +38,7 @@ Same branch, different counts are fine; two branches can have the same count
    clone) and `--no-optional-locks diff --no-ext-diff --name-only
    --ignore-submodules=all HEAD --` for "modified".
 2. **file** - `./VERSION` (cwd-relative, like every runtime file): written by
-   the Docker build and `windows/package.sh`, which have no git at run time.
+   the Docker build, which has no git at run time.
 3. **build** - compiled in: both Makefiles run `scripts/version.sh --header`
    on every make into `build/build_version.h` (heimdall) /
    `obj/build_version.h` (kraken_doa), rewritten only when it changes, so a new
@@ -93,7 +93,7 @@ Shared code: `version_info.hpp` / `.cpp`, identical in
 so the same text can live in the GPL and the source-available app. The runner
 is injected (`appver::set_runner`).
 
-## Docker and the Windows package
+## Docker
 
 - **Docker**: the build context now includes `.git/` and
   `scripts/version.sh` (`.dockerignore`). After the app builds, the build stage
@@ -109,10 +109,6 @@ is injected (`appver::set_runner`).
   file) or a source archive gives an empty VERSION: "Version unknown". The
   Makefiles find no script in the image build, so the image has no
   compiled-in version.
-- **Windows package**: `windows/package.sh` writes `VERSION` into
-  `heimdall_v2\` and `kraken_doa_v2\` of the package from the clone it runs in
-  (empty without git: the exes' compiled-in version is shown). A Windows
-  source-tree run uses git at run time like Linux, if git is on PATH.
 
 ## Where it is shown
 

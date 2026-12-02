@@ -14,9 +14,6 @@
 #include "../core/forward_comp.hpp"
 #include "../core/version_info.hpp"
 #include "App.h"  // uWebSockets main header
-#ifdef _WIN32
-#include "../net/tcp_common.hpp"  // listen_error_detail
-#endif
 #include <iostream>
 #include <map>
 #include <functional>
@@ -31,25 +28,6 @@
 std::thread web_thread;
 void* global_app = nullptr;
 
-#ifdef _WIN32
-// uWS reports a failed listen without its reason, and on Windows a busy port
-// isn't the only one: a port inside an excluded port range (Hyper-V, WSL2,
-// Docker) can't be bound either ("access denied"). Bind the port once more,
-// exclusively like uWS, for the error text (" (...)", "" if it binds now).
-static std::string web_port_error_detail() {
-    const int s = sock_socket(AF_INET, SOCK_STREAM, 0);
-    if (s < 0) return std::string();
-    int on = 1;
-    sock_setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));  // = SO_EXCLUSIVEADDRUSE
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = INADDR_ANY;
-    addr.sin_port = htons(WEB_PORT);
-    const int err = sock_bind(s, (sockaddr*)&addr, sizeof(addr)) < 0 ? errno : 0;
-    sock_close(s);
-    return listen_error_detail(err);
-}
-#endif
 
 // Global references for timer callback (set by main.cpp)
 static CorrelationResult* global_correlation_result = nullptr;
@@ -665,9 +643,6 @@ void web_server_main(CorrelationResult& correlation_result, FFTProcessingControl
             }, 50, 50);
         } else {
             std::cerr << "FATAL: cannot listen on web port " << WEB_PORT
-#ifdef _WIN32
-                      << web_port_error_detail()
-#endif
                       << " - is another heimdall instance already running?" << std::endl;
             fatal_exit = true;       // exit status 1, not a clean stop
             global_running = false;  // trigger the normal clean shutdown in main()

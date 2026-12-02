@@ -163,13 +163,6 @@ void term_size(int& rows, int& cols) {
         rows = 24;
         cols = 80;
     }
-#ifdef _WIN32
-    // Older Windows consoles wrap - and on the last row scroll - as soon as a
-    // write fills the last column (a VT terminal waits for the next
-    // character), so a full-width row (the rule, a long log line) pushed the
-    // rest of the frame down a line. Never write into that column.
-    if (cols > 1) cols--;
-#endif
 }
 
 // Clip a (possibly colored) string to `cols` visible columns, treating ANSI CSI
@@ -380,7 +373,7 @@ void begin() {
     const char* off = getenv("KRAKEN_DOA_NO_TUI");
     if (off && off[0] && strcmp(off, "0") != 0) return;
     // Windows: the console only understands the escape sequences below with
-    // VT processing on (Windows 10 1809+); without it, keep the plain path
+    // VT processing on; without it, keep the plain path
     if (!platform::console_enable_vt()) return;
 
     g_start = steady_clock::now();

@@ -6,10 +6,6 @@
 #include <sched.h>
 #include <cstring>
 #include <iostream>
-#ifdef _WIN32
-#include <windows.h>
-#include <avrt.h>
-#endif
 #ifdef __linux__
 #include <cerrno>
 #include <sys/mman.h>
@@ -23,20 +19,6 @@ void append_big_endian(std::vector<uint8_t>& vec, uint32_t value) {
     vec.push_back(value & 0xFF);
 }
 
-#ifdef _WIN32
-namespace {
-// The calling thread's MMCSS registration, undone when the thread ends: the
-// USB readers are recreated on every element-count change, and MMCSS limits
-// how many threads a process may have registered.
-struct MmcssTask {
-    HANDLE h = nullptr;
-    ~MmcssTask() {
-        if (h) AvRevertMmThreadCharacteristics(h);
-    }
-};
-thread_local MmcssTask t_mmcss;
-}  // namespace
-#endif
 
 bool set_thread_realtime(const char* name, int rt_priority, int cpu) {
     pthread_t self = pthread_self();
@@ -46,56 +28,14 @@ bool set_thread_realtime(const char* name, int rt_priority, int cpu) {
     // (winpthreads sets the Win32 thread description - debuggers, Process Explorer)
     if (name) pthread_setname_np(self, name);
 
-#ifdef _WIN32
-    // Windows has no SCHED_RR (winpthreads' pthread_setschedparam returns
-    // ENOTSUP: the readers silently ran at normal priority). The Multimedia
-    // Class Scheduler (MMCSS, task "Pro Audio") lifts the thread above every
-    // normal-priority thread without admin rights and - SCHED_RR's role here -
-    // keeps a runaway from starving the machine: it reserves a share of each
-    // period for normal threads. USB readers get HIGH, the drain NORMAL within
-    // the task. Without MMCSS (its service stopped) a plain thread priority.
-    // Never REALTIME_PRIORITY_CLASS: admin only, and it can hang the PC.
-    if (cpu >= 0) {
-        // processor groups ignored: the first 64 CPUs only
-        if (cpu >= static_cast<int>(sizeof(DWORD_PTR) * 8) ||
-            SetThreadAffinityMask(GetCurrentThread(), DWORD_PTR(1) << cpu) == 0)
-            ok = false;
-    }
-    if (rt_priority > 0) {
-        const bool reader = rt_priority >= RT_PRIO_USB_READER;
-        if (!t_mmcss.h) {
-            DWORD task_index = 0;
-            t_mmcss.h = AvSetMmThreadCharacteristicsW(L"Pro Audio", &task_index);
-        }
-        if (!t_mmcss.h || !AvSetMmThreadPriority(t_mmcss.h, reader ? AVRT_PRIORITY_HIGH : AVRT_PRIORITY_NORMAL)) {
-            const DWORD err = GetLastError();
-            const bool raised = SetThreadPriority(GetCurrentThread(), reader ? THREAD_PRIORITY_TIME_CRITICAL
-                                                                             : THREAD_PRIORITY_HIGHEST) != 0;
-            static bool warned = false;
-            if (!warned) {
-                std::cerr << "Thread '" << (name ? name : "?") << "': MMCSS unavailable (error " << err
-                          << " - Multimedia Class Scheduler service stopped?); "
-                          << (raised ? (reader ? "using THREAD_PRIORITY_TIME_CRITICAL" : "using THREAD_PRIORITY_HIGHEST")
-                                     : "running at normal priority")
-                          << std::endl;
-                warned = true;
-            }
-            if (!raised) ok = false;
-        }
-    }
-#else
     // Optional CPU pinning. Off by default (cpu < 0): real isolation needs
     // isolcpus on the kernel cmdline, which we can't assume on an arbitrary Pi.
-#ifdef __APPLE__
-    if (cpu >= 0) ok = false;  // macOS has no CPU pinning (affinity tags are hints only)
-#else
     if (cpu >= 0) {
         cpu_set_t set;
         CPU_ZERO(&set);
         CPU_SET(cpu, &set);
         if (pthread_setaffinity_np(self, sizeof(set), &set) != 0) ok = false;
     }
-#endif
 
     // SCHED_RR (round-robin), NOT SCHED_FIFO. We run up to NUM_DEVICES (5) USB
     // reader threads at the SAME priority on a 4-core Pi. Under SCHED_FIFO equal
@@ -117,18 +57,6 @@ bool set_thread_realtime(const char* name, int rt_priority, int cpu) {
         struct sched_param param;
         std::memset(&param, 0, sizeof(param));
         param.sched_priority = std::min(std::max(rt_priority, pmin), pmax);
-#ifdef __APPLE__
-        // macOS has ONE priority scale (15..47 for SCHED_RR, as for normal
-        // threads) and a normal thread runs at 31 - Linux's SCHED_RR 15 / 20
-        // landed BELOW every ordinary thread there, in the tiers macOS treats
-        // as utility / background work (20 = QOS_CLASS_UTILITY): the drain
-        // fell behind under load (L1 overflow) and the USB readers, which
-        // resubmit the transfers, could be held off long enough for the
-        // RTL2832's FIFO to drop 188-byte packets - silent 94-sample slips.
-        // Mapped above the default and the user-initiated tier (37):
-        // RT_PRIO_USB_READER 20 -> 41, RT_PRIO_SAMPLE_DRAIN 15 -> 39 (order kept)
-        param.sched_priority = std::min(pmax, 32 + (rt_priority * 9 + 10) / 20);
-#endif
         const int rc = pthread_setschedparam(self, SCHED_RR, &param);
         if (rc != 0) {
             // Almost always EPERM: running without rtprio limits or CAP_SYS_NICE.
@@ -145,7 +73,6 @@ bool set_thread_realtime(const char* name, int rt_priority, int cpu) {
             ok = false;
         }
     }
-#endif
     return ok;
 }
 
@@ -214,7 +141,7 @@ bool lock_process_memory() {
     return false;
 #endif
 #else
-    return false;  // Windows / macOS: not implemented
+    return false;  // not implemented
 #endif
 }
 

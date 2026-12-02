@@ -16,86 +16,11 @@ LIBS = -lopus -lssl -lcrypto -lz -lsqlite3
 CC = gcc
 PFFFT_CFLAGS = -O3 -march=native -Wno-unused-parameter
 
-# Windows: a native build with MSYS2's UCRT64 toolchain (MinGW-w64 GCC; see
-# ../WINDOWS.md) - run `make` in the UCRT64 shell, or ../build_windows.bat.
-# Everything Windows-specific in this Makefile (and plugins/Makefile,
-# liquid.mk) is under WINDOWS; the Linux build is unchanged.
-WINDOWS := $(if $(findstring mingw,$(shell $(CXX) -dumpmachine 2>/dev/null)),1,)
-ifeq ($(WINDOWS),1)
-    # An exe that runs on other PCs too: AVX2 (x86-64-v3) rather than
-    # -march=native (this machine's AVX-512 = an illegal instruction
-    # elsewhere); `make WIN_MARCH=-march=native` for this PC only.
-    # -muse-unaligned-vector-move: GCC can't 32-byte-align the Win64 stack
-    # (GCC bug 54412), so an AVX spill with an aligned move could fault
-    WIN_MARCH ?= -march=x86-64-v3 -mtune=generic
-    export WIN_MARCH
-    WIN_ASFLAGS = -Wa,-muse-unaligned-vector-move
-    # Windows 10+ API, windows.h without min/max macros and GDI (its ERROR
-    # macro collides with voice2text_wire.hpp), M_PI & co. under -std=c++20,
-    # 64-bit off_t / stat sizes (recordings > 2 GB), libuv under uSockets,
-    # and the POSIX functions MinGW lacks (win/posix_compat.h, force-included)
-    # PFFFT_STATIC_DEFINE: pffft.h otherwise declares its API dllimport on _WIN32
-    WIN_DEFS = -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00 -DWIN32_LEAN_AND_MEAN -DNOMINMAX -DNOGDI \
-               -D_USE_MATH_DEFINES -D_FILE_OFFSET_BITS=64 -DPFFFT_STATIC_DEFINE
-    INCLUDES = -isystem $(LIQUID_INC) -Iinclude -Iplugins/sdk -Iexternal/pffft -IuWebSockets/src \
-               -IuWebSockets/uSockets/src $(shell pkg-config --cflags eigen3)
-    PFFFT_CFLAGS = -O3 $(WIN_MARCH) $(WIN_ASFLAGS) -DPFFFT_STATIC_DEFINE -Wno-unused-parameter
-    # one self-contained exe (no MSYS2 DLLs needed): static libstdc++ /
-    # winpthread / OpenSSL / opus / zlib / sqlite / libuv + the system libs
-    LDFLAGS = -static
-    LIBS = -lopus -lssl -lcrypto -lz -lsqlite3 $(shell pkg-config --static --libs libuv) \
-           -lws2_32 -lcrypt32 -lbcrypt -lgdi32 -luser32 -ladvapi32 -lwinmm
-endif
-
-# macOS (Apple clang + Homebrew: eigen, openssl@3, opus, cmake, pkg-config -
-# `make deps-macos`): the Linux build plus the shims of mac/posix_compat.h
-# and mac/fast_complex.h (std::complex * / norm without libc++'s inf / NaN
-# recovery; both force-included) and Homebrew's include / library paths
-# (OpenSSL is keg-only). Everything macOS-specific is under MACOS
-# (plugins/Makefile and liquid.mk too)
-MACOS := $(if $(filter Darwin,$(shell uname -s)),1,)
-ifeq ($(MACOS),1)
-# one deployment target for everything (this macOS version, as CMake picks
-# it for librtlsdr / liquid-dsp): no "built for newer macOS" link warnings
-export MACOSX_DEPLOYMENT_TARGET ?= $(shell sw_vers -productVersion | cut -d. -f1-2)
-endif
-ifeq ($(MACOS),1)
-    BREW_PREFIX := $(or $(shell brew --prefix 2>/dev/null),/usr/local)
-    OPENSSL_PREFIX := $(or $(shell brew --prefix openssl@3 2>/dev/null),$(BREW_PREFIX)/opt/openssl@3)
-    CXXFLAGS += -include mac/posix_compat.h -include mac/fast_complex.h
-    INCLUDES += -I$(BREW_PREFIX)/include/eigen3 -I$(OPENSSL_PREFIX)/include -I$(BREW_PREFIX)/include
-    LDFLAGS = -L$(OPENSSL_PREFIX)/lib -L$(BREW_PREFIX)/lib
-    # platform.cpp's keep_system_awake (an IOKit power assertion)
-    LIBS += -framework IOKit -framework CoreFoundation
-endif
-
 # Detect ARM architecture for NEON optimizations
 ARCH := $(shell uname -m)
-# macOS on Apple Silicon says arm64 (Linux: aarch64) - the same 64-bit ARM
-# with NEON. `override`: also when ARCH=arm64 is given on the command line
-ifeq ($(ARCH),arm64)
-override ARCH := aarch64
-endif
-# the aarch64 CPU flag: this CPU (-mcpu=native) - except on macOS, where
-# older Apple clang rejects "native" on arm64 and its default target is
-# already the M1 (NEON, dot product, fp16); `make MAC_CPU=-mcpu=apple-m2`
-# for a newer chip's extras
-MAC_CPU ?=
-AARCH64_CPU = -mcpu=native
-ifeq ($(MACOS),1)
-AARCH64_CPU = $(MAC_CPU)
-endif
-ifeq ($(WINDOWS),1)
-    CXXFLAGS += $(WIN_MARCH) $(WIN_ASFLAGS) $(WIN_DEFS) -DLIBUS_USE_LIBUV -include win/posix_compat.h
-    $(info Windows build (MinGW-w64): $(WIN_MARCH))
-else ifeq ($(ARCH),aarch64)
-    # ARM 64-bit (Raspberry Pi 4/5, etc.; Apple Silicon: AARCH64_CPU above)
-ifeq ($(MACOS),1)
-    CXXFLAGS += $(AARCH64_CPU)
-    PFFFT_CFLAGS := $(filter-out -march=native,$(PFFFT_CFLAGS)) $(AARCH64_CPU)
-else
+ifeq ($(ARCH),aarch64)
+    # ARM 64-bit (Raspberry Pi 4/5, etc.)
     CXXFLAGS += -march=native -mtune=native
-endif
     PFFFT_CFLAGS += -DPFFFT_ENABLE_NEON
     $(info Detected ARM64 architecture - NEON optimizations will be enabled)
 else ifeq ($(ARCH),armv7l)
@@ -144,12 +69,6 @@ INCDIR = include
 OBJDIR = obj
 DEPDIR = dep
 TARGET = kraken_doa
-ifeq ($(WINDOWS),1)
-TARGET = kraken_doa.exe
-# linked to a temporary name, then moved: Windows can't overwrite a running
-# exe, MSYS2's mv moves the busy one aside (a rebuild while the stack runs)
-LINK_TMP = .tmp
-endif
 # every object depends on this stamp of the compiler flags (rule below):
 # other flags recompile everything, not only the files that changed
 FLAGS_STAMP = $(OBJDIR)/.flags
@@ -191,12 +110,8 @@ UTILS_SRCS = \
 	$(SRCDIR)/utils/fs_compat.cpp \
 	$(SRCDIR)/utils/tls_compat.cpp \
 	$(SRCDIR)/utils/version_info.cpp
-# child processes (include/utils/process.hpp): one backend per platform
-ifeq ($(WINDOWS),1)
-UTILS_SRCS += $(SRCDIR)/utils/process_win.cpp
-else
+# child processes (include/utils/process.hpp)
 UTILS_SRCS += $(SRCDIR)/utils/process_posix.cpp
-endif
 
 APP_SRCS = \
 	$(SRCDIR)/main.cpp \
@@ -241,12 +156,6 @@ ALL_SRCS = $(SIGNAL_PROCESSING_SRCS) $(NETWORKING_SRCS) $(DIGITAL_SRCS) $(UTILS_
 # Object files (+ pffft, C)
 PFFFT_OBJS = $(OBJDIR)/pffft/pffft.o $(OBJDIR)/pffft/pffft_common.o
 OBJS = $(ALL_SRCS:$(SRCDIR)/%.cpp=$(OBJDIR)/%.o) $(PFFFT_OBJS)
-# Windows: process setup (binary file mode, timers, Winsock - win/win_init.cpp)
-# and the manifest (UTF-8 code page, long paths) in every exe
-ifeq ($(WINDOWS),1)
-WIN_OBJS = $(OBJDIR)/win/win_init.o $(OBJDIR)/win/app_res.o
-OBJS += $(WIN_OBJS)
-endif
 
 # Dependency files
 DEPS = $(ALL_SRCS:$(SRCDIR)/%.cpp=$(DEPDIR)/%.d)
@@ -255,7 +164,7 @@ DEPS = $(ALL_SRCS:$(SRCDIR)/%.cpp=$(DEPDIR)/%.d)
 OBJDIRS = $(OBJDIR) $(OBJDIR)/signal_processing $(OBJDIR)/networking $(OBJDIR)/digital $(OBJDIR)/utils $(OBJDIR)/pffft
 DEPDIRS = $(DEPDIR) $(DEPDIR)/signal_processing $(DEPDIR)/networking $(DEPDIR)/digital $(DEPDIR)/utils
 
-.PHONY: all clean distclean install deps deps-macos check-uws debug help print-% run status plugins whisper whisper-update
+.PHONY: all clean distclean install deps check-uws debug help print-% run status plugins whisper whisper-update
 
 # Default target
 all: check-uws $(OBJDIRS) $(DEPDIRS) $(TARGET) plugins whisper-update
@@ -267,13 +176,11 @@ include liquid.mk
 # is opt-in: `make whisper` = transcribe/setup.sh (clone the pinned whisper.cpp,
 # build, download the default model). Once set up, every `make` keeps it up
 # to date (a failure only warns - kraken_doa runs without it).
-# `make whisper WHISPER_GPU=auto|on|off`: Metal on Apple Silicon by default
-# (transcribe/setup.sh; the choice is remembered for later builds)
 whisper:
 	@transcribe/setup.sh
 
 whisper-update:
-	@if [ -x transcribe/build/kraken_whisper$(if $(WINDOWS),.exe,) ]; then \
+	@if [ -x transcribe/build/kraken_whisper ]; then \
 		transcribe/setup.sh --update || \
 		echo "WARNING: the Voice to Text helper failed to build (transcribe/) - kraken_doa itself is fine"; \
 	fi
@@ -287,16 +194,8 @@ plugins: $(LIQUID_A)
 		echo "WARNING: a decoder plugin failed to build (see above) - kraken_doa itself is fine"; \
 	fi
 
-# Check and install uWebSockets locally (Windows: uSockets on libuv - there
-# is no epoll - without LTO; core.autocrlf=false: Git for Windows would check
-# scripts out with CRLF line ends, no effect elsewhere)
+# Check and install uWebSockets locally
 USOCKETS_FLAGS = WITH_OPENSSL=1
-ifeq ($(WINDOWS),1)
-USOCKETS_FLAGS = WITH_OPENSSL=1 WITH_LIBUV=1 WITH_LTO=0 CC=gcc CXX=g++
-endif
-ifeq ($(MACOS),1)
-USOCKETS_FLAGS += CFLAGS=-I$(OPENSSL_PREFIX)/include CXXFLAGS=-I$(OPENSSL_PREFIX)/include
-endif
 check-uws:
 	@if [ ! -d uWebSockets ]; then \
 		echo "Installing uWebSockets $(UWS_COMMIT) locally..."; \
@@ -320,10 +219,7 @@ $(OBJDIRS) $(DEPDIRS):
 # with the liquid archive, after the objects that use it
 $(TARGET): $(OBJS) $(LIQUID_A) | check-uws
 	@echo "Linking $(TARGET)..."
-	$(CXX) $(CXXFLAGS) -o $@$(LINK_TMP) $^ uWebSockets/uSockets/*.o $(LDFLAGS) $(LIBS)
-ifeq ($(WINDOWS),1)
-	@mv -f $@$(LINK_TMP) $@
-endif
+	$(CXX) $(CXXFLAGS) -o $@ $^ uWebSockets/uSockets/*.o $(LDFLAGS) $(LIBS)
 	@echo "Build complete!"
 	@echo "Architecture: $(ARCH)"
 ifeq ($(findstring arm,$(ARCH)),arm)
@@ -359,29 +255,17 @@ $(OBJDIR)/pffft/%.o: external/pffft/%.c external/pffft/pffft.h external/pffft/pf
 	@echo "Compiling $<..."
 	$(CC) $(PFFFT_CFLAGS) -c $< -o $@
 
-# Windows process setup + manifest resource (see WIN_OBJS)
-$(OBJDIR)/win/win_init.o: win/win_init.cpp win/posix_compat.h $(FLAGS_STAMP) | $(OBJDIRS)
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-$(OBJDIR)/win/app_res.o: win/app.rc win/app.manifest | $(OBJDIRS)
-	@mkdir -p $(dir $@)
-	windres --include-dir win -O coff $< -o $@
-
-# The flags the objects were built with (CXXFLAGS incl. WIN_MARCH, pffft's).
-# Rewritten (and so newer than every object) only when they differ: a
-# Makefile with other flags (a build from before keeps its old objects
-# otherwise), or on Windows `make WIN_MARCH=-march=x86-64-v2` for a CPU
-# without AVX2 - the objects of the default x86-64-v3 build would stay in the
-# exe and still crash there (liquid.mk rebuilds liquid-dsp itself;
-# plugins/Makefile has a stamp of its own). It was WIN_MARCH on Windows only
+# The flags the objects were built with (CXXFLAGS, pffft's). Rewritten (and
+# so newer than every object) only when they differ: a Makefile with other
+# flags (a build from before keeps its old objects otherwise; liquid.mk
+# rebuilds liquid-dsp itself; plugins/Makefile has a stamp of its own)
 # "native" names no CPU: the same flags text stands for different instruction
 # sets on a Pi 4 (Cortex-A72) and a Pi 5 (A76: LSE atomics, dot product), so a
 # tree whose objects were built on another kind of CPU (a copied folder, an SD
 # card moved to another Pi) looked up to date and died with "Illegal
 # instruction" (status 132). The stamp therefore also names this machine's
 # CPU(s) - /proc/cpuinfo's "CPU part" (ARM) / "model name" (x86) - whenever
-# the flags say native; no /proc/cpuinfo (macOS) = nothing added
+# the flags say native
 HOST_CPU :=
 ifneq ($(findstring native,$(CXX) $(CXXFLAGS) | $(CC) $(PFFFT_CFLAGS)),)
 HOST_CPU := $(shell sed -n -E 's/^(CPU part|model name)[[:space:]]*:[[:space:]]*//p' /proc/cpuinfo 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr -c 'A-Za-z0-9._\n-' '_' | paste -sd+ -)
@@ -422,10 +306,6 @@ deps:
 	sudo apt-get install -y libssl-dev libz-dev libsqlite3-dev
 	@echo "System dependencies installed!"
 	@echo "uWebSockets and liquid-dsp will be fetched and built locally when you run 'make'"
-
-# macOS (Homebrew)
-deps-macos:
-	brew install cmake pkg-config eigen openssl@3 opus
 
 # Install target (optional system-wide installation)
 install: $(TARGET)

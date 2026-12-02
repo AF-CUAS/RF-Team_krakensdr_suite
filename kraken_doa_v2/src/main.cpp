@@ -40,9 +40,7 @@
 #include <thread>
 #include <chrono>
 #include <iomanip>
-#ifndef __APPLE__
-#include <malloc.h>   // mallopt (glibc); macOS has <malloc/malloc.h>
-#endif
+#include <malloc.h>   // mallopt (glibc)
 #include <cstring>
 #include <cstdlib>
 #include <csignal>
@@ -177,9 +175,6 @@ int main(int argc, char* argv[]) {
     // thread that logs. No-op on Linux. platform::fast_exit puts the console
     // back at the end; the atexit covers the returns of the option parsing.
     platform::console_init();
-#ifdef _WIN32
-    std::atexit(platform::console_restore);
-#endif
     // Windows: started from another folder (a shell, a shortcut), make the
     // exe's folder the cwd - every runtime file of the client is cwd-relative
     // (kraken_doa.html, server.crt, doa_settings.json, plugins/ ...). No-op on

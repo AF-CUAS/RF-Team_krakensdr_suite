@@ -238,12 +238,12 @@ bool write_sidecar(const std::string& cf32, const Result& r, uint64_t samples, i
           << ",\n \"array\": " << array_info;
     o << ",\n \"captured_by\": \"kraken_doa (AI assistant capture_iq)\"\n}\n";
     const std::string tmp = side + ".tmp";
-    FILE* f = fopen(tmp.c_str(), "wb");   // (b: no \r\n on Windows)
+    FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return false;
     const std::string s = o.str();
     const bool ok = fwrite(s.data(), 1, s.size(), f) == s.size();
     fclose(f);
-    return ok && fs_replace(tmp, side) == 0;   // rename(); Windows: also over an older one
+    return ok && fs_replace(tmp, side) == 0;   // rename()
 }
 
 void clear_queue() {

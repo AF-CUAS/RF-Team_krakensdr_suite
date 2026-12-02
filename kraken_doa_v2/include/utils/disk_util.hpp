@@ -22,7 +22,7 @@ bool disk_space(std::string path, uint64_t* free_b, uint64_t* total_b);
 std::string fs_type(const std::string& path);
 // [{path, dev, type, free, total}, ...] as JSON - the folder's own drive always
 // included (its mount point -> *mount_of_dir; Windows: "C:/", "//srv/share").
-// Skips network / FUSE mounts (Windows: network and CD / DVD drives): statvfs
+// Skips network / FUSE mounts: statvfs
 // on a dead one blocks, and this runs on the uWS loop
 std::string mounts_json(const std::string& dir_abs, std::string* mount_of_dir);
 

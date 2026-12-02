@@ -464,11 +464,6 @@ void begin_retune_cooldown(const char* what) {
         recovery_settings_changed_locked(what);
         return;
     }
-#ifdef _WIN32
-    // Windows: switching the already-off noise source off again (every
-    // retune of a drag) cost 10 USB control transfers, ~40 ms
-    if (bias_tee_enabled.load())
-#endif
     set_bias_tee_all_devices(false, devices);  // state -> device_io: documented lock order
     reset_phase_state_locked(PhaseCompensatorState::WAITING_FOR_STABILITY);
     phase_compensation->last_frequency_change = std::chrono::steady_clock::now();

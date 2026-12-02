@@ -457,10 +457,6 @@ int main(int argc, char* argv[]) {
                       << "                          web UI. No automatic recalibration ever runs\n"
                       << "  --kerberos_sw           KerberosSDR with CKOVAL antenna switches on Pi GPIOs:\n"
                       << "                          like --kerberos but calibration is automatic again\n"
-#ifdef _WIN32
-                      // a PC has no Pi header: kerberos_gpio_init fails, main falls back
-                      << "                          (Raspberry Pi only - on Windows it runs as --kerberos)\n"
-#endif
                       << "  --ext_noise             KrakenSDR + add-on antenna array with its own noise\n"
                       << "                          source, powered from the CH0 bias tee: calibration\n"
                       << "                          switches that bias tee; the internal noise source\n"
@@ -765,14 +761,8 @@ int main(int argc, char* argv[]) {
     // missing moRFeus is fatal in this mode.
     if (downconverter.enabled.load()) {
         if (!downconverter_init(current_frequency.load())) {
-#ifdef _WIN32
-            // no hidraw: the moRFeus is a HID device on Windows' own driver
-            std::cerr << "Downconverter initialization failed - is the moRFeus connected"
-                         " (on Windows' HID driver - not replaced with WinUSB in Zadig)?" << std::endl;
-#else
             std::cerr << "Downconverter initialization failed - is the moRFeus connected"
                          " (and /dev/hidraw* accessible)?" << std::endl;
-#endif
             fail_startup();
         }
     }

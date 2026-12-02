@@ -1,5 +1,5 @@
 #include "geo_http.hpp"
-#include "utils/net_compat.hpp"   // sockets: BSD on Linux, Winsock on Windows
+#include "utils/net_compat.hpp"
 #include "utils/tls_compat.hpp"
 
 #include <openssl/err.h>
@@ -59,12 +59,7 @@ bool https_get(const std::string& host, const std::string& path_query, const std
         timeval tv{15, 0};
         sock_setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
         sock_setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
-#ifdef _WIN32
-        // SO_SNDTIMEO doesn't bound connect() on Windows (~21 s per address)
-        if (sock_connect_timeout(fd, ai->ai_addr, static_cast<socklen_t>(ai->ai_addrlen), 15000) == 0) break;
-#else
         if (::connect(fd, ai->ai_addr, ai->ai_addrlen) == 0) break;
-#endif
         sock_close(fd);
         fd = -1;
     }

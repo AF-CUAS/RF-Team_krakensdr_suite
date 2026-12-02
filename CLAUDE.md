@@ -4,12 +4,17 @@ KrakenSDR suite: a coherent multi-channel RTL-SDR receiver (heimdall) and a
 direction-finding / decoding client (kraken_doa) for the 5-channel KrakenSDR,
 the 4-channel KerberosSDR and the KrakenSDR Wideband downconverter. The main
 target is the Raspberry Pi 4/5 (aarch64, NEON); it also builds for x86_64
-Linux, native Windows 10/11 (MSYS2 UCRT64) and macOS.
+Linux.
 
-**This team runs the suite on Linux only** (decided 2026-12-02): don't build
-or test for Windows, and don't list a missing Windows check as open work. The
-port's code stays, so keep the compat rules below when editing. The
-development machine may still be Windows: Linux builds and tests run in WSL.
+**This team runs the suite on Linux only** (decided 2026-12-02). The Windows
+and macOS ports (`_WIN32` / `__APPLE__` code, `win/`, `mac/`, `windows/`, the
+Makefiles' `WINDOWS` / `MACOS` parts) were removed that day: don't add such
+code back, don't build or test there, and don't list a missing Windows or
+macOS check as open work. `docs/dev/` notes that mention them are history.
+The development machine may still be Windows:
+Linux builds and tests run in WSL (`kraken_doa_v2/tools/doa_track/wsl_setup.sh`).
+Never run git from WSL in the Windows checkout: it has no autocrlf and
+rewrites files as LF.
 
 This file holds what every session needs. Details are in files that are not
 loaded up front - read the one for the area you are changing. The docs record
@@ -21,14 +26,13 @@ measurements and decisions; when they disagree with the code, the code wins.
 | kraken_doa: rules, the command path, testing; then one file per feature (index at the end of its CLAUDE.md; in progress: `doa-tracking.md`, the drone bearing tracker and the raw-frame log for tuning its Kalman filter, `LOG_RAW:`) | `kraken_doa_v2/CLAUDE.md`, then `kraken_doa_v2/docs/dev/<topic>.md` |
 | Writing, testing and licensing a decoder plugin | `kraken_doa_v2/plugins/SDK.md`, `kraken_doa_v2/plugins/<id>/README.md` |
 | run.sh / install.sh internals, Docker, logging, network access checks, git secret guards | `docs/dev/run-and-deploy.md` |
-| Windows port; the librtlsdr fork (WinUSB fixes, fast retunes, USB transfer counts) | `docs/dev/windows.md`, `docs/dev/librtlsdr-fork.md` |
-| macOS port | `docs/dev/macos.md` |
+| The librtlsdr fork (fast retunes, USB transfer counts) | `docs/dev/librtlsdr-fork.md` |
 | Compiler flags and the measurements behind them | `docs/dev/compiler-flags.md` |
 | Licence of each part, audits, clean-room rewrites | `docs/dev/licensing.md`, `LICENSE` |
 | Long-form suite overview (architecture, configuration, every feature, algorithms) | `docs/dev/suite-reference.md` |
 | Version indicator (from git; VERSION file, compiled-in fallbacks; Docker, package) | `docs/dev/version.md` |
 | 8091 data / 8092 control wire protocols | `gr-krakensdr_v2/docs/heimdall_v2_data_protocol.md`, `..._control_protocol.md` |
-| User docs | `README.md`, `DOCKER.md`, `WINDOWS.md` |
+| User docs | `README.md`, `DOCKER.md` |
 
 ## Layout
 
@@ -43,9 +47,8 @@ kraken_doa_v2/    client: spectrum, VFOs, audio, MUSIC DoA, decoders, map, recor
   liquid.mk  transcribe/ (whisper.cpp helper)  ai/ (assistant bridge)
 gr-krakensdr_v2/  GNU Radio source for heimdall's stream
 librtlsdr/        krakenrf/librtlsdr checkout (gitignored; built by make / install.sh)
-windows/          MSYS2 setup, build.sh, package.sh, krakensdr.cpp (the launcher)
 docker/ scripts/ .githooks/   container entrypoint; git clean filter + licence collection; pre-push hook
-install.sh  run.sh  install-pi-service.sh  build_windows.bat  run.bat  Dockerfile  docker-compose.yml
+install.sh  run.sh  install-pi-service.sh  Dockerfile  docker-compose.yml
 ```
 
 heimdall module dependencies stay acyclic: `core` depends on nothing, `sdr`
@@ -54,15 +57,13 @@ on core, `dsp` and `net` on core + sdr, `web` on all four.
 ## Build and run
 
 ```bash
-./install.sh         # deps (apt / Homebrew), librtlsdr fork, both apps, plugins; WHISPER=1 adds Voice to Text
+./install.sh         # deps (apt), librtlsdr fork, both apps, plugins; WHISPER=1 adds Voice to Text
 ./run.sh [-w|--wideband] [--kerberos|--kerberos_sw] [--ext_noise]  # tmux split; NO_TMUX=1 = headless, logs/
 ./run.sh stop
 
 make -C heimdall_v2   [run|clean|rebuild|distclean|status|deps]   # fetches pinned uWebSockets + the fork's static lib
 make -C kraken_doa_v2 [run|clean|rebuild|distclean|status|debug|whisper]   # also builds liquid-dsp and every plugin
 make -C kraken_doa_v2/plugins PLUGIN=<id>                         # one plugin
-
-build_windows.bat   run.bat   windows/package.sh                  # Windows build / run / portable package
 ```
 
 - Use at most 3 parallel jobs on a Pi (`-j3`, never `-j4` / `nproc`): more
@@ -154,26 +155,15 @@ mode unavailable). Every consumer masks the low byte.
 ## Rules
 
 ### Portability
-- A Windows or macOS change must not alter the Linux build: platform code
-  goes under the Makefiles' `WINDOWS` / `MACOS` conditionals and `_WIN32` /
-  `__APPLE__`. Check each changed file for Linux glibc (a WSL / Linux
-  build, or `zig c++ -target x86_64-linux-gnu -c`; zig 0.13's
-  `-fsyntax-only` is broken). A Linux regression is the main risk.
-- Windows is LLP64 (`long` is 32-bit): Hz, epoch ms, byte counts and sample
-  counters are `int64_t` / `long long`; use `llround`, `stoll`, `%lld` /
-  `PRId64`.
-- Use the compat layer, not raw POSIX: `net_compat.hpp` `sock_*` (on
-  Windows `close()` on a socket does nothing, and a busy port must fail to
-  bind), `fs_replace` (renaming over an existing file fails on Windows),
-  `platform::` stop handling (Windows has no SIGTERM: a named stop event),
-  `kproc` for child processes. `win/posix_compat.h` and
-  `mac/posix_compat.h` are force-included and define POSIX names only with
-  their Linux meaning.
+- A Linux regression is the main risk: check each changed file with a WSL /
+  Linux build.
+- Hz, epoch ms, byte counts and sample counters are `int64_t` /
+  `long long`; use `llround`, `stoll`, `%lld` / `PRId64`.
+- Use the shared wrappers: `net_compat.hpp` `sock_*`, `fs_replace`,
+  `platform::` stop handling, `kproc` for child processes.
 - Keep shared copies identical in both apps: `host_check.hpp`,
   `log_sanitize.hpp`, `net_compat.hpp`, `platform.*`, `fs_compat.*` and
-  `version_info.*` (only the include path differs), `win/`, `mac/` (`posix_compat.h`,
-  `fast_complex.h`),
-  `external/pffft/`. Also keep equal: `UWS_COMMIT` in both Makefiles and the
+  `version_info.*` (only the include path differs), `external/pffft/`. Also keep equal: `UWS_COMMIT` in both Makefiles and the
   Dockerfile; the `WB_*` constants in both config files;
   `src/rdf_engine.cpp` and its JavaScript port in kraken_doa.html (check with
   `kraken_doa_v2/tools/replay_validate.mjs --cpp`).
@@ -230,9 +220,9 @@ mode unavailable). Every consumer masks the low byte.
 - Code ported from permissive projects keeps its full notice and gets a row
   in that app's `THIRD_PARTY_NOTICES.md`; a dependency compiled into a
   binary also goes into `scripts/collect-licenses.sh`.
-- `heimdall_v2/`, `gr-krakensdr_v2/`: GPL-3.0-or-later. `plugins/sdk/` and
-  `win/`: MIT. Root build / run / packaging scripts, `docker/`, `windows/`,
-  `scripts/`, `.githooks/`: MIT.
+- `heimdall_v2/`, `gr-krakensdr_v2/`: GPL-3.0-or-later. `plugins/sdk/`:
+  MIT. Root build / run / packaging scripts, `docker/`, `scripts/`,
+  `.githooks/`: MIT.
 
 ### Secrets and git
 - `doa_settings.json`, `api_token` and `server.key` stay untracked. A clean
@@ -264,25 +254,6 @@ mode unavailable). Every consumer masks the low byte.
   static, without FFTW / libfec).
 - **System**: libusb-1.0, cmake, Eigen3, OpenSSL, Opus, zlib, SQLite,
   pkg-config, a C++20 compiler (`make deps` / install.sh install them).
-
-## Platform notes
-
-**Windows** (`docs/dev/windows.md`, `docs/dev/librtlsdr-fork.md`):
-- Static exes from the same Makefiles under MSYS2 UCRT64 (portable
-  `WIN_MARCH`); `krakensdr.exe` (`windows/krakensdr.cpp`) does run.sh's
-  job. Dongles need the WinUSB driver.
-- USB control transfers are slow and serial on Windows, so heimdall opens
-  and tunes dongles one by one there (`for_each_tuner`); keep it that way.
-- Claude Code has no sandbox on Windows: the AI assistant gets no shell
-  there, and a plugin it changed doesn't run until trusted.
-- Linux builds and tests from a Windows checkout run in WSL
-  (`kraken_doa_v2/tools/doa_track/wsl_setup.sh`). Never run git from WSL in
-  the Windows checkout: it has no autocrlf and rewrites files as LF.
-
-**macOS** (`docs/dev/macos.md`): the same Makefiles (`MACOS`), Homebrew in
-place of apt, Apple clang 14+ (no `-fcx-fortran-rules`: the force-included
-`mac/fast_complex.h` stands in; no floating-point `std::from_chars`). Docker
-can't pass USB through on macOS - use the native install.
 
 ## Maintaining this file
 

@@ -15,9 +15,7 @@
 // invents on noise. The process runs at nice 10 (Windows: the below-normal
 // priority class), below the receiver.
 
-#ifndef _WIN32
 #include <sys/resource.h>
-#endif
 #include <unistd.h>
 
 #include <algorithm>
@@ -36,9 +34,6 @@
 
 #include "whisper.h"
 #include "voice2text_wire.hpp"
-#ifdef _WIN32
-#include "utils/process.hpp"   // kproc::lower_own_priority (no setpriority / nice on Windows)
-#endif
 
 namespace {
 
@@ -394,22 +389,14 @@ int serve(Opts o, const std::string& model) {
     // so nothing printed by the libraries can corrupt it
     g_out = dup(1);
     dup2(2, 1);
-#ifdef _WIN32
-    const char* const seps = "/\\";   // a Windows path may use either (KRAKEN_WHISPER_MODELS=C:\models)
-#else
     const char* const seps = "/";
-#endif
     std::string ready = "model=" + model.substr(model.find_last_of(seps) + 1);
     ready += std::string("\0type=", 6) + whisper_model_type_readable(g_ctx);
     ready += std::string("\0multilingual=", 14) + (g_multilingual ? "1" : "0");
     ready += std::string("\0vad=", 5) + (g_vad ? "1" : "0");
     ready += std::string("\0version=", 9) + whisper_version();
     // the system line the sidebar box shows: which processor whisper runs on first
-#ifdef KRAKEN_WHISPER_GPU
-    ready += std::string("\0system=", 8) + "GPU on | " + whisper_print_system_info();
-#else
     ready += std::string("\0system=", 8) + whisper_print_system_info();
-#endif
     send(wire::READY, ready);
     std::vector<char> buf;
     std::vector<float> pcm;
@@ -538,23 +525,11 @@ int main(int argc, char** argv) {
     }
     if (model.empty() || (!serve_mode && file.empty())) { usage(); return 1; }
     // below the receiver: the Pi's cores are shared with the DSP pipeline
-#ifdef _WIN32
-    kproc::lower_own_priority();   // BELOW_NORMAL_PRIORITY_CLASS
-#else
     setpriority(PRIO_PROCESS, 0, 10);
-#endif
     whisper_log_set(quiet_log, nullptr);
 
     whisper_context_params cp = whisper_context_default_params();
-    // the GPU only when the build asked for it (setup.sh WHISPER_GPU -> CMake
-    // KRAKEN_WHISPER_GPU: Metal on Apple Silicon by default); CPU otherwise.
-    // nice 10 above doesn't reach the GPU - but there whisper leaves the CPU
-    // cores to the receiver's DSP
-#ifdef KRAKEN_WHISPER_GPU
-    cp.use_gpu = true;
-#else
     cp.use_gpu = false;
-#endif
     g_ctx = whisper_init_from_file_with_params(model.c_str(), cp);
     if (!g_ctx) {
         const std::string e = "cannot load the model " + model;

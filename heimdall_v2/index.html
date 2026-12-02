@@ -386,7 +386,7 @@ input[type="file"]::file-selector-button:hover {background:var(--l3)}
         </section>
 
         <section class="card" id="elements-card">
-            <div class="card-h"><h2>Array Elements<span class="help wide" tabindex="0" role="button" aria-label="Help">?<span class="tip">The number of coherent channels in use. Changing it closes and reopens the RTL-SDR devices and runs a full recalibration (30-60 s). Devices beyond the count are released for other programs; choosing more channels than are attached fails and rolls back.<br><br>KrakenSDR: 5 elements. KerberosSDR (4 elements, no noise-source switch): run heimdall with <code>--kerberos</code>, or with <code>--kerberos_sw</code> when it has CKOVAL antenna switches.<span id="kerberos-sw-win" style="display:none"> On Windows <code>--kerberos_sw</code> isn't available (it drives a Raspberry Pi's GPIO pins): heimdall runs it as <code>--kerberos</code>, with manual calibration.</span></span></span></h2></div>
+            <div class="card-h"><h2>Array Elements<span class="help wide" tabindex="0" role="button" aria-label="Help">?<span class="tip">The number of coherent channels in use. Changing it closes and reopens the RTL-SDR devices and runs a full recalibration (30-60 s). Devices beyond the count are released for other programs; choosing more channels than are attached fails and rolls back.<br><br>KrakenSDR: 5 elements. KerberosSDR (4 elements, no noise-source switch): run heimdall with <code>--kerberos</code>, or with <code>--kerberos_sw</code> when it has CKOVAL antenna switches.</span></span></h2></div>
             <div class="card-b">
                 <div class="row">
                     <span class="lbl">Elements</span>
@@ -1663,9 +1663,6 @@ input[type="file"]::file-selector-button:hover {background:var(--l3)}
                     }
                     if (Number.isFinite(st.antenna_bias_tee_mask) && Date.now() >= biasTeeHoldUntil)
                         applyBiasTeeMask(st.antenna_bias_tee_mask);
-                    // the server's OS ("windows" / "linux"; a heimdall that
-                    // doesn't say runs Linux): hardware notes that differ
-                    $('kerberos-sw-win').style.display = st.platform === 'windows' ? '' : 'none';
                 } catch (err) { console.error('Bad STATE message', err); }
             }
         };

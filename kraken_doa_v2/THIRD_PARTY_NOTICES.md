@@ -3,9 +3,9 @@
 kraken_doa_v2 is licensed under the KrakenSDR Source Available Licence
 (`LICENSE` in this folder). It contains, links or works with the components
 below, which belong to their authors and keep their own licences; the
-KrakenSDR licence does not apply to them. Binary packages of the suite
-(`windows/package.sh`, the Docker image) carry the complete licence text of
-every component in their `licenses/` folder.
+KrakenSDR licence does not apply to them. The Docker image
+carries the complete licence text of every component in
+`/usr/share/doc/krakensdr`.
 
 No component of kraken_doa, its plugin library (`plugins/lib`) or the plugin
 SDK is under the GPL, AGPL or LGPL (glibc on Linux and the GCC runtime are
@@ -41,7 +41,7 @@ These are not under the KrakenSDR Source Available Licence (its section 6):
 
 | Part | Where | Licence |
 |---|---|---|
-| The plugin SDK and the Windows process helpers (KrakenRF) - in every plugin | `plugins/sdk/`, `plugins/SDK.md`, `win/` (= `heimdall_v2/win/`) | MIT, `plugins/sdk/LICENSE` |
+| The plugin SDK (KrakenRF) - in every plugin | `plugins/sdk/`, `plugins/SDK.md` | MIT, `plugins/sdk/LICENSE` |
 | ISM device decoder plugin (KrakenRF), following the device decoders of rtl_433 (github.com/merbanan/rtl_433, Copyright (C) 2012 Benjamin Larsson and the rtl_433 contributors - every file names the decoders it follows and their authors) | `plugins/ism/` | GPL-2.0-or-later, `plugins/ism/LICENSE`. A separate program: kraken_doa runs it as a process of its own; it is built only from its own files, the plugin SDK, pffft and liquid-dsp (`plugins/Makefile` refuses anything else for a plugin with its own `LICENSE`) |
 | FLARM / OGN tracker decoder plugin (KrakenRF), with the OGN protocol's LDPC(208,160) parity-check matrix from the OGN project's glidernet/diy-tracker (`ldpc.cpp`, `LDPC_ParityCheck_n208k160`, by Pawel Jalocha and the OGN project - https://github.com/glidernet/diy-tracker) | `plugins/flarm/` (the matrix: `ogn_ldpc_matrix.hpp`, GPL-3.0-only) | GPL-3.0, `plugins/flarm/LICENSE` (KrakenRF's files GPL-3.0-or-later). A separate program, built like `plugins/ism` |
 
@@ -52,15 +52,12 @@ These are not under the KrakenSDR Source Available Licence (its section 6):
 | uWebSockets + uSockets | commit fe7da4cb (`UWS_COMMIT`) | kraken_doa | Apache-2.0 | https://github.com/uNetworking/uWebSockets |
 | uWebSockets `MoveOnlyFunction.h` | (part of uWebSockets) | kraken_doa | MIT - Copyright (c) 2020 Oleg Fatkhiev | as above |
 | liquid-dsp | v1.7.0 (4dda702, `liquid.mk`), built without FFTW / libfec | kraken_doa, plugins | MIT - Copyright (c) 2007 - 2016 Joseph Gaeddert | https://github.com/jgaeddert/liquid-dsp |
-| Eigen | the system's (Debian 3.4, MSYS2 5.x), headers only, unmodified | kraken_doa | MPL-2.0 | https://gitlab.com/libeigen/eigen |
+| Eigen | the system's (Debian 3.4), headers only, unmodified | kraken_doa | MPL-2.0 | https://gitlab.com/libeigen/eigen |
 | OpenSSL | 3.x | kraken_doa | Apache-2.0 | https://www.openssl.org/source/ |
 | Opus (libopus) | the system's | kraken_doa | BSD-3-Clause (text E) | https://opus-codec.org/ |
-| libjpeg-turbo | the system's (Debian/MSYS2; linked only when present, else the plugins send raw video) | decoder plugins (compresses `host.video_frame` pictures to JPEG; the main app does not link it) | IJG / BSD-3-Clause / zlib - Copyright (c) 2009-2024 D. R. Commander and contributors | https://libjpeg-turbo.org/ |
+| libjpeg-turbo | the system's (linked only when present, else the plugins send raw video) | decoder plugins (compresses `host.video_frame` pictures to JPEG; the main app does not link it) | IJG / BSD-3-Clause / zlib - Copyright (c) 2009-2024 D. R. Commander and contributors | https://libjpeg-turbo.org/ |
 | zlib | the system's | kraken_doa | zlib | https://zlib.net/ |
 | SQLite | the system's | kraken_doa | public domain | https://sqlite.org/ |
-| libuv | MSYS2's (Windows only) | kraken_doa.exe | MIT | https://github.com/libuv/libuv |
-| dlfcn-win32 | MSYS2's (Windows only) | plugin .exe files | MIT | https://github.com/dlfcn-win32/dlfcn-win32 |
-| MinGW-w64 runtime + winpthreads | MSYS2's (Windows only) | every .exe | ZPL-2.1 / MIT / BSD (`COPYING.MinGW-w64-runtime.txt`) | https://www.mingw-w64.org/ |
 | GCC runtime (libstdc++, libgcc) | | every program | GPL-3.0 with the GCC Runtime Library Exception | https://gcc.gnu.org/ |
 | GNU C library (glibc) | the system's (Linux, linked dynamically) | every program | LGPL-2.1-or-later | https://www.gnu.org/software/libc/ |
 | whisper.cpp + ggml (optional Voice to Text helper `transcribe/build/kraken_whisper`) | v1.9.4 (`transcribe/setup.sh`) | kraken_whisper | MIT - Copyright (c) 2023-2026 The ggml authors | https://github.com/ggml-org/whisper.cpp |
@@ -78,7 +75,7 @@ having the rights (including any patent rights) to use them.
   TETRA codec (ETSI's terms, built by you).
 - **DAB+ audio**: Fraunhofer FDK AAC (libfdk-aac, the FDK AAC licence - not
   the GPL), installed by you from your system's packages (Debian `non-free`,
-  Ubuntu multiverse, MSYS2, Homebrew); the dab plugin loads it at run time
+  Ubuntu multiverse); the dab plugin loads it at run time
   and never contains or ships it. AAC / HE-AAC may be covered by patents in
   some countries.
 - **AI assistant**: Claude Code (Anthropic's terms), Python with numpy / scipy

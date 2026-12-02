@@ -29,12 +29,11 @@ Set up 2026-10-21 (the user's request): the root `LICENSE` maps the parts.
   decide). The licence's section 13 keeps non-excludable consumer law and
   contracts business use out of the CGA; contributions grant KrakenRF relicensing rights
   (its section 5, for every part - root LICENSE). Root docs: the same
-  licence. Root build / run / packaging scripts, `docker/`, `windows/`,
+  licence. Root build / run / packaging scripts, `docker/`,
   `scripts/`, `.githooks/`: MIT (they are part of heimdall's GPL
   corresponding source)
 - MIT since 2026-10-22: the plugin SDK (`plugins/sdk/` incl. its tools,
-  `plugins/SDK.md`) and the Windows helpers (`win/` - win_init.cpp,
-  posix_compat.h, app.rc, app.manifest - in BOTH apps, still identical) -
+  `plugins/SDK.md`) -
   `plugins/sdk/LICENSE`, an SPDX line in each file. So a plugin of any
   licence can link them
 - PER-PLUGIN LICENCES (2026-10-22, the user's request): a plugin folder with
@@ -43,9 +42,9 @@ Set up 2026-10-21 (the user's request): the root `LICENSE` maps the parts.
   (`own_licence` / `plugin_cxxflags` / `plugin_lib` / `licence_check`): built
   without `-Ilib` / `-I../include`, linked with pffft's objects instead of
   `libkrakendig.a`, and the build stops when `-MM` lists a header outside its
-  folder, `sdk/`, `../external/pffft/`, `../win/` (realpath-normalised, so
-  `../lib/x.hpp` is caught); its C++ generators the same (Windows prebuild
-  rule, `make_testsignal.py`). `scripts/collect-licenses.sh` copies
+  folder, `sdk/`, `../external/pffft/` (realpath-normalised, so
+  `../lib/x.hpp` is caught); its C++ generators the same
+  (`make_testsignal.py`). `scripts/collect-licenses.sh` copies
   `plugins/sdk/LICENSE` + every `plugins/<id>/LICENSE` and lists the GPL
   ones in SOURCE.txt. The AI assistant may not edit `plugins/*/LICENSE*`
   (deny rule + its system prompt). Docs: root LICENSE, kraken_doa_v2/LICENSE
@@ -74,7 +73,7 @@ Set up 2026-10-21 (the user's request): the root `LICENSE` maps the parts.
   the log replay, need no notice
 - A new dependency: a row in the app's `THIRD_PARTY_NOTICES.md`; if binaries
   contain it, its licence file in `scripts/collect-licenses.sh` (run by
-  `windows/package.sh` -> `licenses/` and the Dockerfile ->
+  the Dockerfile ->
   `/usr/share/doc/krakensdr/`, with `SOURCE.txt` = where the GPL programs'
   source is)
 - Audit 2026-10-21, both findings settled 2026-10-22: `plugins/ism`

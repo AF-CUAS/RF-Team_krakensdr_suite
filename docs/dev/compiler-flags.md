@@ -13,8 +13,7 @@ the component files win.
   the Pi 4's core), `-march=native` x86_64; the plugins + libkrakendig
   `-O3` (was `-O2`) + `-mcpu=native` on aarch64 (`-march=native` alone
   tunes for a generic ARMv8 core); liquid-dsp / pffft / librtlsdr /
-  whisper.cpp as before (Release / -O3, native). Windows keeps the portable
-  `WIN_MARCH` everywhere
+  whisper.cpp as before (Release / -O3, native).
 - heimdall and the plugins: `-fno-math-errno` (sqrt & co. without an errno
   path - such loops vectorize) and `-fcx-fortran-rules` (std::complex * and /
   without C99's inf / NaN recovery: GCC keeps a `__mulsc3` / `__divsc3` call
@@ -27,8 +26,7 @@ the component files win.
   `std::sqrt(std::norm(z))` / a norm compare for its whole-array loops.
   macOS: Apple clang has no `-fcx-fortran-rules`, and libc++ writes the
   recovery into `<complex>` itself; `mac/fast_complex.h` (force-included)
-  supplies `*`, `*=` and `norm` without it - `macos.md`, *std::complex
-  arithmetic*
+  supplied `*`, `*=` and `norm` without it (removed with the macOS port, 2026-12-02)
   Measured 2026-10-23 (the user's question): the plugins with `-ffast-math
   -fno-finite-math-only` decoded 34 / 35 test transmissions identically (one
   printed time 1 ms off) for 1.8 % less CPU, with `-ffinite-math-only` too

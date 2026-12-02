@@ -20,7 +20,7 @@ are changing:
 | `--wideband` downconverter (moRFeus LO, mixer sides, RF switches) | `docs/dev/wideband-variant.md` |
 | FFT (pffft) | `docs/dev/fft-pffft.md` |
 | The web page (8070): layout, look (follows the client's palette and text rules), the calibration chip, page tests | `docs/dev/web-ui.md` |
-| The librtlsdr fork, Windows USB behaviour | `../docs/dev/librtlsdr-fork.md`, `../docs/dev/windows.md` |
+| The librtlsdr fork | `../docs/dev/librtlsdr-fork.md` |
 | 8091 / 8092 wire protocols | `../gr-krakensdr_v2/docs/heimdall_v2_data_protocol.md`, `..._control_protocol.md` |
 
 ## Build
@@ -63,9 +63,7 @@ startup by `html_loader.cpp`.
   `rtl_tcp_server.cpp` (1234). `src/web/web_server.cpp`: 8070.
 
 Threads: one USB reader per dongle and the sample drain (SCHED_RR when the
-process may; macOS has a single priority scale, so `set_thread_realtime`
-maps `RT_PRIO_*` above normal threads there - below them the RTL2832 drops
-packets), the conversion worker (normal priority), the correlation
+process may), the conversion worker (normal priority), the correlation
 processor, one compensation thread per non-reference channel, the coherence
 watchdog, the status broadcaster, the TCP servers, and the uWS loop on the
 main thread.
@@ -151,8 +149,7 @@ Hardware and replies
   other setup calls only warn.
 - Never `rtlsdr_reset_buffer()` with transfers queued: it STALLs them and the
   stream dies (stream start: `docs/dev/calibration.md` *Stream start*).
-- Tune through `for_each_tuner`: one by one on Windows (parallel control
-  transfers time out there), parallel threads on Linux - each thread touches
+- Tune through `for_each_tuner`: parallel threads - each thread touches
   only its own handle and result slot, and the shared atomics are written
   only under `device_io_mutex`.
 - A failed retune or gain change replies an error carrying the previous
@@ -173,9 +170,7 @@ Persistence (`heimdall_settings.conf`)
   (`persisted_num_elements`), never from `-n` or `--kerberos`.
 
 Performance
-- Flags `-O3 -fno-math-errno -fcx-fortran-rules`, no fast-math (on macOS
-  the force-included `mac/fast_complex.h` replaces `-fcx-fortran-rules`;
-  see `../docs/dev/macos.md`). For array
+- Flags `-O3 -fno-math-errno -fcx-fortran-rules`, no fast-math. For array
   magnitudes use `std::sqrt(std::norm(z))` or compare norms: `std::abs` of a
   complex is a `hypotf` call per element.
 - pffft: forward transforms in place, one scratch buffer per thread

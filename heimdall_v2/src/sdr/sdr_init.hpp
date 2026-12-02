@@ -9,7 +9,6 @@
 
 // Device enumeration functions
 // rc (optional): librtlsdr's result, 0 = read; a libusb error code otherwise
-// (Windows: -12 = no WinUSB driver, -3 = opened by another program).
 std::string get_device_serial(int device_index, int* rc = nullptr);
 std::vector<DeviceMapping> enumerate_devices_by_serial();
 // How many of the expected serials are attached right now. Used by main() to
@@ -35,9 +34,7 @@ RtlUsbInventory survey_rtlsdr_usb();
 // leaves each dongle's USB FIFO held empty, and start_pipeline_threads()
 // releases all of them together once every USB reader has queued its
 // transfers - the streams then start within ~0.1 ms of each other instead of
-// whenever each reader's first transfer happened to go out. Linux only: on
-// Windows control transfers take 3-4 ms each and run one at a time, so the
-// releases themselves would start the streams that far apart.
+// whenever each reader's first transfer happened to go out. Linux only.
 #if defined(RTLSDR_HAS_FIFO_HOLD) && defined(__linux__)
 #define HELD_STREAM_START 1
 #else
@@ -61,15 +58,6 @@ bool open_active_devices(std::vector<std::unique_ptr<SDRDevice>>& devices);
 // Close every open handle. The per-device USB reader threads must be joined
 // before calling this.
 void close_active_devices(std::vector<std::unique_ptr<SDRDevice>>& devices);
-#ifdef _WIN32
-// Windows only, called by a device's own USB reader thread once its stream
-// died (see pipeline_control.cpp): close the handle, find the dongle again by
-// serial, open + initialize it and put its tuning, noise source and (channel
-// 0) GPIOs back as the rest of the array has them. false while it can't be
-// opened (unplugged - dev is then nullptr), or once a pipeline stop has begun
-// (running cleared - the handle is left to the stop). Takes device_io_mutex.
-bool reopen_device_after_stream_loss(SDRDevice* sdr);
-#endif
 
 // Device management functions
 // frequency is the user-facing RF in Hz (uint64_t - the wideband variant's

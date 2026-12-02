@@ -110,7 +110,7 @@ bool parse_stream(std::istream& f, int ports,
     std::string line;
     bool first_line = true;
     while (std::getline(f, line)) {
-        // A UTF-8 byte-order mark (Windows VNA software / editors) made a data
+        // A UTF-8 byte-order mark made a data
         // first line unparseable, so the value count missed the stride
         if (first_line) {
             first_line = false;

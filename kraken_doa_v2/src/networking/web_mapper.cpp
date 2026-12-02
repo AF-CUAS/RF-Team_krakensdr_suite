@@ -16,7 +16,7 @@
 #include "station_info.hpp"
 #include "signal_processing/music_processor.hpp"
 #include "utils/json_escape.hpp"
-#include "utils/net_compat.hpp"   // sockets: BSD on Linux, Winsock on Windows
+#include "utils/net_compat.hpp"
 #include "utils/host_check.hpp"
 #include "utils/parse_num.hpp"
 #include "utils/tls_compat.hpp"
@@ -174,15 +174,6 @@ void set_timeout(int fd, int which, int ms) {
     sock_setsockopt(fd, SOL_SOCKET, which, &tv, sizeof(tv));
 }
 
-#ifdef _WIN32
-// Windows: did SSL_read stop at the socket's receive timeout? OpenSSL
-// reports a Winsock timeout as SSL_ERROR_SYSCALL with WSAETIMEDOUT (errno
-// untouched) - EAGAIN on Linux. The connection stays usable: OpenSSL keeps
-// a partly read record for the next call (no alert, no fatal state).
-bool ssl_read_timed_out(int serr) {
-    return serr == SSL_ERROR_SYSCALL && WSAGetLastError() == WSAETIMEDOUT;
-}
-#endif
 
 // ---------------------------------------------------------------------------
 // Cloud sink: WSS client to the KrakenPro mapping server
@@ -216,14 +207,7 @@ public:
             if (fd < 0) continue;
             set_timeout(fd, SO_SNDTIMEO, 8000);
             set_timeout(fd, SO_RCVTIMEO, 8000);
-#ifdef _WIN32
-            // SO_SNDTIMEO doesn't bound connect() on Windows: an unreachable
-            // server (or a broken IPv6 route, tried first) blocked ~21 s per
-            // address - the worker missed config changes, shutdown waited
-            if (sock_connect_timeout(fd, ai->ai_addr, static_cast<socklen_t>(ai->ai_addrlen), 8000) == 0) break;
-#else
             if (::connect(fd, ai->ai_addr, ai->ai_addrlen) == 0) break;
-#endif
             sock_close(fd);
             fd = -1;
         }
@@ -248,7 +232,7 @@ public:
             SSL_CTX_set_verify(ctx_, SSL_VERIFY_NONE, nullptr);
         } else {
             // (utils/tls_compat.hpp: SSL_CTX_set_default_verify_paths on
-            // Linux; on Windows the system certificate stores)
+            // Linux)
             if (tls_load_system_roots(ctx_) != 1) {
                 cleanupSsl(); sock_close(fd); err = "cannot load the system CA certificates"; return false;
             }
@@ -343,19 +327,6 @@ public:
         if (!open_) return false;
         char buf[16384];
         bool can_read = true;
-#ifdef _WIN32
-        // Windows: the 100 ms wait happens here, so SSL_read normally runs
-        // only with bytes to read - OpenSSL sees a Winsock receive timeout
-        // as SSL_ERROR_SYSCALL (see ssl_read_timed_out), every quiet 100 ms
-        if (!SSL_has_pending(ssl_)) {
-            pollfd p{};
-            p.fd = fd_;
-            p.events = POLLIN;
-            const int r = sock_poll(&p, 1, 100);
-            if (r < 0) { close(); return false; }
-            can_read = r > 0;   // nothing yet: only decode what rxbuf_ holds (frames sent with the 101)
-        }
-#endif
         int n = can_read ? SSL_read(ssl_, buf, sizeof(buf)) : 0;
         if (n > 0) {
             rxbuf_.append(buf, n);
@@ -369,9 +340,6 @@ public:
             int serr = SSL_get_error(ssl_, n);
             bool timeout = (serr == SSL_ERROR_WANT_READ || serr == SSL_ERROR_WANT_WRITE ||
                             (serr == SSL_ERROR_SYSCALL && (errno == EAGAIN || errno == EWOULDBLOCK)));
-#ifdef _WIN32
-            timeout = timeout || ssl_read_timed_out(serr);   // the rest of a record not within 100 ms
-#endif
             if (!timeout) { close(); return false; }
         }
 

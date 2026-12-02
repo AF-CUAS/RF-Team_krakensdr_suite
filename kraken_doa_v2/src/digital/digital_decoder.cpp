@@ -566,12 +566,7 @@ private:
             ids = auto_ids();
             bool any = false;
             for (const auto& p : reg.list()) any |= p.built && p.auto_detect && !p.manual_only;
-#ifdef _WIN32
-            // the Windows build of the plugins is build_windows.bat
-            if (!any) report_.event("", "Auto detect: no auto-detect decoder plugins are built (run build_windows.bat)", 0.0);
-#else
             if (!any) report_.event("", "Auto detect: no auto-detect decoder plugins are built (run make)", 0.0);
-#endif
         }
         for (const auto& id : ids) {
             auto r = std::make_unique<Runner>();

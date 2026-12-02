@@ -26,7 +26,6 @@
 #include "utils/status_dashboard.hpp"
 #include "utils/platform.hpp"
 #include "utils/fs_compat.hpp"
-#include "utils/tls_compat.hpp"
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -96,11 +95,6 @@ const string& auth_token() {
         ifstream f(AUTH_TOKEN_FILE);
         if (f.good()) {
             string t((istreambuf_iterator<char>(f)), istreambuf_iterator<char>());
-#ifdef _WIN32
-            // Notepad's "UTF-8 with BOM" (the default of older builds): the
-            // 3 bytes became part of the token, which then never matched
-            if (t.compare(0, 3, "\xEF\xBB\xBF") == 0) t.erase(0, 3);
-#endif
             while (!t.empty() && (t.back() == '\n' || t.back() == '\r' ||
                                   t.back() == ' '  || t.back() == '\t'))
                 t.pop_back();
@@ -398,21 +392,7 @@ std::string url_decode(std::string_view s) {
 // and each '/'-part must be a portable file name: no '\' or ':' (a drive, an
 // NTFS stream), no device name (NUL, COM3 ... exist in every folder).
 bool request_name_ok(const std::string& s) {
-#ifdef _WIN32
-    for (size_t i = 0; i < s.size();) {
-        if (static_cast<unsigned char>(s[i]) < 0x80) { i++; continue; }
-        const size_t n = json_utf8_len(s, i);
-        if (n == 0) return false;
-        i += n;
-    }
-    for (size_t b = 0; b <= s.size();) {
-        const size_t e = std::min(s.find('/', b), s.size());
-        if (e > b && !fs_portable_name(std::string_view(s).substr(b, e - b))) return false;
-        b = e + 1;
-    }
-#else
     (void)s;
-#endif
     return true;
 }
 
@@ -422,16 +402,6 @@ bool request_name_ok(const std::string& s) {
 template<bool SSL>
 void stream_download(uWS::HttpResponse<SSL>* res, const std::string& fullpath,
                      const std::string& dlname) {
-#ifdef _WIN32
-    // Windows: only a regular file - a device name opens the device (a
-    // serial GPS on COM3 would be read here, on the uWS loop thread, for
-    // ever; tellg() = -1 made its size UINTMAX_MAX)
-    struct stat st{};
-    if (::stat(fullpath.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) {
-        res->writeStatus("404 Not Found")->end("Recording not found");
-        return;
-    }
-#endif
     auto file = std::make_shared<std::ifstream>(fullpath, std::ios::binary);
     if (!file->good()) {
         res->writeStatus("404 Not Found")->end("Recording not found");
@@ -550,20 +520,6 @@ string WebSocketServer::load_html_content() {
 }
 
 void WebSocketServer::verify_ssl_certificates() {
-#if defined(_WIN32) || defined(__APPLE__)
-    // Windows / macOS have no install step (install.sh makes the pair with
-    // the openssl CLI on Linux; Windows has no openssl.exe): a missing pair
-    // is made here, in-process - the same kind, self-signed for 10 years
-    {
-        bool created = false;
-        string err;
-        if (!tls_ensure_self_signed_cert(SSL_CERT_FILE, SSL_KEY_FILE, &created, &err))
-            cerr << "ERROR: cannot create the SSL certificate: " << err << endl;
-        else if (created)
-            cout << "Created a self-signed SSL certificate for the web UI (" << SSL_CERT_FILE << " + "
-                 << SSL_KEY_FILE << ")" << endl;
-    }
-#endif
     ifstream cert_file(SSL_CERT_FILE);
     ifstream key_file(SSL_KEY_FILE);
 
@@ -572,13 +528,8 @@ void WebSocketServer::verify_ssl_certificates() {
         // listen-failure path below for why).
         StatusDashboard::end();
         cerr << "ERROR: Cannot read SSL certificate files" << endl;
-#if defined(_WIN32) || defined(__APPLE__)
-        cerr << "kraken_doa makes " << SSL_CERT_FILE << " + " << SSL_KEY_FILE
-             << " when they are missing - check that its folder is writable" << endl;
-#else
         cerr << "Run: openssl req -x509 -newkey rsa:4096 -keyout " << SSL_KEY_FILE
              << " -out " << SSL_CERT_FILE << " -days 365 -nodes -subj \"/CN=krakensdr\"" << endl;
-#endif
         platform::fast_exit(1);
     }
 }
@@ -1210,13 +1161,7 @@ void WebSocketServer::web_server_main() {
                 StatusDashboard::end();
                 cerr << "FATAL ERROR: Failed to listen on HTTPS port " << WEB_PORT
                      << " - is another kraken_doa (or kraken_pr) already using it?"
-#ifdef _WIN32
-                     // or a port range Hyper-V / WSL / Docker reserved (bind is refused then)
-                     << " (check: netstat -ano -p tcp | findstr :" << WEB_PORT
-                     << " and: netsh interface ipv4 show excludedportrange protocol=tcp)" << endl;
-#else
                      << " (check: ss -tlnp | grep " << WEB_PORT << ")" << endl;
-#endif
                 platform::fast_exit(1);
             }
         });

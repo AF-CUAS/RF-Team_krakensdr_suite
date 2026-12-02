@@ -25,29 +25,12 @@ namespace {
 bool is_exe(const std::string& path) { return kproc::is_executable(path); }
 
 // `decoder --info` must answer within this (5 s: a sandboxed plugin starts
-// under bwrap). Windows: 10 s - the first start of a freshly built exe waits
-// for the antivirus to scan it (seconds)
-#ifdef _WIN32
-constexpr int INFO_TIMEOUT_MS = 10000;
-#else
+// under bwrap)
 constexpr int INFO_TIMEOUT_MS = 5000;
-#endif
 
 // How the user builds the plugins - the "not built" hints the web UI shows.
-// Windows: build_windows.bat (make itself runs only in the MSYS2 UCRT64 shell)
-#ifdef _WIN32
-constexpr const char* BUILD_HINT = "run build_windows.bat";
-#else
 constexpr const char* BUILD_HINT = "run make in kraken_doa_v2";
-#endif
 
-#ifdef _WIN32
-// Windows: kproc::python_argv() finds the interpreter by running candidates
-// (py -3, python3.exe ...: seconds) the first time it is called. The startup
-// scan resolves it on a thread of its own, so the first test-signal
-// generation (PLAYBACK_GEN, on the uWS loop) doesn't wait for it there
-std::once_flag g_python_warm;
-#endif
 
 }  // namespace
 
@@ -74,16 +57,13 @@ void PluginRegistry::scan_async(std::function<void()> done) {
 }
 
 // stdin /dev/null, stdout captured (first 1 MB), stderr /dev/null; killed at
-// the deadline. A plugin is a leaf process (Windows: no console of its own)
+// the deadline. A plugin is a leaf process
 bool run_and_capture(const std::vector<std::string>& argv, int timeout_ms, std::string* out,
                      kproc::ExitStatus* exit_status, bool search_path) {
     return kproc::run_capture(argv, timeout_ms, out, exit_status, 1u << 20, search_path, kproc::Console::None);
 }
 
 void PluginRegistry::scan() {
-#ifdef _WIN32
-    std::call_once(g_python_warm, [] { std::thread([] { (void)kproc::python_argv(); }).detach(); });
-#endif
     std::lock_guard<std::mutex> scan_lk(scan_mu_);
     std::vector<PluginInfo> found;
     const std::string base = dir();

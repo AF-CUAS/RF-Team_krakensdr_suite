@@ -18,8 +18,8 @@ It is made of two programs:
 | **Heimdall** | Reads the tuners and keeps them coherent (sample and phase calibrated) | `http://krakensdr.local:8070` |
 | **KrakenSDR DOA** | Everything you use: spectrum, VFOs, audio, direction finding, decoders, map, recorder | `https://krakensdr.local:8080` |
 
-It runs on the Raspberry Pi 4 / 5 (the main target), x86_64 Linux, Windows
-10 / 11 and macOS, natively or (on Linux) in Docker.
+It runs on the Raspberry Pi 4 / 5 (the main target), x86_64 Linux,
+natively or in Docker.
 
 ## Contents
 
@@ -66,34 +66,6 @@ docker compose up -d                   # first run builds the image (~5 min on a
 The containers then start at every boot. Don't run the native install
 (`run.sh` or its boot service) at the same time. Settings, hardware variants
 and troubleshooting are in [DOCKER.md](DOCKER.md).
-
-### Windows 10 / 11
-
-```
-git clone https://github.com/krakenrf/krakensdr_suite
-cd krakensdr_suite
-build_windows.bat                      # installs MSYS2 (the compiler) if needed, builds everything
-run.bat                                # starts both programs (run.bat stop stops them)
-```
-
-Each tuner needs the WinUSB driver once (Zadig). The driver step, options
-and troubleshooting are in [WINDOWS.md](WINDOWS.md).
-
-### macOS
-
-Tested on an Intel Mac with macOS 12. It needs the Xcode command line tools
-and [Homebrew](https://brew.sh).
-
-```
-git clone https://github.com/krakenrf/krakensdr_suite
-cd krakensdr_suite
-./install.sh                           # Homebrew packages and both programs
-./run.sh
-```
-
-There is no driver step. The Mac doesn't idle-sleep while the receiver runs
-(the display still may). Docker doesn't work on macOS, because its
-containers can't reach the Mac's USB devices.
 
 ## Run
 
@@ -144,7 +116,7 @@ reboots the computer, and **Shut down** powers it off - unplug a Pi once
 its green LED has stopped blinking. Recordings are finished and settings
 saved first. What your installation can't do is shown greyed out, with
 the reason (Setup Settings → System lists all three): the software restart
-needs `run.sh` (or Docker / `krakensdr.exe`); rebooting and shutting down
+needs `run.sh` (or Docker); rebooting and shutting down
 need the permission `install-pi-service.sh` sets up (on a desktop, a
 logged-in user usually has it already; not in Docker). To give only that
 permission, without the boot service (e.g. a desktop PC started with
@@ -513,7 +485,7 @@ sudo apt-get install -y libfdk-aac2
 On Debian the package is in the `non-free` component (enable it in the APT
 sources, then `sudo apt-get update`); Raspberry Pi OS normally has it
 enabled, Ubuntu has it in `multiverse`. Older releases ship `libfdk-aac1`,
-which works too. macOS: `brew install fdk-aac`. Set
+which works too. Set
 `KRAKEN_AAC_LIB=/path/to/libfdk-aac.so.2` to use one elsewhere (`none`
 turns it off). Without it the DAB decoder still shows everything of a DAB+
 service except its audio.
@@ -532,8 +504,6 @@ sudo cp osmo-tetra/codec/c-code/cdecoder osmo-tetra/codec/c-code/sdecoder docker
 sudo cp -L /usr/lib/$(uname -m)-linux-gnu/libfdk-aac.so.2 docker-data/codecs/   # DAB+, after installing libfdk-aac2 on the host
 docker compose restart kraken_doa
 ```
-
-**Windows.** The same codecs, built in MSYS2: see [WINDOWS.md](WINDOWS.md).
 
 ### Voice to Text
 
@@ -576,8 +546,6 @@ the "Words to expect": callsigns and names spelled as you want them.
   Decoder Logging folder, at most 2 GB, and follows its "Keep" days
   (⚙ Setup Settings, Decoder Logging; the audio is not kept for the "Then
   compressed" days).
-- On a Mac with Apple Silicon the model runs on the GPU;
-  `make whisper WHISPER_GPU=off` forces the CPU.
 - Docker: the image includes the helper. Get the models with **Get**.
 
 Expect radio-quality transcripts: clear speech comes out well, weak signals
@@ -637,8 +605,7 @@ weather balloon about $0.10-0.30, a decoder plugin about $1-5. The panel's
 gear button picks the model and the effort.
 
 **Limits.** The assistant needs the native install; it is not available in
-Docker. On Windows it has no shell, so it can't build plugins there (see
-[WINDOWS.md](WINDOWS.md)).
+Docker.
 
 **Other LLM tools.** Another LLM command-line tool can be used instead. It
 gets none of the restrictions above and no access to the receiver's tools:
@@ -683,9 +650,8 @@ While it plays, a red **DEBUG PLAYBACK - not live** banner is shown, the
 live signal is disconnected and nothing is logged or sent out. **Stop**
 puts your own settings back.
 
-Generating needs python3 with numpy and scipy. `install.sh` installs them on
-Linux; on macOS run `python3 -m pip install --user numpy scipy`. The
-receiver uses the `python3` first on its PATH, so a conda or virtualenv
+Generating needs python3 with numpy and scipy. `install.sh` installs them.
+The receiver uses the `python3` first on its PATH, so a conda or virtualenv
 Python needs its own copies; if they are missing, the page names that
 Python and the command that installs them. They are not in the Docker image: generate on the host and copy the files into
 `docker-data/kraken_doa/testsignal_cache/`.
@@ -695,7 +661,6 @@ Python and the command that installs them. They are not in the Docker image: gen
 | Topic | Where |
 |---|---|
 | Docker | [DOCKER.md](DOCKER.md) |
-| Windows | [WINDOWS.md](WINDOWS.md) |
 | Each decoder | `kraken_doa_v2/plugins/<id>/README.md` (linked in the [decoder table](#decoders)) |
 | Each feature in detail | [kraken_doa_v2/docs/dev/](kraken_doa_v2/docs/dev/README.md), one file per feature |
 | Heimdall: calibration and internals | [heimdall_v2/README.md](heimdall_v2/README.md), [heimdall_v2/docs/dev/](heimdall_v2/docs/dev/) |
@@ -724,8 +689,7 @@ The suite is made of separate programs under different licences (details:
 - **Heimdall** (`heimdall_v2/`) and the **GNU Radio module**
   (`gr-krakensdr_v2/`): the
   [GNU General Public License v3 or later](heimdall_v2/LICENSE).
-- The **plugin SDK** (`kraken_doa_v2/plugins/sdk/`, `plugins/SDK.md`, the
-  Windows / macOS helpers in `win/` and `mac/`) and the build, install and
+- The **plugin SDK** (`kraken_doa_v2/plugins/sdk/`, `plugins/SDK.md`) and the build, install and
   run scripts: MIT.
 - A **decoder plugin with its own `LICENSE` file** is a separate program
   under that licence: the ISM device decoder (`kraken_doa_v2/plugins/ism/`,
@@ -738,4 +702,4 @@ The suite is made of separate programs under different licences (details:
 Third-party components keep their own licences:
 [kraken_doa_v2/THIRD_PARTY_NOTICES.md](kraken_doa_v2/THIRD_PARTY_NOTICES.md),
 [heimdall_v2/THIRD_PARTY_NOTICES.md](heimdall_v2/THIRD_PARTY_NOTICES.md).
-The Windows package and the Docker image carry every licence text.
+The Docker image carries every licence text.

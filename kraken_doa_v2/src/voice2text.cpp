@@ -56,11 +56,7 @@ namespace wire = v2t::wire;
 // The models setup.sh / the UI can download - the same list as CATALOGUE in
 // transcribe/setup.sh. mb = download size. The speed notes are a Pi's; the
 // Windows build runs on a PC (tiny.en: ~40x faster than real time there)
-#ifdef _WIN32
-constexpr bool PC_NOTES = true;
-#else
 constexpr bool PC_NOTES = false;
-#endif
 struct CatalogueEntry { const char* name; int mb; bool multi; const char* note; };
 const CatalogueEntry MODEL_CATALOGUE[] = {
     {"tiny.en", 75, false, "fastest, least accurate"},
@@ -139,11 +135,7 @@ std::string helper_exe() { return kproc::exe_path(transcribe_dir() + "/build/kra
 // signals - a crash is an NTSTATUS, named with its code ("access violation,
 // 0xC0000005")
 std::string signal_text(const kproc::ExitStatus& st) {
-#ifdef _WIN32
-    return st.signal_name();
-#else
     return "signal " + std::to_string(st.signal);
-#endif
 }
 std::string models_dir() {
     const char* e = std::getenv("KRAKEN_WHISPER_MODELS");
@@ -1645,25 +1637,12 @@ void download_thread(std::vector<std::pair<std::string, std::string>> files) {
         mkdir(models_dir().c_str(), 0755);
         kproc::SpawnOptions o;
         o.argv = {"curl", "-fsSL", "--retry", "3", "--connect-timeout", "20", "-o", part, url};
-#ifdef _WIN32
-        // Windows' own curl.exe (System32) checks certificate revocation
-        // through Schannel, which fails without access to the CA's OCSP / CRL
-        // servers (proxies, filtered networks): revocation best effort only
-        o.argv.insert(o.argv.begin() + 1, "--ssl-revoke-best-effort");
-#endif
         o.search_path = true;   // curl on the PATH, as posix_spawnp found it
         o.console = kproc::Console::Share;
         auto proc = std::make_shared<kproc::Process>();
         std::string spawn_err;
         if (!proc->spawn(o, &spawn_err)) {
-#ifdef _WIN32
-            // Windows 10 1803+ has curl.exe in System32 - missing = an old
-            // Windows or a PATH without System32
-            err = "cannot run curl.exe (" + spawn_err + ") - Windows 10 1803+ has it in C:\\Windows\\System32 (on the PATH?), "
-                  "or download the model with transcribe/setup.sh in the MSYS2 UCRT64 shell";
-#else
             err = "cannot run curl (" + spawn_err + ") - install it, or use transcribe/setup.sh";
-#endif
             break;
         }
         {
@@ -1727,7 +1706,7 @@ void stop() {
     s.q_cv.notify_all();
     if (s.worker.joinable()) s.worker.join();
     std::lock_guard<std::mutex> lk(s.st_mu);
-    if (s.dl.proc) s.dl.proc->terminate();   // curl: SIGTERM (Windows: ended)
+    if (s.dl.proc) s.dl.proc->terminate();   // curl: SIGTERM
 }
 
 void feed_analog(int vfo, const std::complex<float>* x, size_t n, float rate_hz, double rf_hz, DemodulatorMode mode,

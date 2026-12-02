@@ -9,9 +9,6 @@
 //   Linux / Raspberry Pi OS  libfdk-aac.so.2 (Debian / Raspberry Pi OS package
 //                            libfdk-aac2, non-free), /usr/local/lib/libfdk-aac.so.2,
 //                            libfdk-aac.so.1 (older releases: libfdk-aac1)
-//   Windows                  libfdk-aac-2.dll (MSYS2 package mingw-w64-ucrt-
-//                            x86_64-fdk-aac) next to the program or on the PATH
-//   macOS                    libfdk-aac.2.dylib (Homebrew fdk-aac)
 //
 // Only the few functions, constants and stream-info fields used here are
 // declared, from the library's public API documentation (aacdecoder_lib.h),

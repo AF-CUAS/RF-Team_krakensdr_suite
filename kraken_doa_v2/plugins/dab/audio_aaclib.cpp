@@ -2,7 +2,7 @@
 
 #include "audio_aaclib.hpp"
 
-#include <dlfcn.h>   // Windows: dlfcn-win32 (MSYS2 package dlfcn)
+#include <dlfcn.h>
 
 #include <cstdlib>
 #include <cstring>
@@ -67,13 +67,7 @@ struct Lib {
             }
             if (!v.empty()) names.push_back(v);
         }
-#if defined(_WIN32)
-        for (const char* n : {"libfdk-aac-2.dll", "fdk-aac.dll", "libfdk-aac.dll"})
-#elif defined(__APPLE__)
-        for (const char* n : {"libfdk-aac.2.dylib", "/opt/homebrew/lib/libfdk-aac.2.dylib", "/usr/local/lib/libfdk-aac.2.dylib"})
-#else
         for (const char* n : {"libfdk-aac.so.2", "/usr/local/lib/libfdk-aac.so.2", "libfdk-aac.so.1"})
-#endif
             names.push_back(n);
         void* h = nullptr;
         std::string used;
@@ -82,13 +76,7 @@ struct Lib {
             if (h) { used = n; break; }
         }
         if (!h) {
-#if defined(_WIN32)
-            status = "not installed (libfdk-aac-2.dll)";
-#elif defined(__APPLE__)
-            status = "not installed (brew install fdk-aac)";
-#else
             status = "not installed (libfdk-aac2)";
-#endif
             return;
         }
         // keep only the file name in the status (a path may be long)

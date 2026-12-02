@@ -33,12 +33,10 @@ its protocol and buffering design.
 | Component | Version | Licence | Source |
 |---|---|---|---|
 | KrakenSDR librtlsdr fork (static) - Copyright Steve Markgraf, Dimitri Stolnikov, Hoernchen, Kyle Keen and others | krakenrf/librtlsdr 578b43d or later | GPL-2.0-or-later | https://github.com/krakenrf/librtlsdr |
-| libusb-1.0 (Linux: dynamic; Windows: static) | the system's / MSYS2's | LGPL-2.1-or-later | https://github.com/libusb/libusb |
+| libusb-1.0 (dynamic) | the system's | LGPL-2.1-or-later | https://github.com/libusb/libusb |
 | uWebSockets + uSockets | commit fe7da4cb (`UWS_COMMIT`) | Apache-2.0 | https://github.com/uNetworking/uWebSockets |
 | uWebSockets `MoveOnlyFunction.h` - Copyright (c) 2020 Oleg Fatkhiev | (part of uWebSockets) | MIT | as above |
-| libuv (Windows only) | MSYS2's | MIT | https://github.com/libuv/libuv |
 | Eigen (headers, unmodified) | the system's | MPL-2.0 | https://gitlab.com/libeigen/eigen |
 | OpenSSL, zlib (linked by the Makefile) | the system's | Apache-2.0, zlib | https://www.openssl.org/, https://zlib.net/ |
-| MinGW-w64 runtime + winpthreads (Windows only) | MSYS2's | ZPL-2.1 / MIT / BSD | https://www.mingw-w64.org/ |
 | GCC runtime (libstdc++, libgcc) | | GPL-3.0 with the GCC Runtime Library Exception | https://gcc.gnu.org/ |
 | GNU C library (Linux, dynamic) | the system's | LGPL-2.1-or-later | https://www.gnu.org/software/libc/ |

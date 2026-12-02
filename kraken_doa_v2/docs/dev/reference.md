@@ -404,7 +404,7 @@ make deps  # Ubuntu/Debian
 
 - `OPTIMIZATION_SUMMARY.md`: Detailed performance analysis and benchmark results
 - `AGENTS.md`: Development workflow and contribution guidelines
-- `../CLAUDE.md`: suite-wide rules; `../docs/dev/`: the long-form suite notes (suite-reference.md, run-and-deploy.md, windows.md, librtlsdr-fork.md, macos.md, compiler-flags.md, licensing.md)
+- `../CLAUDE.md`: suite-wide rules; `../docs/dev/`: the long-form suite notes (suite-reference.md, run-and-deploy.md, librtlsdr-fork.md, compiler-flags.md, licensing.md)
 - `../heimdall_v2/CLAUDE.md`: Heimdall server architecture
 - `Makefile`: Build system reference (see `make help`)
 

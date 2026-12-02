@@ -4,7 +4,6 @@
 // (spawn_fds.hpp), pipe2(O_CLOEXEC), O_NONBLOCK parent ends, poll(),
 // waitpid(), kill() / killpg(); fork() + exec where posix_spawn has no
 // attribute for it (a nice level: the test-signal generator).
-#ifndef _WIN32
 
 #include "utils/process.hpp"
 
@@ -500,5 +499,3 @@ bool run_capture(const std::vector<std::string>& argv, int timeout_ms, std::stri
 }
 
 }  // namespace kproc
-
-#endif  // !_WIN32

@@ -6,7 +6,9 @@ this area. Where this and the component `CLAUDE.md` files disagree, the code and
 the component files win.
 
 heimdall links krakenrf/librtlsdr statically and requires 578b43d or later
-on every platform. The two notes below were bullets of the Windows section.
+on every platform. The two notes below were bullets of the
+Windows section; the suite's own Windows port was removed on 2026-12-02, the
+fork keeps its `_WIN32` code.
 
 - librtlsdr fork on WinUSB: fixes in the fork itself since
   krakenrf/librtlsdr 00606c0 (bd357dd + its follow-up, all under `_WIN32`;

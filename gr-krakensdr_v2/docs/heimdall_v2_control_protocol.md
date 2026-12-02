@@ -153,9 +153,9 @@ plus, when enabled: `"tuner_frequencies":[...]`, `"usable_bandwidth_per_tuner":<
 ```
 - Only when heimdall was started by a supervisor that restarts it: the
   environment variable `KRAKEN_RESTART_EXIT` (2-125) is set (run.sh's
-  supervisor and headless loop, `docker-compose.yml`, krakensdr.exe).
+  supervisor and headless loop, `docker-compose.yml`).
   Otherwise `{"status":"error","message":"not started by a supervisor that
-  restarts it (run.sh, Docker, krakensdr.exe)"}`.
+  restarts it (run.sh, Docker)"}`.
 - Success: `{"status":"success","message":"restarting"}`, then the normal
   shutdown (dongles released) and exit with that status; the supervisor
   starts heimdall again. kraken_doa's ↻ Restart software sends it on a
@@ -283,7 +283,7 @@ from the commit; `""` when not known. `count` (absent on a shallow clone, which
 then has `"shallow":true`), `hash`, `date` (commit date, ISO 8601) and `branch`
 (absent on a detached HEAD) are the parts; `modified` is always present;
 `source` says where it came from: `git` (the work tree heimdall runs in, re-read
-in the background), `file` (`./VERSION`: Docker image, Windows package), `build`
+in the background), `file` (`./VERSION`: Docker image), `build`
 (compiled in by the Makefile) or `unknown`; `build` (only when it differs from
 `text`) is the compiled-in text - the program was built from another commit
 than the tree it runs in. kraken_doa reads this object from the broadcast and

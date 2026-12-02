@@ -947,23 +947,6 @@ highest point and, for a clickable one, the option it sets); `--plots FILE`
 also writes them (x0, dx, y, markers, the click fields) one JSON object per
 line.
 
-**Windows** (MSYS2 UCRT64 shell, see ../../WINDOWS.md): the same commands;
-the executable is `plugins/<id>/build/decoder.exe`. A plugin has to compile
-with MinGW-w64 GCC as well: the Makefile force-includes
-`kraken_doa_v2/win/posix_compat.h` (pread, strptime, setenv, ...), anything
-else POSIX-only (fork, pipes, signals other than INT / TERM, `/dev/...` paths)
-needs an `#ifdef _WIN32` branch, and `long` is 32-bit there (LLP64): Hz,
-sample counts and times are `int64_t`, printed with `%lld` / PRId64.
-
-**macOS** (Apple clang + Homebrew, see docs/dev/macos.md): the same
-commands; the Makefile force-includes `kraken_doa_v2/mac/posix_compat.h`
-(pipe2, fdatasync, `st_mtim`, std::bit_cast for older libc++ ...) and
-`kraken_doa_v2/mac/fast_complex.h`, which makes `std::complex` `*`, `*=`
-and `std::norm` as fast as GCC's `-fcx-fortran-rules` on Linux - write
-complex arithmetic normally, no helper needed. Apple
-clang 14 (macOS 12) can't capture a structured binding in a lambda - name it
-in the capture (`[&key = k]`).
-
 `--rf HZ` is the RF at the recording's centre (`host.rf_hz()` = it +
 `--offset`); `ai/sigtool.py` captures carry it in their `.json` sidecar
 (`rf_hz`), which is used when `--rf` isn't given.
@@ -1004,8 +987,7 @@ Plugins are selected per VFO and that choice is saved with the VFO settings
 
 ## Licensing a plugin
 
-The SDK - `sdk/` and this guide - and the Windows / macOS helpers every plugin
-links (`kraken_doa_v2/win/`, `kraken_doa_v2/mac/`) are under the MIT License (`sdk/LICENSE`), so a plugin
+The SDK - `sdk/` and this guide - is under the MIT License (`sdk/LICENSE`), so a plugin
 can be under any licence. A plugin folder WITHOUT a `LICENSE` file is part of
 the KrakenSDR DoA software (KrakenSDR Source Available Licence,
 `kraken_doa_v2/LICENSE`). Put a `LICENSE` file in it (and an SPDX line in
@@ -1021,14 +1003,14 @@ licence is a separate program. It is built only from:
 
 - its own files,
 - the SDK (`kraken_plugin.hpp`, `kraken_dsp.hpp`, `kraken_fft.hpp`,
-  `plugin_host.cpp`) and the Windows helpers - MIT,
+  `plugin_host.cpp`) - MIT,
 - pffft (BSD-style, through `kraken_fft.hpp`) and liquid-dsp (MIT).
 
 `plugins/Makefile` enforces this: such a plugin is compiled without `-Ilib` /
 `-I../include` and linked with pffft's objects instead of
 `lib/build/libkrakendig.a`, and the build stops when one of its sources
 includes a header from anywhere else (`../lib/...` too). Its generators in
-`tools/` are built the same way (`make_testsignal.py`, the Windows prebuild).
+`tools/` are built the same way (`make_testsignal.py`).
 So it can't use `lib/` (dig_common, dig_fec, dig_fsk4, the vocoders ...) -
 and don't copy code from there or from kraken_doa either: that code is under
 the source-available licence. The other way round, code taken or translated

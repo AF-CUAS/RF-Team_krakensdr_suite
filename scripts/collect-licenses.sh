@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # scripts/collect-licenses.sh DEST - put the licence files a binary
-# distribution of the suite has to carry into DEST (run by windows/package.sh
-# and the Dockerfile):
+# distribution of the suite has to carry into DEST (run by
+# the Dockerfile):
 #
 #   DEST/LICENSE, DEST/heimdall_v2/, DEST/kraken_doa_v2/
 #                         the suite's own licences + THIRD_PARTY_NOTICES.md;
@@ -14,38 +14,34 @@
 #                         pffft, concurrentqueue, minimp3 (the dab plugin)
 #                         and - where their source trees are found - the
 #                         librtlsdr fork, uWebSockets / uSockets, liquid-dsp,
-#                         whisper.cpp; in MSYS2
-#                         (MINGW_PREFIX set) the licences of the MSYS2
-#                         libraries the static .exe files link; on Debian the
+#                         whisper.cpp; on Debian the
 #                         copyright file of Eigen (headers compiled in - the
 #                         runtime packages keep their own in /usr/share/doc)
 #   DEST/SOURCE.txt       where the corresponding source of the GPL programs
 #                         (heimdall, the librtlsdr tools) is
 #
 #   scripts/collect-licenses.sh DEST [rtlsdr=DIR] [uws=DIR] [liquid=DIR]
-#                                    [whisper=DIR] [msys2=PREFIX]
+#                                    [whisper=DIR]
 #
 # The source trees default to ROOT/librtlsdr, kraken_doa_v2/uWebSockets,
 # kraken_doa_v2/liquid-dsp and kraken_doa_v2/transcribe/whisper.cpp; a tree
 # that isn't there is left out (e.g. no whisper.cpp when Voice to Text isn't
-# built). msys2= defaults to $MINGW_PREFIX (set in an MSYS2 shell).
+# built).
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEST="${1:?usage: scripts/collect-licenses.sh DEST [rtlsdr=DIR] [uws=DIR] [liquid=DIR] [whisper=DIR] [msys2=PREFIX]}"
+DEST="${1:?usage: scripts/collect-licenses.sh DEST [rtlsdr=DIR] [uws=DIR] [liquid=DIR] [whisper=DIR]}"
 shift
 RTLSDR_DIR="$ROOT/librtlsdr"
 UWS_DIR="$ROOT/kraken_doa_v2/uWebSockets"
 LIQUID_DIR="$ROOT/kraken_doa_v2/liquid-dsp"
 WHISPER_DIR="$ROOT/kraken_doa_v2/transcribe/whisper.cpp"
-MSYS2="${MINGW_PREFIX:-}"
 for a in "$@"; do
     case $a in
         rtlsdr=*) RTLSDR_DIR=${a#*=} ;;
         uws=*) UWS_DIR=${a#*=} ;;
         liquid=*) LIQUID_DIR=${a#*=} ;;
         whisper=*) WHISPER_DIR=${a#*=} ;;
-        msys2=*) MSYS2=${a#*=} ;;
         *) echo "collect-licenses.sh: unknown argument '$a'" >&2; exit 2 ;;
     esac
 done
@@ -83,7 +79,7 @@ put() {
     done
 }
 # libjpeg-turbo (IJG / BSD-3-Clause / zlib): compiled into the decoder plugin
-# binaries when present. Its licence file lives in the distro / MSYS2 package
+# binaries when present. Its licence file lives in the distro package
 # (handled below), so nothing repo-local to copy here.
 put pffft "$ROOT/kraken_doa_v2/external/pffft/LICENSE.txt"
 put concurrentqueue "$ROOT/heimdall_v2/external/concurrentqueue/LICENSE.md"
@@ -103,20 +99,11 @@ if [[ -f $ROOT/kraken_doa_v2/plugins/dab/minimp3.h ]]; then
 fi
 put whisper.cpp "$WHISPER_DIR/LICENSE"
 
-if [[ -n $MSYS2 && -d $MSYS2/share/licenses ]]; then
-    # what the static Windows programs link from MSYS2
-    for p in crt winpthreads libwinpthread libgcc libstdc++ libusb libuv openssl opus libjpeg-turbo zlib sqlite3 eigen dlfcn; do
-        [[ -d $MSYS2/share/licenses/$p ]] || continue
-        mkdir -p "$DEST/third-party/msys2-$p"
-        cp -r "$MSYS2/share/licenses/$p/." "$DEST/third-party/msys2-$p/"
-    done
-else
-    [[ -f /usr/share/doc/libeigen3-dev/copyright ]] && put eigen /usr/share/doc/libeigen3-dev/copyright
-    # libjpeg-turbo (IJG/BSD-3-Clause/zlib), compiled into the plugin decoders on Debian/Ubuntu
-    for d in libjpeg-turbo8 libjpeg62-turbo libjpeg-dev; do
-        [[ -f /usr/share/doc/$d/copyright ]] && { put jpeg-turbo /usr/share/doc/$d/copyright; break; }
-    done
-fi
+[[ -f /usr/share/doc/libeigen3-dev/copyright ]] && put eigen /usr/share/doc/libeigen3-dev/copyright
+# libjpeg-turbo (IJG/BSD-3-Clause/zlib), compiled into the plugin decoders on Debian/Ubuntu
+for d in libjpeg-turbo8 libjpeg62-turbo libjpeg-dev; do
+    [[ -f /usr/share/doc/$d/copyright ]] && { put jpeg-turbo /usr/share/doc/$d/copyright; break; }
+done
 
 # --- SOURCE.txt ---------------------------------------------------------------
 rev() {   # rev DIR - the commit a checkout is at, "+ local changes" when dirty
@@ -130,12 +117,7 @@ rev() {   # rev DIR - the commit a checkout is at, "+ local changes" when dirty
 SUITE_REV=$(rev "$ROOT")
 RTLSDR_REV=$(rev "$RTLSDR_DIR")
 UWS_REV=$(rev "$UWS_DIR")
-if [[ -n $MSYS2 ]] && command -v pacman >/dev/null; then
-    v=$(pacman -Qo "$MSYS2/lib/libusb-1.0.a" 2>/dev/null | awk '{print $NF}') || v=
-    LIBUSB="libusb ${v:-?} as packaged by MSYS2 (linked statically):
-                                  https://github.com/msys2/MINGW-packages (mingw-w64-libusb),
-                                  upstream https://github.com/libusb/libusb"
-elif command -v dpkg-query >/dev/null; then
+if command -v dpkg-query >/dev/null; then
     v=$(dpkg-query -W -f '${Version}' libusb-1.0-0 2>/dev/null) || v=
     LIBUSB="libusb Debian package libusb-1.0-0 ${v:-?} (linked dynamically):
                                   apt-get source libusb-1.0"

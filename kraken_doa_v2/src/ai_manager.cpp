@@ -19,10 +19,6 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#ifdef _WIN32
-#include <openssl/rand.h>   // random_hex: Windows has no /dev/urandom
-#include <random>
-#endif
 
 #include "config.hpp"
 #include "channel_manager.hpp"
@@ -35,9 +31,7 @@
 #include "utils/parse_num.hpp"
 #include "utils/process.hpp"
 
-#ifndef _WIN32
-extern char** environ;   // (Windows: a macro of <stdlib.h>)
-#endif
+extern char** environ;
 
 namespace {
 
@@ -73,16 +67,8 @@ bool config_value(const std::string& key, std::string& out) {
 }
 
 // the answer to a question asked while the assistant is off: how to enable it
-// (Windows: python.org's Python is started with its py launcher, and there
-// may be no python3 at all)
-#ifdef _WIN32
-constexpr const char* NOT_ENABLED =
-    "the AI assistant is not enabled on this receiver (run on this PC, in the kraken_doa_v2 folder: py -3 "
-    "ai/kraken_ai.py setup)";
-#else
 constexpr const char* NOT_ENABLED =
     "the AI assistant is not enabled on this receiver (run on the Pi: python3 ai/kraken_ai.py setup)";
-#endif
 
 // Strict JSON syntax check (RFC 8259) - files the agent could have edited are
 // embedded in messages only when they parse
@@ -205,18 +191,6 @@ bool run_bridge(std::vector<std::string> args, int timeout_ms, std::string* out)
                               kproc::Console::Hidden);
 }
 
-#ifdef _WIN32
-// A Windows command line holds at most 32766 characters; the screen context
-// (the page's view + every VFO) can be more once quoted - ask() then hands it
-// over in a file. Upper bound per argument: its bytes, every " and \ escaped,
-// quotes, space.
-size_t cmdline_estimate(const std::vector<std::string>& argv) {
-    size_t n = 0;
-    for (const auto& a : argv)
-        n += a.size() + static_cast<size_t>(std::count(a.begin(), a.end(), '"') + std::count(a.begin(), a.end(), '\\')) + 3;
-    return n;
-}
-#endif
 
 // cached `kraken_ai.py status` (CLI path + version)
 std::mutex g_probe_mu;
@@ -298,20 +272,6 @@ std::string clean_text(const std::string& in, size_t max) {
 
 std::string random_hex(size_t bytes) {
     std::string out;
-#ifdef _WIN32
-    // no /dev/urandom: OpenSSL's CSPRNG (the system's BCryptGenRandom)
-    std::vector<unsigned char> r(bytes);
-    if (bytes && RAND_bytes(r.data(), static_cast<int>(bytes)) != 1) {
-        std::random_device rd;   // (rand_s)
-        for (auto& c : r) c = static_cast<unsigned char>(rd());
-    }
-    static const char* hx = "0123456789abcdef";
-    for (size_t i = 0; i < bytes; i++) {
-        const unsigned char c = r[i];
-        out += hx[c >> 4];
-        out += hx[c & 15];
-    }
-#else
     std::ifstream f("/dev/urandom", std::ios::binary);
     static const char* hx = "0123456789abcdef";
     for (size_t i = 0; i < bytes; i++) {
@@ -319,30 +279,9 @@ std::string random_hex(size_t bytes) {
         out += hx[c >> 4];
         out += hx[c & 15];
     }
-#endif
     return out;
 }
 
-#ifdef _WIN32
-// Windows: a Stop with no console to share ends the bridge's job at once (no
-// Ctrl+Break for it to handle), so its cleanup() never runs and the agent's
-// --mcp-config / --settings files (mcp-<pid>.json holds the MCP token) stay
-// in ai/run. One job runs at a time: whatever is left there when none runs
-// (a job ended, kraken_doa started) is a leftover
-void remove_bridge_leftovers() {
-    std::vector<std::string> gone;
-    if (DIR* d = opendir("ai/run")) {
-        while (dirent* e = readdir(d)) {
-            const std::string n = e->d_name;
-            if ((n.rfind("mcp-", 0) == 0 || n.rfind("settings-", 0) == 0) && n.size() > 5 &&
-                n.compare(n.size() - 5, 5, ".json") == 0)
-                gone.push_back("ai/run/" + n);
-        }
-        closedir(d);
-    }
-    for (const auto& p : gone) unlink(p.c_str());
-}
-#endif
 
 }  // namespace
 
@@ -368,9 +307,6 @@ void AiManager::init() {
     load_marks();
     aimap::load();
     aisandbox::recover();
-#ifdef _WIN32
-    remove_bridge_leftovers();
-#endif
     probe_async();
 }
 
@@ -539,8 +475,8 @@ std::string AiManager::start_job(const std::string& kind, const std::vector<std:
                                  const std::string& label) {
     if (busy_.load()) return "the assistant is busy - stop the running answer first";
     if (thread_.joinable()) thread_.join();   // previous job's reader (already done)
-    // no interpreter (Windows: kproc::python_argv found none)
-    if (argv.empty()) return "Python 3 was not found - install it, or set KRAKEN_PYTHON to python.exe";
+    // no interpreter
+    if (argv.empty()) return "Python 3 was not found - install it";
     auto proc = std::make_shared<kproc::Process>();
     kproc::SpawnOptions o;
     o.argv = argv;
@@ -554,20 +490,11 @@ std::string AiManager::start_job(const std::string& kind, const std::vector<std:
     // agent's --mcp-config from these; never on a command line): every
     // KRAKEN_MCP_* we inherited is left out
     for (char** e = environ; e && *e; e++)
-#ifdef _WIN32
-        if (_strnicmp(*e, "KRAKEN_MCP_", 11) == 0) {   // (names are case-insensitive there)
-#else
         if (strncmp(*e, "KRAKEN_MCP_", 11) == 0) {
-#endif
             const char* eq = strchr(*e, '=');
             o.env_unset.emplace_back(*e, eq ? static_cast<size_t>(eq - *e) : strlen(*e));
         }
     o.env_set = {{"KRAKEN_MCP_URL", ai_mcp::url()}, {"KRAKEN_MCP_TOKEN", ai_mcp::token()}};
-#ifdef _WIN32
-    // UTF-8 in the bridge's own Python children too (sigtool.py, the agent's
-    // scripts): their pipes / files use the ANSI code page otherwise
-    o.env_set.push_back({"PYTHONUTF8", "1"});
-#endif
     std::string e;
     if (!proc->spawn(o, &e)) return std::string("cannot start ") + argv[0] + ": " + e;
     {
@@ -657,9 +584,6 @@ void AiManager::finished(const std::string& kind, const kproc::ExitStatus& st) {
         view_ = "{}";
         running_dir_.clear();
     }
-#ifdef _WIN32
-    remove_bridge_leftovers();   // (the job's process tree is gone: reader() closed it)
-#endif
     if (kind == "chat") aisandbox::turn_finished();
     busy_ = false;
     std::cout << "AI assistant: " << kind << " finished (" << code << ")" << std::endl;
@@ -740,22 +664,6 @@ std::string AiManager::ask(const std::string& text_in, const std::string& view_j
         if (!model_.empty()) args.insert(args.end(), {"--model", model_});
         if (!effort_.empty()) args.insert(args.end(), {"--effort", effort_});
     }
-#ifdef _WIN32
-    // too long for a Windows command line: the context in a file of the
-    // conversation folder, which the bridge reads and deletes (--context-file)
-    if (cmdline_estimate(args) > 32000) {
-        const std::string cf = std::string(SESSIONS) + "/" + sid + "/context.json";
-        std::ofstream f(cf, std::ios::binary | std::ios::trunc);
-        f << ctx;
-        f.close();
-        if (f) {
-            args[6] = "--context-file";   // in place of --context-json
-            args[7] = cf;
-        } else {
-            args[7] = "{}";
-        }
-    }
-#endif
     const std::vector<std::string> argv = kproc::python_cmd(std::move(args));   // python3 + args
     std::string label = text.substr(0, 80);
     std::string err = start_job("chat", argv, label);
@@ -938,7 +846,7 @@ void AiManager::save_marks_locked() const {
         f << s;
         if (!f) return;
     }
-    fs_replace(tmp, MARKS);   // rename(); Windows: also over the old file
+    fs_replace(tmp, MARKS);   // rename()
 }
 
 std::string AiManager::remember(double hz, double bw_hz, const std::string& name_in, const std::string& summary_in,

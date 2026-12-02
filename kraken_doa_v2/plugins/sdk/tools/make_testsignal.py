@@ -32,8 +32,6 @@ A catalogue entry (a JSON list per plugin):
                                        compiled once (g++ -O2, with sdk/ +
                                        lib/build/libkrakendig.a - pffft for
                                        kraken_fft.hpp) into CACHE/.bin/ and run
-                                       (Windows: the tools/build/NAME.exe
-                                       plugins/Makefile prebuilt, if there)
   "scene": {uca_scene.py SCENE},       narrow scenes: placed on the UCA by
                                        uca_scene.py --clean (no noise in the
                                        file; kraken_doa interpolates to 2.4 MHz
@@ -63,8 +61,6 @@ import sys
 import time
 
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,47}$')
-WINDOWS = os.name == 'nt'
-MACOS = sys.platform == 'darwin'
 
 
 def catalogues(plugins):
@@ -91,12 +87,7 @@ def fail(msg):
 
 def install_hint(modules):
     """the command that installs modules for the Python running this"""
-    if WINDOWS:
-        return '"%s" -m pip install %s' % (sys.executable, ' '.join(modules))
     exe = shlex.quote(sys.executable)
-    if MACOS:
-        # Apple's python3 has no writable site-packages (see run())
-        return '%s -m pip install --user %s' % (exe, ' '.join(modules))
     if os.path.realpath(sys.executable).startswith('/usr/bin/') and shutil.which('apt-get'):
         # the distro's Python: its pip refuses (PEP 668 on Debian 12,
         # Ubuntu 23.04 and later)
@@ -129,35 +120,19 @@ def subst(v, ctx):
 def run(argv, work, cache, plugins, log):
     exe = argv[0]
     if exe.endswith('.py'):
-        # Windows: UTF-8 mode, as kraken_doa runs this script (open() and the
-        # pipes default to the ANSI code page there; -E ignores PYTHONUTF8),
-        # and -E instead of -I: -I also hides the user site-packages, where
-        # the Microsoft Store Python's pip installs numpy + scipy (macOS:
-        # likewise - Apple's python3 has no writable site-packages, pip
-        # installs with --user)
-        argv = ([sys.executable, '-X', 'utf8', '-E'] if WINDOWS else
-                [sys.executable, '-E'] if MACOS else [sys.executable, '-I']) + argv
+        argv = [sys.executable, '-I'] + argv
     elif exe.endswith('.cpp'):
         name = os.path.splitext(os.path.basename(exe))[0]
         bindir = os.path.join(cache, '.bin')
         os.makedirs(bindir, exist_ok=True)
-        # Windows: name.exe - a program without it doesn't start from a
-        # command line (CreateProcess appends .exe), and g++ adds none to
-        # "-o name.exe.tmp"
-        binp = os.path.join(bindir, name + ('.exe' if WINDOWS else ''))
-        # Windows: plugins/Makefile prebuilds the generators (tools/build/),
-        # as a PC running kraken_doa usually has no compiler - an older one
-        # is taken too when there is no g++ to rebuild it with
-        pre = os.path.join(os.path.dirname(exe), 'build', name + '.exe')
+        binp = os.path.join(bindir, name)
         # the source's time: the .cpp or a header it can include from its own
         # folder or its plugin's (-I) - the newest. The .cpp alone kept a
         # stale binary after a header-only change (dab_gen_*.hpp)
         src_dir = os.path.dirname(os.path.dirname(exe))
         src_t = max([os.path.getmtime(exe)] + [os.path.getmtime(os.path.join(d, f)) for d in (os.path.dirname(exe), src_dir)
                                                 for f in os.listdir(d) if f.endswith(('.h', '.hpp'))])
-        if WINDOWS and os.path.exists(pre) and (os.path.getmtime(pre) >= src_t or not shutil.which('g++')):
-            binp = pre
-        elif not os.path.exists(binp) or os.path.getmtime(binp) < src_t:
+        if not os.path.exists(binp) or os.path.getmtime(binp) < src_t:
             # a plugin with its own LICENSE (plugins/Makefile): the SDK and
             # pffft only, never the source-available lib/
             libdir = os.path.join(plugins, 'lib', 'build')
@@ -165,26 +140,6 @@ def run(argv, work, cache, plugins, log):
                     if os.path.exists(os.path.join(src_dir, 'LICENSE')) else [os.path.join(libdir, 'libkrakendig.a')])
             cmd = ['g++', '-std=c++20', '-O2', '-I' + src_dir, '-I' + os.path.join(plugins, 'sdk'),
                    '-I' + os.path.join(plugins, '..', 'external', 'pffft'), exe] + libs + ['-lm', '-o', binp + '.tmp']
-            if WINDOWS:
-                if not shutil.which('g++'):
-                    fail('%s is not built: run make in kraken_doa_v2/plugins (MSYS2 UCRT64) - it makes %s'
-                         % (os.path.basename(exe), pre))
-                # the plugins' Windows flags (plugins/Makefile): M_PI only
-                # with _USE_MATH_DEFINES under -std=c++20; pffft linked
-                # statically (pffft.h declares its functions dllimport
-                # otherwise); the POSIX shims + the process setup (binary file
-                # mode, Winsock ...) of every exe of the suite; a static exe,
-                # so the generator doesn't need MinGW's DLLs on the PATH
-                win = os.path.join(plugins, '..', 'win')
-                cmd[1:1] = ['-D_WIN32_WINNT=0x0A00', '-DWINVER=0x0A00', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX',
-                            '-DNOGDI', '-D_USE_MATH_DEFINES', '-D_FILE_OFFSET_BITS=64', '-DPFFFT_STATIC_DEFINE',
-                            '-include', os.path.join(win, 'posix_compat.h')]
-                cmd.insert(cmd.index(exe) + 1, os.path.join(win, 'win_init.cpp'))
-                k = cmd.index('-lm') + 1
-                cmd[k:k] = ['-static', '-lws2_32', '-lwinmm']
-            elif MACOS:
-                # the plugins' macOS shims (plugins/Makefile: -include ../mac/posix_compat.h)
-                cmd[1:1] = ['-include', os.path.join(plugins, '..', 'mac', 'posix_compat.h')]
             r = subprocess.run(cmd, cwd=work, stdout=log, stderr=subprocess.STDOUT)
             if r.returncode != 0:
                 fail('compiling %s failed (see %s)' % (os.path.basename(exe), log.name))
@@ -220,39 +175,9 @@ def to_cu8(src, dst, channels, progress_base):
 CACHE_MAX_BYTES = 3 << 30
 
 
-def replace(src, dst):
-    """os.replace - on Windows also onto a file kraken_doa has open: a moment
-    of reading (no FILE_SHARE_DELETE) is waited out, a file held open for
-    longer is renamed aside first (allowed while it is open, unlike replacing
-    it) and deleted once it is let go (here or by prune)"""
-    if not WINDOWS:
-        os.replace(src, dst)
-        return
-    for _ in range(20):
-        try:
-            os.replace(src, dst)
-            return
-        except PermissionError:
-            time.sleep(0.05)
-    aside = '%s.old-%d-%d' % (dst, os.getpid(), int(time.time() * 1000))
-    os.replace(dst, aside)
-    os.replace(src, dst)
-    try:
-        os.remove(aside)
-    except OSError:
-        pass
-
-
 def prune(cache, keep):
     """the cache over CACHE_MAX_BYTES: the least recently played / made go
     (kraken_doa touches a sidecar when it plays it)"""
-    if WINDOWS:
-        for f in os.listdir(cache):   # replace()'s leftovers, once let go
-            if '.old-' in f:
-                try:
-                    os.remove(os.path.join(cache, f))
-                except OSError:
-                    pass
     items = []
     for f in os.listdir(cache):
         if f.endswith('.dat') and not f.startswith('.'):
@@ -276,9 +201,6 @@ def prune(cache, keep):
 
 def main():
     a = sys.argv[1:]
-    if WINDOWS:
-        # kraken_doa splits the PROGRESS / ERROR lines at \n: no \r\n
-        sys.stdout.reconfigure(newline='\n')
     o = {'plugins': None, 'cache': None, 'lat': '0', 'lon': '0'}
     ident, check = None, False
     i = 0
@@ -397,8 +319,8 @@ def main():
     with open(os.path.join(cache, ident + '.json.tmp'), 'w') as fh:
         json.dump(meta, fh, indent=1)
     # the old ones may be playing (kraken_doa has them mapped / open)
-    replace(dat, os.path.join(cache, ident + '.dat'))
-    replace(os.path.join(cache, ident + '.json.tmp'), os.path.join(cache, ident + '.json'))
+    os.replace(dat, os.path.join(cache, ident + '.dat'))
+    os.replace(os.path.join(cache, ident + '.json.tmp'), os.path.join(cache, ident + '.json'))
     shutil.rmtree(work, ignore_errors=True)
     log.close()
     prune(cache, ident)

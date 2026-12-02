@@ -12,8 +12,7 @@
 // The bridge prints one JSON event per line ({"ev":...}); each is relayed to
 // browsers as {"ai_event":{...}} and kept (last 400) so a page opened later
 // sees the running answer. The assistant is OFF unless enabled on the Pi
-// itself (`python3 ai/kraken_ai.py setup` writes ai/ai_config.json; Windows:
-// `py -3 ai/kraken_ai.py setup` on the PC) - the web UI can't enable it, since
+// itself (`python3 ai/kraken_ai.py setup` writes ai/ai_config.json) - the web UI can't enable it, since
 // it lets UI users run an agent and native code here.
 
 #include <atomic>

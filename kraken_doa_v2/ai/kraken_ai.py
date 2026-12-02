@@ -14,7 +14,6 @@ On the Pi (once, in a terminal):
   python3 ai/kraken_ai.py trust ID   run plugin ID unsandboxed again (after you checked
                                      what the assistant changed in it); untrust ID: back
   python3 ai/kraken_ai.py sandboxed  list the plugins kraken_doa runs sandboxed
-(Windows: py -3 ai/kraken_ai.py ..., in the kraken_doa_v2 folder of the PC)
 
 Used by kraken_doa:
   kraken_ai.py status                configuration as JSON (no LLM call)
@@ -39,16 +38,6 @@ Claude Code settings, MCP servers, CLAUDE.md files or memory are loaded):
   MCP server's tools (control refused while the page's "Read only" is on)
 kraken_doa runs every plugin the assistant changed in a bwrap sandbox too
 (ai_sandbox.cpp).
-
-macOS: Claude Code's sandbox is the system's own (Seatbelt - no bwrap / socat
-needed), and kraken_doa runs the plugins the assistant changed under
-sandbox-exec with the same rules. Credential stores in ~/Library are
-unreadable for the shell too.
-
-Windows: Claude Code has no sandbox there, so the agent never gets a shell
-(it answers, reads / edits files within the rules above, uses the web and the
-receiver's tools - no builds, no scripts), and kraken_doa doesn't run a plugin
-the assistant changed at all until it is trusted (no bwrap either).
 """
 import argparse
 import json
@@ -75,8 +64,6 @@ SIGTOOL = os.path.join(AI_DIR, "sigtool.py")
 MEMGUARD = os.path.join(AI_DIR, "memguard")
 SANDBOXED_LIST = os.path.join(STATE_DIR, "sandboxed_plugins.json")
 HOME = os.path.expanduser("~")
-WINDOWS = os.name == "nt"
-MACOS = sys.platform == "darwin"
 ACTIVITY_MAX = 4 << 20   # activity.jsonl stops growing here
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,63}$")
@@ -97,12 +84,6 @@ SECRETS = ["api_token", "doa_settings.json", "server.key", "ai/ai_config.json", 
            "noise_floors.json", "rdf_session.bin"]
 HOME_SECRETS = [".claude", ".claude.json", ".ssh", ".gnupg", ".config", ".local/share", ".netrc", ".git-credentials",
                 ".aws", ".docker", ".pki", ".mozilla", ".bash_history", ".python_history", ".lesshst", ".viminfo"]
-if MACOS:
-    # the Mac's own stores: keychain files, browsers' and apps' data (cookies,
-    # saved logins), mail / messages, and zsh's history (its default shell)
-    HOME_SECRETS += ["Library/Keychains", "Library/Cookies", "Library/Application Support", "Library/Safari",
-                     "Library/Mail", "Library/Messages", "Library/Containers", "Library/Group Containers",
-                     "Library/Accounts", ".zsh_history", ".zsh_sessions"]
 # plugin infrastructure: core files of the receiver. GNUmakefile / makefile:
 # make reads them BEFORE Makefile (a top-level file there would replace the
 # plugins build the next time the user runs make - the main Makefile also
@@ -110,112 +91,10 @@ if MACOS:
 PLUGIN_CORE = ["sdk", "lib", "Makefile", "GNUmakefile", "makefile", "SDK.md", "README.md"]
 
 
-def agent_path(p):
-    """A path as the agent is told it: unchanged on Linux. Windows:
-    '/'-separated (C:/Users/...), the form Claude Code's own messages use"""
-    return p.replace("\\", "/") if WINDOWS else p
-
-
-def path_quote(p):
-    """'"' when the agent must quote agent_path(p) on a command line (Windows:
-    a path with a space, C:\\Users\\First Last\\...), else ''. Linux: always ''."""
-    return '"' if WINDOWS and " " in p else ""
-
-
-def agent_cmd(p):
-    """agent_path(p) as a command (or its first word) - quoted when it must be"""
-    q = path_quote(p)
-    return q + agent_path(p) + q
-
-
-def rule_path(p):
-    """An absolute path in the form Claude Code's permission rules match:
-    os.path.abspath on Linux; Windows: POSIX form, C:\\x -> /c/x"""
-    p = os.path.abspath(p)
-    if WINDOWS:
-        drive, rest = os.path.splitdrive(p)
-        p = "/" + drive.rstrip(":").lower() + rest.replace("\\", "/")
-    return p
-
-
-def replace_file(src, dst):
-    """os.replace; on Windows a target that kraken_doa is reading at that moment
-    (std::ifstream opens without FILE_SHARE_DELETE) refuses to be replaced: wait
-    that moment out, as its fs_replace does"""
-    if not WINDOWS:
-        os.replace(src, dst)
-        return
-    for _ in range(20):
-        try:
-            os.replace(src, dst)
-            return
-        except PermissionError:
-            time.sleep(0.02)
-    os.replace(src, dst)   # last try: raise the real error
-
-
-def private_dir(path):
-    """mode 0700. Windows ignores the mode: the folder's inherited permissions
-    are replaced by full control for this account, SYSTEM and the
-    Administrators (what 0700 means there) - the run folder holds the MCP
-    server's token while a question runs"""
-    os.chmod(path, 0o700)
-    if not WINDOWS:
-        return
-    try:
-        import ctypes
-        from ctypes import wintypes
-        advapi, kernel = ctypes.WinDLL("advapi32"), ctypes.WinDLL("kernel32")
-        advapi.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
-        advapi.GetTokenInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
-                                               ctypes.POINTER(wintypes.DWORD)]
-        advapi.ConvertSidToStringSidW.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
-        kernel.GetCurrentProcess.restype = wintypes.HANDLE
-        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-        kernel.LocalFree.argtypes = [ctypes.c_void_p]
-        sid = None
-        tok = wintypes.HANDLE()
-        if advapi.OpenProcessToken(kernel.GetCurrentProcess(), 0x0008, ctypes.byref(tok)):   # TOKEN_QUERY
-            n = wintypes.DWORD()
-            advapi.GetTokenInformation(tok, 1, None, 0, ctypes.byref(n))   # TokenUser
-            buf = ctypes.create_string_buffer(n.value)
-            if n.value and advapi.GetTokenInformation(tok, 1, buf, n, ctypes.byref(n)):
-                sp = ctypes.c_void_p()
-                # TOKEN_USER.User.Sid comes first
-                if advapi.ConvertSidToStringSidW(ctypes.c_void_p.from_buffer(buf), ctypes.byref(sp)):
-                    sid = ctypes.wstring_at(sp.value)
-                    kernel.LocalFree(sp)
-            kernel.CloseHandle(tok)
-        if not sid:
-            raise OSError("no user SID")
-        sysdir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
-        r = subprocess.run([os.path.join(sysdir, "icacls.exe"), path, "/inheritance:r", "/grant:r",
-                            f"*{sid}:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "/Q"],
-                           capture_output=True, text=True, errors="replace", timeout=20)
-        if r.returncode != 0:
-            raise OSError((r.stdout + r.stderr).strip()[-200:] or f"icacls exit {r.returncode}")
-    except (OSError, ValueError, subprocess.SubprocessError) as e:
-        emit("status", state="warn", msg=f"could not make {path} private ({e}) - other accounts on this PC may read "
-                                         "the receiver's MCP token while a question runs")
-
-
-# The interpreter the messages name: python3 on the Pi. Windows: this very
-# interpreter (a "python3" there is often missing or the Microsoft Store
-# stub), quoted when its path has a space.
-PYTHON = "python3"
-if WINDOWS:
-    PYTHON = agent_path(sys.executable)
-    if " " in PYTHON:
-        PYTHON = '"' + PYTHON + '"'
-
-# What the messages below tell the user to run, and where: on the Pi, or on
-# the Windows PC itself (python.org's Python is started with its py launcher,
-# Claude Code is installed from PowerShell)
-HERE = "on this PC" if WINDOWS else "on this Mac" if MACOS else "on the Pi"
-SETUP_CMD = "py -3 ai/kraken_ai.py setup" if WINDOWS else "python3 ai/kraken_ai.py setup"
-TRUST_CMD = "py -3 ai/kraken_ai.py trust" if WINDOWS else "python3 ai/kraken_ai.py trust"
-CLAUDE_INSTALL = ("    irm https://claude.ai/install.ps1 | iex      (in PowerShell)" if WINDOWS
-                  else "    curl -fsSL https://claude.ai/install.sh | bash")
+# What the messages below tell the user to run, and where
+HERE = "on the Pi"
+SETUP_CMD = "python3 ai/kraken_ai.py setup"
+CLAUDE_INSTALL = "    curl -fsSL https://claude.ai/install.sh | bash"
 
 
 # ---------------------------------------------------------------------------
@@ -258,7 +137,7 @@ def chat_append(sdir, role, kind, text, **extra):
     tmp = p + ".tmp"
     with open(tmp, "w") as f:
         json.dump(chat, f, ensure_ascii=False, indent=1)
-    replace_file(tmp, p)
+    os.replace(tmp, p)
 
 
 def load_config():
@@ -276,19 +155,10 @@ def save_config(cfg):
     with open(tmp, "w") as f:
         json.dump(cfg, f, indent=2)
     os.chmod(tmp, 0o600)
-    replace_file(tmp, CONFIG)
+    os.replace(tmp, CONFIG)
 
 
 def claude_path():
-    if WINDOWS:
-        # the native installer's claude.exe only: an npm claude.cmd shim runs
-        # through cmd.exe, whose command line ends at 8191 characters (the
-        # system prompt alone is ~10000) and which re-parses & | % in the
-        # arguments - every question would fail (claude_missing says why)
-        for c in (shutil.which("claude.exe"), os.path.expanduser("~/.local/bin/claude.exe")):
-            if c and os.path.isfile(c):
-                return c
-        return None
     p = shutil.which("claude")
     if p:
         return p
@@ -301,11 +171,6 @@ def claude_path():
 
 def claude_missing():
     """What to tell the user when claude_path() found nothing"""
-    if WINDOWS:
-        shim = shutil.which("claude")
-        if shim and os.path.splitext(shim)[1].lower() != ".exe":
-            return ("Only " + shim + " was found (the npm package's shim: it runs through cmd.exe, which can't pass "
-                    "the assistant's arguments). Install the native Claude Code with:\n" + CLAUDE_INSTALL)
     return "Claude Code is not installed. Install it with:\n" + CLAUDE_INSTALL
 
 
@@ -362,7 +227,7 @@ def remember_default_model(model):
         os.makedirs(STATE_DIR, exist_ok=True)
         with open(CLI_SEEN + ".tmp", "w") as f:
             json.dump({"model": model}, f)
-        replace_file(CLI_SEEN + ".tmp", CLI_SEEN)
+        os.replace(CLI_SEEN + ".tmp", CLI_SEEN)
     except OSError:
         pass
 
@@ -419,33 +284,17 @@ def session_save(sdir, s):
     tmp = os.path.join(sdir, "session.json.tmp")
     with open(tmp, "w") as f:
         json.dump(s, f, indent=1, ensure_ascii=False)
-    replace_file(tmp, os.path.join(sdir, "session.json"))
+    os.replace(tmp, os.path.join(sdir, "session.json"))
 
 
 def system_includes():
-    """The system headers the agent may read: /usr/include; macOS: the SDK's
-    (there is no /usr/include) and Homebrew's"""
-    if not MACOS:
-        return ["/usr/include"]
-    dirs = []
-    try:
-        sdk = subprocess.run(["xcrun", "--show-sdk-path"], capture_output=True, text=True, timeout=10).stdout.strip()
-        if sdk:
-            dirs.append(os.path.join(sdk, "usr", "include"))
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return dirs + [d for d in ("/usr/local/include", "/opt/homebrew/include") if os.path.isdir(d)]
+    """The system headers the agent may read"""
+    return ["/usr/include"]
 
 
 def sandbox_status():
     """Claude Code's sandbox for the agent's shell commands needs bubblewrap +
-    socat (Linux), the system's sandbox-exec on macOS; there is none on Windows"""
-    if WINDOWS:
-        return False, "Claude Code has no sandbox on Windows"
-    if MACOS:
-        if not os.access("/usr/bin/sandbox-exec", os.X_OK):
-            return False, "/usr/bin/sandbox-exec is missing"
-        return True, ""
+    socat"""
     missing = [p for p, exe in (("bubblewrap", "bwrap"), ("socat", "socat")) if not shutil.which(exe)]
     if missing:
         return False, "not installed: " + ", ".join(missing) + " (sudo apt install " + " ".join(missing) + ")"
@@ -461,21 +310,19 @@ def sigtool_help():
 {py} {t} symbols FILE.cf32 --baud B [--levels 2|4] [--demod fm|am] [-o OUT.txt]
       symbol recovery, eye quality, repeated words (sync candidates), frame period
 (captures: the capture_iq tool - your shell has no network, so sigtool capture won't work there)""".format(
-        t=agent_cmd(SIGTOOL), py=PYTHON)
+        t=SIGTOOL, py="python3")
 
 
 # ---------------------------------------------------------------------------
 # The agent's permissions
 # ---------------------------------------------------------------------------
 def rule(kind, path, tree=True):
-    """A permission rule on an absolute path (//abs/path in Claude Code;
-    Windows: //c/... - rule_path)"""
-    return f"{kind}(/{rule_path(path)}{'/**' if tree else ''})"
+    """A permission rule on an absolute path (//abs/path in Claude Code)"""
+    return f"{kind}(/{os.path.abspath(path)}{'/**' if tree else ''})"
 
 
 def claude_settings(sdir, sandbox):
-    # (Windows: no /usr/include - and no shell to build with anyway)
-    readable = [KRAKEN_DIR, PLUGIN_DIR, sdir, KNOWLEDGE] + ([] if WINDOWS else system_includes())
+    readable = [KRAKEN_DIR, PLUGIN_DIR, sdir, KNOWLEDGE] + system_includes()
     allow = []
     for d in readable:
         allow += [rule("Read", d), rule("Grep", d), rule("Glob", d)]
@@ -491,9 +338,9 @@ def claude_settings(sdir, sandbox):
     # the allow rule plugins/*/** also matches a FILE directly in plugins/
     # (** matches nothing): make files there are refused by name above, and
     # *.mk files too (a Makefile could include one)
-    deny.append("Edit(/" + rule_path(os.path.join(PLUGIN_DIR, "*.mk")) + ")")
+    deny.append("Edit(/" + os.path.abspath(os.path.join(PLUGIN_DIR, "*.mk")) + ")")
     # a plugin's LICENSE decides its licence and how it is built (plugins/Makefile): the user's call
-    deny.append("Edit(/" + rule_path(os.path.join(PLUGIN_DIR, "*", "LICENSE*")) + ")")
+    deny.append("Edit(/" + os.path.abspath(os.path.join(PLUGIN_DIR, "*", "LICENSE*")) + ")")
     deny.append(rule("Edit", os.path.join(AI_DIR, "kraken_ai.py"), False))
     deny.append(rule("Edit", os.path.join(AI_DIR, "sigtool.py"), False))
     deny.append(rule("Edit", MEMGUARD))
@@ -532,10 +379,6 @@ def agent_env():
     env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
     env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
     env["PYTHONPATH"] = MEMGUARD + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-    if WINDOWS:
-        # its Python processes in UTF-8 mode, as on Linux (open() and the
-        # pipes would use the ANSI code page: an emoji in a print fails)
-        env.setdefault("PYTHONUTF8", "1")
     return env
 
 
@@ -642,12 +485,8 @@ def system_prompt(sdir, sandbox_ok, sandbox_why):
              "You have no shell on this receiver (its sandbox isn't installed: " + sandbox_why + ") - you can "
              "read, answer, use the receiver's tools and the web, but not build plugins or run scripts; say so "
              "if a task needs it.")
-    s = SYSTEM.format(sdir=agent_path(sdir), knowledge=agent_path(KNOWLEDGE), plugins=agent_path(PLUGIN_DIR),
+    s = SYSTEM.format(sdir=sdir, knowledge=KNOWLEDGE, plugins=PLUGIN_DIR,
                       sigtool_help=sigtool_help(), shell=shell)
-    if WINDOWS:
-        s = s.replace("on a Raspberry Pi 5 (kraken_doa_v2 + heimdall)", "on a Windows PC (kraken_doa_v2 + heimdall)")
-    elif MACOS:
-        s = s.replace("on a Raspberry Pi 5 (kraken_doa_v2 + heimdall)", "on a Mac (kraken_doa_v2 + heimdall)")
     return s
 
 
@@ -744,12 +583,11 @@ class Runner:
     def run_claude(self, prompt, system, resume_id, new_id):
         exe = claude_path()
         if not exe:
-            emit("error", msg=claude_missing() if WINDOWS else
-                 "Claude Code (claude) is not installed - see the README (AI assistant)")
+            emit("error", msg="Claude Code (claude) is not installed - see the README (AI assistant)")
             return False, ""
         sandbox_ok, sandbox_why = sandbox_status()
         os.makedirs(RUN_DIR, exist_ok=True)
-        private_dir(RUN_DIR)
+        os.chmod(RUN_DIR, 0o700)
         tag = f"{os.getpid()}"
         # where the receiver's MCP server is (kraken_doa passes it in our
         # environment; a file only the bridge reads, not a command line)
@@ -876,10 +714,6 @@ def install_term_handler(runner, on_exit=None):
         sys.exit(1)
     signal.signal(signal.SIGTERM, h)
     signal.signal(signal.SIGINT, h)
-    if hasattr(signal, "SIGBREAK"):
-        # Windows: kraken_doa's Stop is a Ctrl+Break to this process group
-        # (no SIGTERM there)
-        signal.signal(signal.SIGBREAK, h)
 
 
 def require_enabled(cfg):
@@ -917,18 +751,6 @@ def cmd_chat(a):
     emit("session", id=sess["id"], title=sess.get("title", ""))
     chat_append(sdir, "user", "ask", text)
     ctx = a.context_json.strip() if a.context_json else ""
-    if getattr(a, "context_file", ""):
-        # Windows: a context too long for its command line comes in a file
-        # (ai_manager.cpp), read once and deleted
-        try:
-            with open(a.context_file, encoding="utf-8") as f:
-                ctx = f.read().strip()
-        except OSError:
-            ctx = ""
-        try:
-            os.remove(a.context_file)
-        except OSError:
-            pass
     prompt = text + ("\n\n---\nThe receiver right now (get_screen):\n" + ctx if ctx else "")
     claude = cfg.get("backend", "claude") == "claude"
     resume = sess.get("claude_session") if claude and not first else None
@@ -1015,7 +837,7 @@ def cmd_test(_a):
         r = Runner(cfg, AI_DIR, 120)
         ok, text = r.run_command("Reply with exactly: KRAKEN_OK", "")
     elif not claude_path():
-        ok, text = False, claude_missing() if WINDOWS else "Claude Code is not installed"
+        ok, text = False, "Claude Code is not installed"
     else:
         try:
             text = one_shot("Reply with exactly: KRAKEN_OK")
@@ -1060,10 +882,7 @@ def cmd_setup(a):
         print("Using command:", " ".join(cfg["command"]))
     sok, why = sandbox_status()
     print("\nSandbox for the assistant's shell commands: " +
-          (("OK (macOS sandbox)" if MACOS else "OK (bubblewrap + socat)") if sok else why))
-    if WINDOWS:
-        print("  Plugins it changes don't run at all on Windows (no sandbox for them either) until you check them")
-        print("  and run: " + TRUST_CMD + " <id>")
+          ("OK (bubblewrap + socat)" if sok else why))
     if not sok:
         print("  Without it the assistant has no shell: it answers, looks things up and controls the receiver,")
         print("  but can't build decoder plugins or run analysis scripts.")
@@ -1133,14 +952,10 @@ def write_sandboxed(ids):
     os.makedirs(STATE_DIR, exist_ok=True)
     tmp = SANDBOXED_LIST + ".tmp"
     with open(tmp, "w") as f:
-        if WINDOWS:   # (the note ai_sandbox.cpp writes)
-            note = ("plugins the AI assistant changed - kraken_doa doesn't run them (Windows has no sandbox). "
-                    "py -3 ai/kraken_ai.py trust <id> takes one off")
-        else:
-            note = ("plugins the AI assistant changed - kraken_doa runs them "
-                    f"sandboxed ({'sandbox-exec' if MACOS else 'bwrap'}). python3 ai/kraken_ai.py trust <id> takes one off")
+        note = ("plugins the AI assistant changed - kraken_doa runs them "
+                "sandboxed (bwrap). python3 ai/kraken_ai.py trust <id> takes one off")
         json.dump({"plugins": sorted(set(ids)), "note": note}, f)
-    replace_file(tmp, SANDBOXED_LIST)
+    os.replace(tmp, SANDBOXED_LIST)
 
 
 def cmd_trust(a):
@@ -1148,7 +963,7 @@ def cmd_trust(a):
     if a.id not in ids:
         print(f"{a.id} is not on the list (sandboxed: {', '.join(ids) or 'none'})")
         return 1
-    print(f"Plugin {a.id} will run WITHOUT the sandbox{' (Windows has none: it runs at all only then)' if WINDOWS else ''}: "
+    print(f"Plugin {a.id} will run WITHOUT the sandbox: "
           "only do this after checking what the assistant changed in")
     print(f"  {os.path.join(PLUGIN_DIR, a.id)}  (git diff / its files).")
     if not a.yes and input("Trust it? [y/N] ").strip().lower() not in ("y", "yes"):
@@ -1163,15 +978,13 @@ def cmd_untrust(a):
         print("bad plugin id")
         return 1
     write_sandboxed(sandboxed_list() + [a.id])
-    print(f"{a.id} doesn't run from its next start (Windows has no sandbox for it)." if WINDOWS
-          else f"{a.id} runs sandboxed from its next start.")
+    print(f"{a.id} runs sandboxed from its next start.")
     return 0
 
 
 def cmd_sandboxed(_a):
     ids = sandboxed_list()
-    print(("Plugins kraken_doa doesn't run (changed by the AI assistant; Windows has no sandbox): " if WINDOWS
-           else "Plugins kraken_doa runs sandboxed (changed by the AI assistant): ") + (", ".join(ids) or "none"))
+    print("Plugins kraken_doa runs sandboxed (changed by the AI assistant): " + (", ".join(ids) or "none"))
 
 
 def main():
@@ -1191,8 +1004,6 @@ def main():
     c.add_argument("--context-json", default="")
     c.add_argument("--model", default="")
     c.add_argument("--effort", default="")
-    if WINDOWS:
-        c.add_argument("--context-file", default="")   # in place of --context-json (cmd_chat)
     d = sub.add_parser("delete")
     d.add_argument("--session", required=True)
     t = sub.add_parser("trust")

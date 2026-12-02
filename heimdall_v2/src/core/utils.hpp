@@ -30,7 +30,7 @@ bool set_thread_realtime(const char* name, int rt_priority, int cpu = -1);
 // raised to) unlimited: under MCL_FUTURE every later mapping counts against a
 // finite limit, and once it is reached malloc / mmap / thread creation fail.
 // Returns true if memory is locked; otherwise logs one line to stderr and the
-// process runs exactly as without it. No-op (false, silent) on Windows / macOS.
+// process runs exactly as without it. No-op (false, silent) off Linux.
 bool lock_process_memory();
 // Whether lock_process_memory() locked the memory (the dashboard's "memlock").
 bool memory_locked();

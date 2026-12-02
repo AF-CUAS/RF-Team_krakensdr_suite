@@ -4,7 +4,7 @@
 //   POWER:restart   restart the software: heimdall is asked to restart over
 //                   its control port, then kraken_doa ends with the restart
 //                   exit status its supervisor restarts on (run.sh, the
-//                   Docker restart policy, krakensdr.exe)
+//                   Docker restart policy)
 //   POWER:reboot    reboot the computer
 //   POWER:shutdown  power the computer off
 //

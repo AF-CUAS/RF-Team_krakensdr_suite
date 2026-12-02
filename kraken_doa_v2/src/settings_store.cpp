@@ -46,7 +46,7 @@ bool write_file_atomic(const char* path, const std::string& data) {
     const std::string p(path);
     const size_t slash = p.rfind('/');
     const std::string dir = (slash == std::string::npos) ? "." : p.substr(0, slash ? slash : 1);
-    fs_fsync_dir(dir);  // best effort (Windows: fs_replace wrote through)
+    fs_fsync_dir(dir);  // best effort
     return true;
 }
     const char* SETTINGS_FILE = "doa_settings.json";

@@ -613,30 +613,7 @@ int pos_interval() {
 }
 
 bool set_dir(const std::string& path_in, std::string* err) {
-#ifdef _WIN32
-    // one spelling per folder ("E:\logs", "E:/logs/" -> "E:/logs"), and the
-    // characters no Windows file name can hold (':' only after a drive letter)
-    const std::string path = fs_normalize_dir(path_in);
-    if (path.find_first_of("*?\"<>|") != std::string::npos || (path.find(':') != std::string::npos && path.find(':') != 1) ||
-        path.find(':', 2) != std::string::npos) {
-        *err = "Windows folder names can't hold * ? \" < > | :";
-        return false;
-    }
-    // a share: Windows would sign in to the host a page names, as this user
-    // (fs_compat.hpp). The settings replay too: a stored share leaves the
-    // default folder
-    if (fs_is_network_path(path)) {
-        const char* e = getenv("KRAKEN_ALLOW_NETWORK_DIRS");
-        if (!e || std::string(e) != "1") {
-            std::cerr << "Decoder log: folder " << path << " refused - a network share" << std::endl;
-            *err = "network shares (\\\\server\\share) are refused - map the share to a drive letter, "
-                   "or start kraken_doa with KRAKEN_ALLOW_NETWORK_DIRS=1";
-            return false;
-        }
-    }
-#else
     const std::string& path = path_in;
-#endif
     if (path.empty() || path.size() > 255) { *err = "folder name empty or too long"; return false; }
     State& s = S();
     {

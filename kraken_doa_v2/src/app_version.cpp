@@ -81,7 +81,7 @@ void handle_line(const std::string& line) {
 
 bool run_git(const std::vector<std::string>& argv, int timeout_ms, std::string* out) {
     kproc::ExitStatus st;
-    // search_path: git from PATH (Windows: never the cwd); Console::None - a leaf program
+    // search_path: git from PATH; Console::None - a leaf program
     return kproc::run_capture(argv, timeout_ms, out, &st, 1u << 20, true, kproc::Console::None);
 }
 

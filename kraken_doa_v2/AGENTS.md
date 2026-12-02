@@ -34,8 +34,7 @@ agent, not only Claude. Read them before changing code:
 - C++20, 4-space indentation, PascalCase types, snake_case functions and
   variables. Match the surrounding code's idiom and comment density.
 - Protect shared state with the existing mutexes and atomics; prefer RAII.
-- Hz, epoch milliseconds, byte and sample counts are 64-bit (`long` is
-  32-bit on Windows).
+- Hz, epoch milliseconds, byte and sample counts are 64-bit (`int64_t`).
 
 ## Testing
 

@@ -1,5 +1,5 @@
 #include "networking/tcp_client.hpp"
-#include "utils/net_compat.hpp"   // sockets: BSD on Linux, Winsock on Windows
+#include "utils/net_compat.hpp"
 #include <cerrno>
 
 TCPClient::~TCPClient() {
@@ -35,13 +35,6 @@ bool TCPClient::connect_to_port(int port, const std::string& host) {
     timeval tv{};
     tv.tv_usec = 500 * 1000;
     sock_setsockopt(socket_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-#ifdef _WIN32
-    // Control commands are small and sent one by one (a spectrum drag: ~20/s):
-    // with Nagle each waited for the ACK of the previous one, which Windows
-    // delays up to ~200 ms
-    const int nodelay = 1;
-    sock_setsockopt(socket_fd, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
-#endif
 
     connected = true;
     return true;
@@ -93,13 +86,6 @@ bool TCPClient::send_data(const void* data, size_t size) {
 ssize_t TCPClient::receive_data(void* buffer, size_t size) {
     if (!connected) return -1;
     const ssize_t n = sock_recv(socket_fd, buffer, size, 0);
-#ifdef _WIN32
-    // Windows resets (RST) the connections of a process that ends, where
-    // Linux closes them (FIN): heimdall exiting / crashing is ECONNRESET
-    // here, EOF there. Reported as EOF, so the callers drop the connection
-    // as on Linux (the control-socket drain only does on 0).
-    if (n < 0 && (errno == ECONNRESET || errno == ECONNABORTED)) return 0;
-#endif
     return n;
 }
 

@@ -22,16 +22,6 @@ bool set_socket_reuse(int socket) {
 }
 
 std::string listen_error_detail(int err) {
-#ifdef _WIN32
-    if (err == 0) return std::string();
-    std::string s = std::string(" (") + std::strerror(err);
-    if (err == EACCES) {
-        s += " - the port may be reserved by Windows, see"
-             " 'netsh interface ipv4 show excludedportrange protocol=tcp'";
-    }
-    return s + ")";
-#else
     (void)err;
     return std::string();
-#endif
 }

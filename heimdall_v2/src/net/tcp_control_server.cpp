@@ -108,79 +108,6 @@ size_t json_object_end(const std::string& buf, size_t start) {
     return std::string::npos;
 }
 
-#ifdef _WIN32
-// Windows: a retune took ~0.45 s with 00606c0's librtlsdr (every USB control
-// transfer to the KrakenSDR costs ~4 ms on WinUSB, and the tuners are tuned
-// one after the other - for_each_tuner; the fork's fewer transfers: ~0.11 s,
-// a drag step ~0.07 s), while a page dragging the spectrum sends ~20
-// set_frequency a second: run one by one, they kept the array retuning for
-// seconds after the drag (1 s of dragging: the last frequency 7.7 s late).
-// A command whose setting the NEXT queued command sets again is skipped
-// (latest wins), still answered, so replies stay one per command, in order.
-
-// The kind of a command as process_command dispatches it (its first
-// matching key, in process_command's order); "" for kinds never skipped,
-// and for a command its values would get refused (that one runs and
-// answers its error, and never stands in for the one before it).
-// set_independent_tuner: per tuner and per field set (frequency / gain).
-std::string superseding_key(const std::string& cmd) {
-    // "key":<finite number>, parsed as process_command's num_field does
-    auto num = [&](const char* key, double& out) {
-        const std::string k = std::string("\"") + key + "\":";
-        size_t p = cmd.find(k);
-        if (p == std::string::npos) return false;
-        p += k.size();
-        try { out = std::stod(cmd.substr(p, cmd.find_first_of(",}", p) - p)); } catch (...) { return false; }
-        return std::isfinite(out);
-    };
-    // dB -> tenths as set_gain / set_independent_tuner convert it; -1 = auto
-    auto gain_ok = [](double db) { return db < 0 || (db <= 1000.0 && std::lround(db * 10.0) <= 500); };
-    static const char* const order[] = {"get_status", "set_operating_mode", "set_independent_tuner",
-        "set_num_elements", "set_frequency", "set_mixer_side", "set_array", "set_if_vga",
-        "set_lo_current", "set_stability_delay", "set_gain"};
-    for (const char* k : order) {
-        const std::string kind = k;
-        if (cmd.find("\"" + kind + "\"") == std::string::npos) continue;
-        double v = 0;
-        if (kind == "set_frequency")
-            return num("frequency", v) && v > 0 && v < 1e12 &&
-                   rf_frequency_valid(static_cast<uint64_t>(std::llround(v))) ? kind : "";
-        if (kind == "set_gain") return num("gain", v) && gain_ok(v) ? kind : "";
-        if (kind != "set_independent_tuner") return "";
-        double ch = 0, f = 0, g = 0;
-        if (operating_mode.load() != OperatingMode::INDEPENDENT || !num("channel", ch) || ch < 0 ||
-            ch >= std::min(active_num_elements.load(), NUM_DEVICES) || ch != std::floor(ch))
-            return "";
-        const bool have_f = num("frequency", f), have_g = num("gain", g);
-        if (!have_f && !have_g) return "";
-        if (have_f && !(f >= RTL_TUNER_MIN_HZ && f <= RTL_TUNER_MAX_HZ)) return "";
-        if (have_g && !gain_ok(g)) return "";
-        return kind + ":" + std::to_string(static_cast<int>(ch)) + (have_f ? ":f" : "") + (have_g ? ":g" : "");
-    }
-    return "";
-}
-
-// Whether the complete command queued at rx[from...] sets again what cmd sets
-bool superseded_by_next(const std::string& rx, size_t from, const std::string& cmd) {
-    while (from < rx.size() && (rx[from] == '\n' || rx[from] == '\r' || rx[from] == ' ' || rx[from] == '\t')) from++;
-    if (from >= rx.size() || rx[from] != '{') return false;
-    const size_t end = json_object_end(rx, from);
-    if (end == std::string::npos) return false;
-    const std::string key = superseding_key(cmd);
-    return !key.empty() && key == superseding_key(rx.substr(from, end - from + 1));
-}
-
-// Everything the client has sent so far into rx_buffer (to its cap), so the
-// command after the one about to run is there to be seen
-void read_available(TcpClient* client) {
-    char buffer[4096];
-    while (client->rx_buffer.size() < 65536) {
-        const ssize_t n = sock_recv(client->socket, buffer, sizeof(buffer), 0);
-        if (n <= 0) return;  // nothing waiting, or closed (the next select pass sees that)
-        client->rx_buffer.append(buffer, static_cast<size_t>(n));
-    }
-}
-#endif
 
 } // namespace
 
@@ -566,16 +493,6 @@ void TcpControlServer::handle_client_data(TcpClient* client) {
         std::string command = client->rx_buffer.substr(start, end - start + 1);
         start = end + 1;
 
-#ifdef _WIN32
-        // latest wins (see superseding_key); not during a reconfiguration,
-        // which refuses the command anyway
-        read_available(client);
-        if (!reconfig_in_progress.load(std::memory_order_acquire) &&
-            superseded_by_next(client->rx_buffer, start, command)) {
-            queue_output(client, "{\"status\":\"success\",\"superseded\":true}\n");
-            continue;
-        }
-#endif
 
         try {
             auto response = process_command(command);
@@ -611,7 +528,7 @@ std::string TcpControlServer::process_command(const std::string& json_str) {
     // normal shutdown (dongles released, noise source off), then exit with
     // KRAKEN_RESTART_EXIT - the status the supervisor that started heimdall
     // restarts it on (run.sh's supervisor / headless loop, Docker's restart
-    // policy, krakensdr.exe set it). Without one nothing would start heimdall
+    // policy set it). Without one nothing would start heimdall
     // again, so it is refused.
     if (json_str.find("\"restart\"") != std::string::npos) {
         const char* e = std::getenv("KRAKEN_RESTART_EXIT");
@@ -619,8 +536,7 @@ std::string TcpControlServer::process_command(const std::string& json_str) {
         const long code = e && *e ? std::strtol(e, &end, 10) : 0;
         if (!e || !*e || !end || *end != '\0' || code < 2 || code > 125) {
             std::cout << "Restart request refused: no supervisor restarts heimdall (KRAKEN_RESTART_EXIT unset or not 2-125)" << std::endl;
-            return "{\"status\":\"error\",\"message\":\"not started by a supervisor that restarts it (run.sh, Docker, "
-                   "krakensdr.exe)\"}";
+            return "{\"status\":\"error\",\"message\":\"not started by a supervisor that restarts it (run.sh, Docker)\"}";
         }
         std::cout << "Restart requested via control port - shutting down, exit status " << code << std::endl;
         restart_exit_status.store(static_cast<int>(code));
@@ -793,21 +709,6 @@ std::string TcpControlServer::process_command(const std::string& json_str) {
                         return "{\"status\":\"success\",\"frequency\":" + std::to_string(frequency) + "}";
                     }
 
-#ifdef _WIN32
-                    // Windows retunes the tuners one after the other: enter the
-                    // cooldown before the sweep too, so clients see
-                    // WAITING_FOR_STABILITY (and hold DoA) while the array is
-                    // split across two frequencies, not only once it is done.
-                    // Only from CONVERGED (the later retunes of a drag are in the
-                    // cooldown already); not with --kerberos (STALE logged twice),
-                    // during a recovery or a discrete scan (each call restarts /
-                    // defers again) or on the downconverter (an LO retune).
-                    if (frequency != current_frequency.load() && !kerberos_manual_cal_only() &&
-                        !downconverter.enabled.load() && !discrete_scanner.enabled.load() &&
-                        !recovery_in_progress.load(std::memory_order_acquire) &&
-                        get_phase_compensation_state() == PhaseCompensatorState::CONVERGED)
-                        begin_retune_cooldown("Frequency changing");
-#endif
                     // Coherent mode: update all tuners to same frequency
                     SdrUpdateResult res;
                     bool changed = update_sdr_settings(frequency, -999, devices, &res);

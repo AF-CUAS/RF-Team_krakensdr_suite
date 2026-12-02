@@ -38,7 +38,7 @@
 # closes its sockets and exits within about half a second, so the real app
 # can bind the port right after.
 #
-# Python 3 standard library only (Debian 12 / 13, Raspberry Pi OS, macOS).
+# Python 3 standard library only (Debian 12 / 13, Raspberry Pi OS).
 # Information goes to stdout, faults to stderr.
 
 import argparse

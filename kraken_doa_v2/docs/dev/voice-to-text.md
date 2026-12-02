@@ -165,7 +165,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   "starting" within ms)
 - Set up or not is the card at the top of ⚙ Setup Settings → 🗣 Voice to
   Text (`v2tRenderSetup`, from the same status; the "not installed" text is
-  `v2tInstallHtml()`, per receiver OS / Windows package). It was a card of
+  `v2tInstallHtml()`). It was a card of
   that dialog's Add-ons tab, beside the sidebar box's own note, until
   2026-11-17 - *sidebar.md*, "Setup Settings dialog".
 - Pushes: `{"voice2text":{"new":[..]}}` (1 s timer, `take_new_message`) and

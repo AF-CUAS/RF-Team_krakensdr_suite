@@ -50,13 +50,7 @@ static constexpr int REFRESH_MS = 250;
 namespace col {
     constexpr const char* RST  = "\033[0m";
     constexpr const char* BOLD = "\033[1m";
-#ifdef _WIN32
-    // The classic Windows console ignores faint (SGR 2): labels would look
-    // like values there. Bright black (grey) reads the same in Windows Terminal.
-    constexpr const char* DIM  = "\033[90m";
-#else
     constexpr const char* DIM  = "\033[2m";
-#endif
     constexpr const char* RED  = "\033[31m";
     constexpr const char* GRN  = "\033[32m";
     constexpr const char* YEL  = "\033[33m";

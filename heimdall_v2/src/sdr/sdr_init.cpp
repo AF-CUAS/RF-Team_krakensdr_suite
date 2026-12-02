@@ -37,18 +37,10 @@ static bool set_external_noise_power(bool on, const std::vector<std::unique_ptr<
 extern void clear_l2_buffer();
 extern std::atomic<size_t> l2_raw_cap;  // C5: runtime L2-raw depth cap (defined in sdr_pipeline.cpp)
 
-// Runs fn(0) .. fn(n - 1), one call per tuner: in parallel threads on
-// Linux - each RTL-SDR has its own PLL settling time, so it costs
-// max(latency) rather than n x latency - and one after the other on
-// Windows, where concurrent control transfers to the KrakenSDR's dongles
-// time out on WinUSB (-7): opened together, 4 of 5 dongles' first register
-// write timed out and librtlsdr reset them mid-init; a parallel retune left
-// one tuner on the old frequency and forced a coherence recovery.
+// Runs fn(0) .. fn(n - 1), one call per tuner, in parallel threads: each RTL-SDR has its own PLL settling time, so it costs
+// max(latency) rather than n x latency.
 template <class F>
 static void for_each_tuner(size_t n, F&& fn) {
-#ifdef _WIN32
-    for (size_t i = 0; i < n; i++) fn(i);
-#else
     std::vector<std::thread> threads;
     threads.reserve(n);
     for (size_t i = 0; i < n; i++) {
@@ -63,7 +55,6 @@ static void for_each_tuner(size_t n, F&& fn) {
         }
     }
     for (auto& t : threads) t.join();
-#endif
 }
 
 // Drag retunes (the fork's rtlsdr_set_center_freq_fast): a coherent or
@@ -204,21 +195,7 @@ std::string get_device_serial(int device_index, int* rc) {
 // can't be opened at all (the usual first-run failure). Linux: "", its
 // messages stay as they were.
 static std::string usb_open_hint(int libusb_rc) {
-#ifdef _WIN32
-    switch (libusb_rc) {
-        case -12:  // LIBUSB_ERROR_NOT_SUPPORTED
-            return "no WinUSB driver - install it with Zadig (https://zadig.akeo.ie: Options > List All "
-                   "Devices, then 'Bulk-In, Interface (Interface 0)' of each RTL2832U, USB ID 0BDA 2838)";
-        case -3:   // LIBUSB_ERROR_ACCESS
-            return "busy - opened by another program (SDR#, rtl_tcp, another heimdall)";
-        case -4:   // LIBUSB_ERROR_NO_DEVICE
-            return "unplugged";
-        default:
-            break;
-    }
-#else
     (void)libusb_rc;
-#endif
     return "";
 }
 
@@ -314,11 +291,6 @@ static bool init_generic_rtlsdr_devices(std::vector<std::unique_ptr<SDRDevice>>&
     if (devices.empty()) {
         std::cerr << "ERROR: generic RTL-SDR mode - none of the " << count
                   << " RTL-SDR(s) on USB could be opened. Cannot proceed." << std::endl;
-#ifdef _WIN32
-        std::cerr << "On Windows every dongle needs the WinUSB driver (Zadig, https://zadig.akeo.ie - "
-                     "'Bulk-In, Interface (Interface 0)' of each RTL2832U, USB ID 0BDA 2838; a KrakenSDR's "
-                     "dongles too) and must not be open in another program." << std::endl;
-#endif
         return false;
     }
     // The channel list from now on: one entry per OPENED dongle (the vector
@@ -341,13 +313,7 @@ std::vector<DeviceMapping> enumerate_devices_by_serial() {
     std::cout << "Found " << device_count << " RTL-SDR devices" << std::endl;
     
     if (device_count == 0) {
-#ifdef _WIN32
-        // Windows lists a dongle whatever its driver: none at all = not
-        // connected (the KrakenSDR needs its own power supply)
-        std::cerr << "No RTL-SDR devices found! Check the USB cable and the KrakenSDR's power supply." << std::endl;
-#else
         std::cerr << "No RTL-SDR devices found!" << std::endl;
-#endif
         return mappings;
     }
     
@@ -443,18 +409,7 @@ bool init_rtlsdr_device(SDRDevice* sdr) {
     }
     
     // Verify serial number matches what we expect
-#ifdef _WIN32
-    // Windows: through the open handle. WinUSB is exclusive, so reading it by
-    // index (a second open of the same dongle) failed and every channel
-    // warned "Serial mismatch ... got " on every open.
-    std::string actual_serial;
-    {
-        char manufacturer[256], product[256], serial[256];
-        if (rtlsdr_get_usb_strings(sdr->dev, manufacturer, product, serial) == 0) actual_serial = serial;
-    }
-#else
     std::string actual_serial = get_device_serial(sdr->device_id);
-#endif
     // (generic RTL-SDR mode opens by USB index: no serial to verify)
     if (!generic_rtlsdr() && actual_serial != sdr->serial_number) {
         std::cerr << "WARNING: Serial mismatch for device " << sdr->device_id 
@@ -607,13 +562,6 @@ bool open_active_devices(std::vector<std::unique_ptr<SDRDevice>>& devices) {
         std::cerr << "ERROR: " << num_to_open << " elements need serials " << expected_serials[0]
                   << ".." << expected_serials[num_to_open - 1] << ", but " << missing
                   << " not found on USB. Cannot proceed." << std::endl;
-#ifdef _WIN32
-        // Windows: a dongle without the WinUSB driver, or held by another
-        // program, is listed without its serial (the "Device N" lines above)
-        std::cerr << "On Windows every dongle of the array needs the WinUSB driver (Zadig, "
-                     "https://zadig.akeo.ie - 'Bulk-In, Interface (Interface 0)' of each RTL2832U, "
-                     "USB ID 0BDA 2838) and must not be open in another program." << std::endl;
-#endif
         return false;
     }
 
@@ -623,7 +571,7 @@ bool open_active_devices(std::vector<std::unique_ptr<SDRDevice>>& devices) {
              << " (Serial: " << mappings[i].serial << ")" << std::endl;
     }
 
-    // Initialize devices in parallel (Windows: one by one, see for_each_tuner)
+    // Initialize devices in parallel
     // char, not bool: vector<bool> packs results into shared words, so the
     // init threads' concurrent writes would race and could lose a result.
     std::vector<char> init_results(num_to_open, 0);
@@ -790,7 +738,7 @@ void set_bias_tee_all_devices(bool enable, const std::vector<std::unique_ptr<SDR
     // each on a Pi 5) through for_each_tuner: in parallel on Linux, where
     // begin_retune_cooldown re-asserts noise-off on every retune: 5 dongles
     // one after another 18.3 ms of a 28.7 ms drag step, in parallel 3.8 ms
-    // of 14.4 (Pi 5, 2026-10-19); one by one on Windows. Each call touches only its own handle; this thread holds
+    // of 14.4 (Pi 5, 2026-10-19). Each call touches only its own handle; this thread holds
     // device_io_mutex for all of them (the workers take no lock), so no other
     // rtlsdr call reaches these handles meanwhile. Results per slot, logged
     // here afterwards (no output from the workers): 1 = ok, 0 = failed,
@@ -1635,7 +1583,6 @@ void setup_wideband_frequencies(uint64_t base_frequency, const std::vector<std::
     // Tune all devices in PARALLEL - critical for responsive drag-to-tune
     // Each RTL-SDR has independent PLL, so parallel tuning reduces total time
     // from N*latency (~500ms) to max(latency) (~100ms)
-    // (Windows: one by one, see for_each_tuner)
     std::vector<char> results(num_tuners, 0);  // char: see init_results
     std::vector<char> fell_back(num_tuners, 0);
 
@@ -1672,73 +1619,3 @@ void setup_wideband_frequencies(uint64_t base_frequency, const std::vector<std::
               << (fast ? " (drag step)" : "") << std::endl;
     std::cout << "Wideband: Total coverage = " << (num_tuners * usable_bandwidth) / 1e6 << " MHz" << std::endl;
 }
-
-#ifdef _WIN32
-bool reopen_device_after_stream_loss(SDRDevice* sdr) {
-    std::lock_guard<std::recursive_mutex> dev_lock(device_io_mutex);
-    // A pipeline stop (element-count change, shutdown) owns the handles from
-    // the moment it clears `running` - leave them to it
-    if (!sdr->running.load() || !global_running.load()) return false;
-    if (sdr->dev) {
-        // its stream has ended (inactive, or dev_lost set by the fork's
-        // error path): rtlsdr_close doesn't wait for it
-        rtlsdr_close(sdr->dev);
-        sdr->dev = nullptr;
-        sdr->init_success = false;
-    }
-    // By serial: USB indices shift when a dongle re-enumerates (a replug).
-    // Generic RTL-SDR mode: serials repeat ("00000001") or are blank - by
-    // serial only if this one is unique among the dongles opened, else at the
-    // USB index it was opened at (a dongle another program holds there
-    // can't be opened: WinUSB is exclusive).
-    int idx = -1;
-    if (generic_rtlsdr()) {
-        const auto same = std::count_if(devices.begin(), devices.end(), [sdr](const auto& d) {
-            return d && d->serial_number == sdr->serial_number;
-        });
-        idx = (!sdr->serial_number.empty() && same == 1) ? rtlsdr_get_index_by_serial(sdr->serial_number.c_str())
-                                                         : sdr->device_id;
-    } else {
-        idx = rtlsdr_get_index_by_serial(sdr->serial_number.c_str());
-    }
-    if (idx < 0) return false;
-    sdr->device_id = idx;
-    if (!init_rtlsdr_device(sdr)) {
-        if (sdr->dev) {
-            rtlsdr_close(sdr->dev);
-            sdr->dev = nullptr;
-        }
-        return false;
-    }
-
-    // init_rtlsdr_device set it up like a startup open: the coherent tuning and
-    // the noise source on for the startup calibration. Put it back in step with
-    // the rest of the array. (The lag servo's clock correction is gone too; the
-    // coherence recovery the caller triggers re-runs it from scratch.)
-    const OperatingMode mode = operating_mode.load();
-    if (mode != OperatingMode::COHERENT && sdr->index >= 0 && sdr->index < NUM_DEVICES) {
-        // both other modes: the tuner's own frequency (the scan's spread / independent)
-        bool ok = rtlsdr_set_center_freq(sdr->dev, wideband_config.get_tuner_frequency(sdr->index)) >= 0;
-        // only independent mode has gains per tuner: the scan runs current_gain,
-        // which init_rtlsdr_device applied (tuner_gains is stale there)
-        if (mode == OperatingMode::INDEPENDENT)
-            ok = apply_tuner_gain(sdr->dev, wideband_config.get_tuner_gain(sdr->index)) && ok;
-        if (!ok) std::cerr << "Channel " << sdr->index << ": reopened, but restoring its own tuning failed" << std::endl;
-    }
-#if ENABLE_BIAS_TEE
-    if (generic_rtlsdr()) return true;  // no GPIO is ever written there
-    const bool ext = external_noise_mode.load(std::memory_order_relaxed);
-    const bool noise = bias_tee_enabled.load();
-    rtlsdr_set_bias_tee(sdr->dev, noise && !ext ? 1 : 0);
-    if (sdr->index == 0) {
-        // The channel-0 chip's other GPIOs (lost with a replug): the external
-        // noise source, the Wideband RF switches, the antenna bias tees
-        if (ext) set_external_noise_power(noise, devices);
-        wideband_set_noise_path(noise, devices);   // no-op unless the Wideband variant
-        if (const uint32_t mask = antenna_bias_tee_mask.load(std::memory_order_acquire); mask != 0)
-            apply_antenna_bias_tees(mask, devices);
-    }
-#endif
-    return true;
-}
-#endif

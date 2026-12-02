@@ -24,8 +24,6 @@ Packages for GNU Radio and some out-of-tree (OOT) modules are available through 
         conda install -n base conda-build conda-forge-pinning
         conda upgrade -n base conda-build conda-forge-pinning
 
-    **Windows users only**: you will also need to have Microsoft's Visual C++ build tools installed. Usually you can do this by installing the [Community edition of Visual Studio](https://visualstudio.microsoft.com/free-developer-offers/) and then selecting a MSVC C++ x64/x86 build tools component under the list of "Individual Components". As of this writing, you will specifically need MSVC v142, i.e. the "MSVC v142 - VS 2019 C++ x64/x86 build tools" component. If the build fails to find the version of MSVC it is looking for, try installing other (newer) versions.
-
 2. Download the source code for this OOT module (which includes this recipe). Typically, this is done by using `git` and cloning the module's repository:
 
         git clone <repository_url>
@@ -37,19 +35,11 @@ Packages for GNU Radio and some out-of-tree (OOT) modules are available through 
 
         conda build .conda/recipe/ -m ${CONDA_PREFIX}/conda_build_config.yaml
 
-    (Windows)
-
-        conda build .conda\recipe\ -m %CONDA_PREFIX%\conda_build_config.yaml
-
     If you plan on using this package within an existing environment which uses a specific version of Python, specify the version of Python using the `--python` flag. You must use a version string that matches one of the strings listed under `python` in the `${CONDA_PREFIX}/conda_build_config.yaml` file, e.g:
 
     (Linux and macOS)
 
         conda build .conda/recipe/ -m ${CONDA_PREFIX}/conda_build_config.yaml --python="3.9.* *_cpython"
-
-    (Windows)
-
-        conda build .conda\recipe\ -m %CONDA_PREFIX%\conda_build_config.yaml --python="3.9.* *_cpython"
 
     If you encounter errors, consult with the OOT module maintainer or the maintainers of the [gnuradio feedstock](https://github.com/conda-forge/gnuradio-feedstock). It is possible that the recipe will need to be updated.
 
@@ -68,7 +58,7 @@ This recipe is derived from a template, and so it is best to check it and make a
 
 - Populating metadata near the bottom of the `recipe/meta.yaml` file
 - Adding "host" (build-time) and "run" (run-time) dependencies specific to your module in `recipe/meta.yaml`
-- Adding special configuration flags or steps are necessary to carry out the build to the build scripts (`recipe/build.sh` for Linux/macOS and `recipe/bld.bat` for Windows)
+- Adding special configuration flags or steps are necessary to carry out the build to the build scripts (`recipe/build.sh`)
 
 Specifying the versions of GNU Radio that your OOT is compatible with is one of the most important modifications. Following the instructions below, the module will be built against the conda-forge "pinned" version of GNU Radio, which is usually the latest version.
 

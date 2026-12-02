@@ -4,7 +4,7 @@ Added 2026-11-16 at the user's request: "a safe shutdown and restart button
 from the browser". Files: `src/power.cpp`, `include/power.hpp`, the
 dispatcher hook in `src/control_handler.cpp`, the page's "⏻ POWER" section,
 heimdall's `restart` control command (`heimdall_v2/src/net/tcp_control_server.cpp`),
-run.sh's supervisor / headless loop, `windows/krakensdr.cpp`,
+run.sh's supervisor / headless loop,
 `docker-compose.yml`, `install-pi-service.sh`.
 
 ## What it does
@@ -56,8 +56,6 @@ run.sh's supervisor / headless loop, `windows/krakensdr.cpp`,
   | `not_permitted` | Linux: logind says no and there is no sudo rule | unavailable: "Not allowed without a password" + `./install-pi-service.sh --power-only` |
   | `container` | Linux: Docker / podman | unavailable: "In a container" |
   | `no_systemd` | Linux: no `/run/systemd/system` | unavailable: "Not a systemd system" |
-  | `no_sudo_rule` | macOS: no sudo rule for `/sbin/shutdown` | unavailable: "Needs a sudo rule" (the line in its tip) |
-  | `no_privilege` | Windows: no SeShutdownPrivilege | unavailable: "No shutdown privilege" |
   | `unsupported` | any other system (also an unknown code from a newer receiver) | unavailable: "Not on this system" |
 
   A dry run offers everything `KRAKEN_POWER` allows, so there `unavailable`
@@ -144,9 +142,6 @@ do. Now (the ⏻ POWER section, `pwOnState`):
 | Linux, `NO_TMUX=1 ./run.sh` | yes: the headless loop restarts the stack when heimdall exits 75 | as above |
 | Pi boot service (`install-pi-service.sh`) | yes (tmux supervisors) | `sudo -n systemctl ...` through `/etc/sudoers.d/krakensdr-power` (or the Pi user's NOPASSWD ALL) |
 | Docker (`docker-compose.yml`) | yes: exit 75 + `restart: unless-stopped` | never (`/.dockerenv`, `/run/.containerenv` or `$container`) |
-| Windows, `krakensdr.exe` (windowed) | yes: its supervisors restart on 75 | `%SystemRoot%\System32\shutdown.exe /r\|/s /t 0` when the token has SeShutdownPrivilege |
-| Windows, `krakensdr.exe --headless` | no (not set) | as above |
-| macOS, `run.sh` | yes | only with a sudo rule for `/sbin/shutdown -r\|-h now` (nothing installs one) |
 | kraken_doa started by hand | no (`KRAKEN_RESTART_EXIT` unset) | as for the platform |
 | non-systemd Linux | as for the launcher | no |
 

@@ -219,7 +219,7 @@ struct Source {
     uint64_t tuner_hz = 0;
     double rf_hz = 0, band_off_hz = 0, radius_m = 0.12;
     float amp = 1, sigma = 0;         // output scale; noise rms per I / Q (output units)
-    FsMappedFile file;                // <id>.dat, mapped (Windows: still deletable while it plays)
+    FsMappedFile file;                // <id>.dat, mapped
     const uint8_t* map = nullptr;     // = file.data()
     size_t N = 0;                     // samples per antenna in the file
     std::vector<float> hr;            // L x TAPS, each branch reversed
@@ -786,14 +786,7 @@ std::string status_json() {
 }
 
 // --- generation (a child process) ----------------------------------------------
-#ifdef _WIN32
-// (no python3 on a stock Windows - the Store's stub doesn't count, see
-// kproc::python_argv; python.org's installer brings the py launcher)
-const char* const PYTHON_NEEDED = "Python 3 (python.org) with numpy + scipy is needed to generate test transmissions - "
-                                  "after installing it: py -m pip install numpy scipy";
-#else
 const char* const PYTHON_NEEDED = "python3 (with numpy + scipy) is needed to generate test transmissions";
-#endif
 
 void gen_reader(std::shared_ptr<kproc::Process> p, std::string id) {
     std::string buf;
@@ -863,23 +856,16 @@ std::string start_gen(const std::string& id) {
         std::cout << "Playback: generating " << id << " failed: " << PYTHON_NEEDED << std::endl;
         return std::string();
     };
-    if (kproc::python_argv().empty()) return no_python();   // Windows: none found
+    if (kproc::python_argv().empty()) return no_python();
     kproc::SpawnOptions o;
-    // python3 -I tool ... (Windows: the interpreter kproc found, in UTF-8 mode,
-    // with -E instead of -I: -I also hides the user site-packages, where the
-    // Microsoft Store Python's pip installs numpy + scipy; macOS the same -
-    // Apple's python3 has no writable site-packages, pip installs with --user)
-#if defined(_WIN32) || defined(__APPLE__)
-    const char* const isolate = "-E";
-#else
+    // python3 -I tool ...
     const char* const isolate = "-I";
-#endif
     o.argv = kproc::python_cmd({isolate, tool, id, "--plugins", dig::PluginRegistry::dir(), "--cache", CACHE_DIR,
                                 "--lat", lat, "--lon", lon});
     // the generators are the plugins' own code (plugins/<id>/tools/), which
     // the AI assistant may have written: sandboxed when bwrap is there
     // (only the cache writable), refused without it while any plugin is one
-    // the assistant changed (ai_sandbox.hpp; Windows: never a sandbox)
+    // the assistant changed (ai_sandbox.hpp)
     if (aisandbox::available()) {
         o.argv = aisandbox::wrap(o.argv, {CACHE_DIR});
     } else if (aisandbox::any_marked()) {

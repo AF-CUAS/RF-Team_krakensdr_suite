@@ -19,12 +19,12 @@
 #       as install.sh does), output to the terminal and FILE (--log), the
 #       progress JSON rewritten about twice a second (--status; the contract
 #       is in docs/dev/run-and-deploy.md). Exit 0 = built. Never runs sudo,
-#       apt or brew: missing dependencies fail the build with a hint to run
+#       apt: missing dependencies fail the build with a hint to run
 #       ./install.sh once.
 #   JOBS=2 scripts/autobuild.sh build ...   parallel jobs (default: by RAM,
 #                                           1-3, like install.sh)
 #
-# Bash 3.2 compatible (macOS).
+# Bash 3.2 compatible.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,10 +43,6 @@ usage() { sed -n '/^# Usage:/,/^# Bash 3.2/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}";
 HOST_CPU="$(sed -n -E 's/^(CPU part|model name)[[:space:]]*:[[:space:]]*//p' /proc/cpuinfo 2>/dev/null |
             LC_ALL=C sort -u | LC_ALL=C tr -c 'A-Za-z0-9._\n-' '_' | paste -sd+ - 2>/dev/null)"
 ARCH="$(uname -m)"
-# macOS force-includes mac/posix_compat.h + mac/fast_complex.h (both apps' Makefiles)
-MAC_DIR_H="" MAC_DIR_K=""
-[[ "$(uname -s)" == Darwin ]] && MAC_DIR_H="$H/mac" MAC_DIR_K="$K/mac"
-
 REASONS=""
 need() { REASONS="${REASONS}${REASONS:+; }$*"; }
 rel() { echo "${1#$ROOT/}"; }
@@ -156,7 +152,7 @@ check_heimdall() {   # sets REASONS; 0 = up to date
     stamp_ok "$H/build/.flags" 1 || return 1
     stamp_older "$H/build/.flags" "$exe" || return 1
     ref="$(ref_file "$exe" "$OK_STAMP_H")"
-    f="$(newer_source "$ref" "$H/src" "$H/external" "$H/config.h" "$H/Makefile" ${MAC_DIR_H:+"$MAC_DIR_H"})"
+    f="$(newer_source "$ref" "$H/src" "$H/external" "$H/config.h" "$H/Makefile")"
     [[ -n "$f" ]] && { need "$(rel "$f") is newer than the build"; return 1; }
     uws_ok "$H" || return 1
     local lib="$R/build/src/librtlsdr.a"
@@ -179,7 +175,7 @@ check_kraken() {
     stamp_ok "$K/plugins/lib/build/.flags" 1 || return 1
     stamp_older "$K/plugins/lib/build/.flags" "$K/plugins/lib/build/libkrakendig.a" || return 1
     ref="$(ref_file "$exe" "$OK_STAMP_K")"
-    f="$(newer_source "$ref" "$K/src" "$K/include" "$K/external" "$K/Makefile" "$K/liquid.mk" "$K/plugins" ${MAC_DIR_K:+"$MAC_DIR_K"})"
+    f="$(newer_source "$ref" "$K/src" "$K/include" "$K/external" "$K/Makefile" "$K/liquid.mk" "$K/plugins")"
     [[ -n "$f" ]] && { need "$(rel "$f") is newer than the build"; return 1; }
     uws_ok "$K" || return 1
     return 0
@@ -242,11 +238,7 @@ case "$ONLY" in ""|heimdall|kraken_doa) ;; *) echo "autobuild.sh: --app heimdall
 # Build parallelism - exactly install.sh's: each g++ job on the Eigen-heavy
 # files needs ~1 GB+ at -O3; never more than 3 on a Pi
 if [[ -z "${JOBS:-}" ]]; then
-    if [[ "$(uname -s)" == Darwin ]]; then
-        MEM_MB=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1048576 ))
-    else
-        MEM_MB="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
-    fi
+    MEM_MB="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
     if   (( MEM_MB >= 7000 )); then JOBS=3
     elif (( MEM_MB >= 3500 )); then JOBS=2
     else                            JOBS=1
@@ -343,13 +335,12 @@ def stamp_matches(path):
     return not ("native" in t and HOST_CPU)
 
 def sources_from_makefile(mk, srcdir_prefix):
-    """The app's .cpp list from its Makefile text (SOURCES / *_SRCS), without
-    the Windows-only ones"""
+    """The app's .cpp list from its Makefile text (SOURCES / *_SRCS)"""
     txt = read(mk)
     found = []
     for m in re.finditer(r"(?:\$\(SRCDIR\)|\bsrc)/([\w/.-]+\.cpp)", txt):
         s = "src/" + m.group(1)
-        if s.endswith("_win.cpp") or s in found:
+        if s in found:
             continue
         if os.path.isfile(os.path.join(os.path.dirname(mk), s)):
             found.append(s)

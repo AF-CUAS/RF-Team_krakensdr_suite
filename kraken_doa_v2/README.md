@@ -144,8 +144,8 @@ the screen awake and gives the page back as it was (`docs/dev/drive-mode.md`).
 | **Saved Frequencies: Scan** | Scans the saved frequencies you tick — one by one, or a whole category (also entries added to it later). The selected VFO goes to each active one with its demod / bandwidth / decoder / gain and is heard while it is (+ Delay). Every frequency in a tuner band is watched at once; coherent mode takes the bands in turn (recalibrating after each retune), independent mode watches a band on every free tuner, wideband mode one band as wide as the tuner spread (~10.8 MHz). Skip, Hold, Squelch, Dwell, Longest stay; "one VFO per active frequency" hears / transcribes everything active in the band at once (the extra VFOs are made and removed by the scan). Coherent, wideband or independent mode. |
 
 **Restart / Shut down** (at the bottom of the sidebar, where the receiver offers
-them): restart the software (heimdall + this program; needs `run.sh`, Docker or
-`krakensdr.exe`, which start them again), reboot the computer, or power it off so a
+them): restart the software (heimdall + this program; needs `run.sh` or
+Docker, which start them again), reboot the computer, or power it off so a
 Pi can be unplugged safely. A running IQ / audio / DoA recording is finished and the
 settings and logs are written first, and every open page shows what is happening
 and reconnects by itself after a restart. What the installation can't do is shown

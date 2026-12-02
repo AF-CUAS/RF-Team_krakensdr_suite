@@ -38,13 +38,9 @@ ggml-*.bin.part
 *.sigmf
 *.wav
 *.opus
-# Windows build: the launcher (windows/krakensdr.cpp), its objects, and the
-# portable package windows/package.sh makes
-/krakensdr.exe
-/windows/build/
 /dist/
 
-# Voice codecs the user builds (README / WINDOWS.md "Digital voice codecs"),
+# Voice codecs the user builds (README "Digital voice codecs"),
 # in ANY folder: never committed - the ETSI TETRA codec may not be
 # redistributed, AMBE is DVSI's. The ETSI programs (Linux names, the
 # tetra-* install names, Windows .exe), mbelib's library, the ETSI zip and an

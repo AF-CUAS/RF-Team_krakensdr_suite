@@ -27,12 +27,7 @@
 #include <thread>
 #include <vector>
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#else
 #include <unistd.h>
-#endif
 
 namespace power {
 namespace {
@@ -95,8 +90,7 @@ bool available_locked(const State& s, int a) {
 //   pending        reboot / shutdown: the startup check is still running
 //   not_permitted  Linux: this user may not without a password (no session, no sudo rule)
 //   container      Linux: in a container   no_systemd    Linux: not a systemd system
-//   no_sudo_rule   macOS: no sudo rule for /sbin/shutdown
-//   no_privilege   Windows: no SeShutdownPrivilege        unsupported   any other system
+//   unsupported    any other system
 // "" = offered
 std::string reason_locked(const State& s, int a) {
     if (available_locked(s, a)) return "";
@@ -141,7 +135,7 @@ void log_summary_locked(const State& s) {
         std::string why;
         if (!s.allowed[a]) why = "KRAKEN_POWER";
         else if (a == A_RESTART) why = s.restart_code > 0 ? "exit status " + std::to_string(s.restart_code)
-                                                           : "not started by run.sh, Docker or krakensdr.exe";
+                                                           : "not started by run.sh or Docker";
         else why = s.how[a];
         if (s.dry && s.allowed[a]) why = "DRY RUN, " + why;
         std::string& to = available_locked(s, a) ? on : off;
@@ -153,17 +147,10 @@ void log_summary_locked(const State& s) {
 
 // what a dry run logs when this user may not run the real command
 std::vector<std::string> default_cmd(int a) {
-#if defined(_WIN32)
-    return {"shutdown.exe", a == A_REBOOT ? "/r" : "/s", "/t", "0"};
-#elif defined(__APPLE__)
-    return {"sudo", "-n", "/sbin/shutdown", a == A_REBOOT ? "-r" : "-h", "now"};
-#else
     return {"systemctl", a == A_REBOOT ? "reboot" : "poweroff"};
-#endif
 }
 
 // ---- finding out what this user may do --------------------------------------------------
-#ifndef _WIN32
 bool exists(const char* p) { return access(p, F_OK) == 0; }
 std::string first_existing(std::initializer_list<const char*> paths) {
     for (const char* p : paths)
@@ -181,7 +168,6 @@ bool sudo_allows(const std::vector<std::string>& argv) {
     std::string out;
     return kproc::run_capture(a, 5000, &out);
 }
-#endif
 
 #if defined(__linux__)
 bool in_container() {
@@ -201,38 +187,6 @@ bool logind_allows(const std::string& busctl, const char* method) {
 }
 #endif
 
-#ifdef _WIN32
-// SeShutdownPrivilege in this process's token (standard users have it on a
-// desktop Windows; shutdown.exe enables it itself)
-bool win_can_shut_down() {
-    HANDLE tok = nullptr;
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) return false;
-    LUID luid{};
-    bool found = false;
-    if (LookupPrivilegeValueW(nullptr, L"SeShutdownPrivilege", &luid)) {
-        DWORD n = 0;
-        GetTokenInformation(tok, TokenPrivileges, nullptr, 0, &n);
-        std::vector<unsigned char> buf(n ? n : 1);
-        if (n && GetTokenInformation(tok, TokenPrivileges, buf.data(), n, &n)) {
-            const auto* tp = reinterpret_cast<const TOKEN_PRIVILEGES*>(buf.data());
-            for (DWORD i = 0; i < tp->PrivilegeCount; i++)
-                if (tp->Privileges[i].Luid.LowPart == luid.LowPart && tp->Privileges[i].Luid.HighPart == luid.HighPart)
-                    found = true;
-        }
-    }
-    CloseHandle(tok);
-    return found;
-}
-std::string win_shutdown_exe() {
-    wchar_t w[MAX_PATH];
-    const UINT n = GetSystemDirectoryW(w, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH) return "";
-    const int len = WideCharToMultiByte(CP_UTF8, 0, w, static_cast<int>(n), nullptr, 0, nullptr, nullptr);
-    std::string s(static_cast<size_t>(len), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, w, static_cast<int>(n), s.data(), len, nullptr, nullptr);
-    return s + "\\shutdown.exe";
-}
-#endif
 
 // reboot / shutdown: the command each would run, or why not (worker thread)
 void probe() {
@@ -243,35 +197,7 @@ void probe() {
         std::lock_guard<std::mutex> lk(S().mu);
         for (int a = 0; a < A_COUNT; a++) want[a] = S().allowed[a];
     }
-#if defined(_WIN32)
-    const std::string exe = win_shutdown_exe();
-    const bool can = !exe.empty() && win_can_shut_down();
-    for (int a = A_REBOOT; a < A_COUNT; a++) {
-        if (!want[a]) continue;
-        if (can) {
-            // /t 0 without /f: an application with unsaved work may still hold the shutdown up
-            cmd[a] = {exe, a == A_REBOOT ? "/r" : "/s", "/t", "0"};
-            how[a] = "shutdown.exe";
-        } else {
-            how[a] = "this user has no shutdown privilege";
-            why[a] = "no_privilege";
-        }
-    }
-#elif defined(__APPLE__)
-    // shutdown(8) needs root; without a password only through a sudo rule
-    for (int a = A_REBOOT; a < A_COUNT; a++) {
-        if (!want[a]) continue;
-        const std::vector<std::string> c{"/sbin/shutdown", a == A_REBOOT ? "-r" : "-h", "now"};
-        if (sudo_allows(c)) {
-            cmd[a] = {sudo_path(), "-n"};
-            cmd[a].insert(cmd[a].end(), c.begin(), c.end());
-            how[a] = "sudo";
-        } else {
-            how[a] = "needs a sudo rule for /sbin/shutdown";
-            why[a] = "no_sudo_rule";
-        }
-    }
-#elif defined(__linux__)
+#if   defined(__linux__)
     const std::string systemctl = first_existing({"/usr/bin/systemctl", "/bin/systemctl"});
     const std::string busctl = first_existing({"/usr/bin/busctl", "/bin/busctl"});
     for (int a = A_REBOOT; a < A_COUNT; a++) {

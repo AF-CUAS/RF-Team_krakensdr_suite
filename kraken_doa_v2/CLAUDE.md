@@ -24,9 +24,7 @@ make -C plugins PLUGIN=<id>    # one plugin (a plugin that fails to compile only
 - At most `-j3` on a Pi. Stale header dependencies after big header
   changes: `make distclean && make`.
 - Flags `-O3 -ffast-math -fno-finite-math-only -march=native`; `obj/.flags`
-  rebuilds everything when they change. On macOS `mac/fast_complex.h` is
-  force-included into kraken_doa and the plugins (`std::complex` `*` / `*=`
-  / `norm` without libc++'s inf / NaN recovery; `../docs/dev/macos.md`).
+  rebuilds everything when they change.
 - `kraken_doa.html` (and `array_calculator.html`) are read per request:
   edit, then hard-reload the browser. New HTTP routes need a rebuild.
 
@@ -190,8 +188,8 @@ the job's scratch directory (not committed). The established setup:
   moved (e.g. 2808x / 2809x) plus `KRAKEN_AI_MCP_PORT`, run from a scratch
   directory (its own `doa_settings.json`). Never test against the live
   stack's ports or settings. Give the test exe another name (e.g.
-  `kraken_doa_test`): the stale-process sweep of `run.sh` (`pgrep -x`) and
-  of the Windows launcher stops any `kraken_doa` / `kraken_doa.exe`, so a
+  `kraken_doa_test`): the stale-process sweep of `run.sh` (`pgrep -x`)
+  stops any `kraken_doa`, so a
   live stack started meanwhile ends a test server of that name mid-test.
 - A fake heimdall in Python that streams synthetic 8091 packets (a UCA
   scene with tones / signals at known bearings, the noise flag, retunes) and

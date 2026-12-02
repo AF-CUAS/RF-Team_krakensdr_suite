@@ -78,11 +78,7 @@ std::string str_of(const std::string& o, const char* key) {
 std::string utc_now() {
     const std::time_t t = std::time(nullptr);
     std::tm tm{};
-#ifdef _WIN32
-    gmtime_s(&tm, &t);
-#else
     gmtime_r(&t, &tm);
-#endif
     char b[32];
     std::strftime(b, sizeof(b), "%Y-%m-%dT%H:%M:%SZ", &tm);
     return b;
