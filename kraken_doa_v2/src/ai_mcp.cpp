@@ -568,7 +568,7 @@ std::string spectrum_json(const std::vector<float>& db, double f0, double step, 
                  "above that (min_db is applied as given). Signals as below."
                : "levels in dB above the noise floor (averaged spectrum, max of each point's FFT bins); signals = "
                  "the bins over min_db (gaps under ~2 kHz joined): each one's centre + width (the part within 20 dB "
-                 "of its peak) and its strongest bin, strongest first. Bursty signals (sondes, pagers, LoRa, ADS-B) "
+                 "of its peak) and its strongest bin, strongest first. Bursty signals (drone telemetry, LoRa, ADS-B) "
                  "barely show in the average: use hold_s. A 2.4 MHz receiver also shows images / the DC spur of "
                  "strong signals; the band edges roll off.")
       << "}";
@@ -655,8 +655,8 @@ void t_get_decoder(const Json& a, Reply r) {
     r("{\"vfo\":" + std::to_string(id) + ",\"freq_hz\":" + num(v.hz, 0) + ",\"status\":" + dump(st) +
       ",\"note\":" + q("events: t = ms since epoch, src = plugin id, m = text; tables: rows [key, age_s, cells..] "
                        "under cols; info = facts [key, value, age_s] per plugin; choices = the values an option "
-                       "takes now, from the plugin (<plugin>.<key>: [[value, label], ...]; e.g. a DAB ensemble's "
-                       "programmes) - set one with set_decoder_option") + "}", false);
+                       "takes now, from the plugin (<plugin>.<key>: [[value, label], ...]) - "
+                       "set one with set_decoder_option") + "}", false);
 }
 
 double haversine_km(double la1, double lo1, double la2, double lo2, double* brg) {
@@ -1483,7 +1483,7 @@ std::vector<Tool>& tools() {
          "The live averaged spectrum (dB above the noise floor) between start_hz and stop_hz (default: the whole band "
          "shown), at most `points` values, plus the signals found in it (peaks over min_db with their -6 dB width). "
          "Zoom in (a narrow window) for detail down to the FFT bin. hold_s > 0 = a peak hold over that time "
-         "(bursty signals - sondes, pagers, data bursts - hardly show in the average).",
+         "(bursty signals - drone telemetry, data bursts - hardly show in the average).",
          OBJ(NUMP("start_hz", "window start, Hz") "," NUMP("stop_hz", "window end, Hz") "," INTP("points", "values to return, 8-1024 (256)")
                  "," NUMP("min_db", "signal threshold, dB above the floor (6)") "," INTP("tuner", "independent mode: the tuner")
                  "," NUMP("hold_s", "peak hold over this many seconds (0-30) instead of the average: catches bursty signals"),
@@ -1501,7 +1501,7 @@ std::vector<Tool>& tools() {
          "DoA on only.",
          OBJ(INTP("vfo", "only this VFO") "," INTP("limit", "talkers (60)"), ""), false, true, t_get_bearings},
         {"get_map_points", "Decoded positions",
-         "Positions decoders reported (aircraft, ships, APRS stations, balloons, beacons, LoRa nodes ...) with their "
+         "Positions decoders reported (drones, aircraft, gliders, LoRa nodes ...) with their "
          "details, distance and bearing from the station - nearest first.",
          OBJ(INTP("vfo", "only this VFO") "," STRP("query", "text the point must contain") "," INTP("limit", "points (60)"), ""),
          false, true, t_get_map_points},
@@ -1517,7 +1517,7 @@ std::vector<Tool>& tools() {
          "decoders-YYYY-MM-DD files - all searched.",
          OBJ(STRP("query", "text the record must contain (case-insensitive)") "," NUMP("days", "1-31 (1 = today)")
                  "," STRP("type", "event | message | position | raw | incident | voice") "," INTP("vfo", "only this VFO")
-                 "," STRP("decoder", "only this decoder's records (plugin id: adsb, ais, pagers ...; NBFM / AM / WBFM for "
+                 "," STRP("decoder", "only this decoder's records (plugin id: sik, remoteid, adsb ...; NBFM / AM / WBFM for "
                           "analog transcripts)")
                  "," INTP("limit", "records (100)"),
              ""),
@@ -1527,7 +1527,7 @@ std::vector<Tool>& tools() {
          "A local list of known transmitters.",
          OBJ(STRP("query", "text to look for (name, MHz, notes, category, place)"), ""), false, true, t_get_saved},
         {"get_incidents", "Incidents",
-         "Incidents found in decoded pager messages (addresses looked up on the map).", OBJ("", ""), false, true, t_get_incidents},
+         "Incidents found in decoded text messages (addresses looked up on the map).", OBJ("", ""), false, true, t_get_incidents},
         {"list_decoders", "Decoder plugins",
          "The decoder plugins installed here (id, name, what they decode, bandwidth they need, fixed frequency).",
          OBJ("", ""), false, true, t_list_decoders},
