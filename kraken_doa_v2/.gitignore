@@ -64,7 +64,7 @@ ai/knowledge/*
 !ai/knowledge/README.md
 ai/**/__pycache__/
 
-# incident map (incidents.cpp): incidents found in decoder messages, kept 24 h
+# left by the incident map (removed 2026-12-02)
 incidents.tsv
 incidents.tsv.tmp
 # 📻 saved frequencies + map markers (saved_freqs.cpp) - positions near the station

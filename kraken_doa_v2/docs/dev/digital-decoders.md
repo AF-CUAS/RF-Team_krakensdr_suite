@@ -114,7 +114,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   history reply); the page keeps the last tables in between
   (`digOnMessage`, same mode). UI `digTablesHtml(tab)` merges the plugin's
   table of every VFO in the tab with leading "VFO" / "MHz" columns (row key
-  `vfo|plugin|key` = its map point) + the tab's incidents -> `#info-dec-table`
+  `vfo|plugin|key` = its map point) -> `#info-dec-table`
   above the facts / log (`#info-body-dec.has-table`; the panel grows to
   420 px the first time): header click sorts (numeric when both cells are
   numbers, empty cells last; per plugin in localStorage
@@ -291,7 +291,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   - **Which decoders get a tab** (`digTabsInUse`): a VFO runs it now
     (fixed, or Auto detect locked onto it), or it has something to show -
     events not hidden by Clear (live VFOs, VFOs since switched, removed
-    VFOs' `digArchive`) or incident rows. Those a VFO runs first, then the
+    VFOs' `digArchive`). Those a VFO runs first, then the
     rest, each group by name; the tabs' look, state dot and "· D0 D2" are
     as before.
   - **All decoders** (`#dec-all-btn`, "All decoders (28)" - the count of
@@ -365,7 +365,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   - gets the tick only), a decoder log problem (`digLogWarnHtml(ids)`,
   one line under the rows while logging is on and not writing / dropping /
   the disk is nearly full and one of the tab's VFOs logs, with a button to
-  Setup Settings' Decoder Logging - *decoder-log.md*), the incident row (messages plugins), the
+  Setup Settings' Decoder Logging - *decoder-log.md*), the
   tables (below), per VFO a status + facts block (`digFactsHtml(id, tab)`:
   only that plugin's facts / frames), the first
   plugin stderr, and ONE event log merged from every VFO (`digTabEvents`:
@@ -394,5 +394,5 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   kraken_doa_v2): `g++ -std=c++20 -O2 -Iinclude -isystem
   liquid-dsp/build-kraken/include tools/digi_test.cpp src/digital/*.cpp
   src/utils/process_posix.cpp src/utils/fs_compat.cpp src/ai_sandbox.cpp
-  src/geo_address.cpp liquid-dsp/build-kraken/libliquid.a` (liquid built by `make` first - see
+  src/json_reader.cpp liquid-dsp/build-kraken/libliquid.a` (liquid built by `make` first - see
   *liquid-dsp*; the plugin processes are kproc's, `utils/process.hpp`)

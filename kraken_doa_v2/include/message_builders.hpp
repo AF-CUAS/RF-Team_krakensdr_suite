@@ -102,8 +102,5 @@ public:
     // plugins. The next push carries every point after request_map_full()
     // (a page opened the map: GET_MAP, or a decoder's map option changed).
     static std::string build_map_message();
-    // {"incidents":{seq, geo, cols, rows}} - "" when nothing changed since the
-    // last one (unless force)
-    static std::string build_incidents_message(bool force = false);
     static void request_map_full();
 };

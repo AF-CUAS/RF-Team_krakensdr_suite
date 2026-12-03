@@ -7,7 +7,7 @@
 #include "decoder_log.hpp"
 #include "doa_logger.hpp"
 #include "globals.hpp"
-#include "incidents.hpp"
+
 #include "networking/tcp_client.hpp"
 #include "networking/websocket_server.hpp"
 #include "recorder.hpp"
@@ -349,8 +349,8 @@ void sequence(int a, uint64_t gen) {
     // 2. what the shutdown writes anyway, now (the OS may give the apps
     //    only a few seconds; SIGTERM still runs the full shutdown)
     SettingsStore::flush();
-    declog::flush();
-    incidents::save_now();
+        declog::flush();
+
     nfloor::save_now();
     std::cout << "Power: recordings finished, settings and logs written" << std::endl;
 

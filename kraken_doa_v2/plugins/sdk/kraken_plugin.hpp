@@ -282,7 +282,7 @@ struct Info {
     // is then drawn as a single line and can't be dragged (e.g. ADS-B 1090 MHz)
     double fixed_freq_hz = 0;
     bool voice = false;             // decodes voice (Host::audio): the panel offers "Listen"
-    bool messages = false;          // sends free-text messages (Host::message): addresses in them become incidents
+    bool messages = false;          // sends free-text messages (Host::message)
     bool talkers = false;           // reports who transmits (Host::talker): the DoA can be split per radio
     // true: like fixed_freq_hz, but the tuner stays where the user put it -
     // picking the plugin puts the VFO on its tuner's centre (offset 0) with
@@ -368,10 +368,9 @@ public:
     virtual void map_point(const MapPoint& p) { (void)p; }
     // Takes the point off the map (e.g. the aircraft is out of range)
     virtual void map_remove(const std::string& id) { (void)id; }
-    // A free-text message the decoder received (a pager text...). kraken_doa
-    // looks for a street address in it (OpenStreetMap streets around the
-    // station) and puts the incident on the 🗺 Map. from = who sent / was
-    // paged ("RIC 1234567"). Set Info::messages.
+    // A free-text message the decoder received: kraken_doa writes it to the
+    // decoder data log (type "message"). from = who sent it. Set
+    // Info::messages.
     virtual void message(const std::string& from, const std::string& text) { (void)from; (void)text; }
     // A raw frame for the decoder data log (the VFO's Logging set to "Log
     // All", logging to disk allowed): one line of text - e.g. a Mode S message in hex, an APRS

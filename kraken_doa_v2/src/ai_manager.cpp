@@ -2,7 +2,7 @@
 #include "ai_map.hpp"
 #include "ai_mcp.hpp"
 #include "ai_sandbox.hpp"
-#include "geo_address.hpp"   // geo::json_parse
+#include "json_reader.hpp"   // geo::json_parse
 #include "settings_store.hpp"
 
 #include <algorithm>

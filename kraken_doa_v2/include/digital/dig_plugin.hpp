@@ -41,7 +41,7 @@ struct PluginInfo {
     double fixed_freq_hz = 0;     // kp::Info::fixed_freq_hz (the web UI tunes the VFO there)
     bool lock_vfo = false;        // kp::Info::lock_vfo (the web UI locks the VFO on its tuner's centre)
     bool voice = false;           // decodes voice (kp::Info::voice): the panel offers Listen
-    bool messages = false;        // sends text messages (kp::Info::messages): incident addresses
+    bool messages = false;        // sends text messages (kp::Info::messages)
     bool talkers = false;         // reports who transmits (kp::Info::talkers): DoA per talker
     bool multichannel = false;    // takes every antenna of a coherent array (kp::Info::multichannel)
     // array plugin (kp::Info::array): every antenna's samples in bursts of

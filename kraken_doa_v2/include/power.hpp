@@ -9,7 +9,7 @@
 //   POWER:shutdown  power the computer off
 //
 // Before any of them a running IQ / audio recording and the DoA recording are
-// finished, and the settings, the decoder log, incidents and noise floors are
+// finished, and the settings, the decoder log and noise floors are
 // written. Every page is told ({"power":{...}}, also in the hello a page gets
 // on connecting). Only a page's own WebSocket may send these: the settings
 // replay, the AI assistant, the web mapper and the scanners are refused, and

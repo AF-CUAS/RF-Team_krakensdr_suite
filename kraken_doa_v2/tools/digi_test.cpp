@@ -13,7 +13,7 @@
 //         modulated again for the plugins), cf32
 // Build (from kraken_doa_v2, liquid-dsp built by `make` first):
 //   g++ -std=c++20 -O2 -Iinclude -isystem liquid-dsp/build-kraken/include tools/digi_test.cpp src/digital/*.cpp
-//       src/utils/process_posix.cpp src/utils/fs_compat.cpp src/ai_sandbox.cpp src/geo_address.cpp
+//       src/utils/process_posix.cpp src/utils/fs_compat.cpp src/ai_sandbox.cpp src/json_reader.cpp
 //       liquid-dsp/build-kraken/libliquid.a
 #include "digital/digital_decoder.hpp"
 #include "digital/dig_plugin.hpp"

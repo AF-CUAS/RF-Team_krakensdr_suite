@@ -47,7 +47,7 @@ make -C plugins PLUGIN=<id>    # one plugin (a plugin that fails to compile only
   `saved_freqs`, `sf_scanner` / `sf_scan_plan`, `continuous_scanner`,
   `scanner_manager`, `recorder*` / `sigmf` / `playback`, `voice2text`,
   `decoder_log`, `doa_logger` (DoA Recording; raw MUSIC frames, spectra),
-  `incidents` / `geo_*`, `rdf_engine` / `rdf_mapper`, `talker_doa`,
+  `json_reader`, `rdf_engine` / `rdf_mapper`, `talker_doa`,
   `vfo_level`, `array_cal`, `station_info`, `ai_*`.
 - `plugins/<id>/` decoders, `plugins/lib/` (libkrakendig), `plugins/sdk/`
   (plugin API `kraken_plugin.hpp` + `plugin_host.cpp`); the plugin guide is
@@ -163,7 +163,7 @@ Decoders
 Sandboxes and secrets
 - While a debug playback or a recording plays (`playback::active()`,
   `include/playback.hpp`), nothing may reach heimdall, the settings store
-  is a sandbox, and the web mapper, decoder log, Voice to Text, incidents
+  is a sandbox, and the web mapper, decoder log, Voice to Text
   and DoA recording pause. A new feature that sends to heimdall or the
   outside world, or persists anything, must respect that.
 - The web-mapper key is persisted but never echoed or replayed to
@@ -233,7 +233,7 @@ the job's scratch directory (not committed). The established setup:
 | Saved-frequency scan (plan, wideband mode, calibration hold, one VFO per frequency) | `saved-frequency-scan.md` |
 | OpenStreetMap masts layer | `osm-masts.md` |
 | Viewshed; path loss (P.1812, ITM, P.2108, coverage) | `viewshed.md`, `path-loss.md` |
-| Incident map (street addresses in text messages; no shipped decoder sends any) | `incident-map.md` |
+
 | Mobile direction finding; log replay (with planned missions and the drone's GPS log; uploading a DoA log into Saved recordings) | `mobile-df.md`, `log-replay.md` |
 | Drive mode (the map full-window, one big bearing, big buttons, Day / Night, wake lock) | `drive-mode.md` |
 | Range from signal strength (level -> dBm, calibration, the sweep, the posterior); a VFO's level on mouseover | `range.md` |

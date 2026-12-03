@@ -40,10 +40,9 @@ using diskutil::absolute;
 using diskutil::disk_space;
 using diskutil::mkdirs;
 
-enum : unsigned { T_EVENT = 1, T_MESSAGE = 2, T_POSITION = 4, T_RAW = 8, T_INCIDENT = 16, T_VOICE = 32 };
+enum : unsigned { T_EVENT = 1, T_MESSAGE = 2, T_POSITION = 4, T_RAW = 8, T_VOICE = 32 };
 const std::pair<const char*, unsigned> TYPE_NAMES[] = {
-    {"event", T_EVENT}, {"message", T_MESSAGE}, {"position", T_POSITION}, {"raw", T_RAW}, {"incident", T_INCIDENT},
-    {"voice", T_VOICE}};
+    {"event", T_EVENT}, {"message", T_MESSAGE}, {"position", T_POSITION}, {"raw", T_RAW}, {"voice", T_VOICE}};
 constexpr size_t MAX_BUFFER = 32u << 20;   // records kept while the disk can't be written (then dropped) - all files together
 constexpr int64_t IDLE_CLOSE_MS = 600000;  // a file without a record for 10 min is closed (KRAKEN_DECLOG_IDLE_S: tests)
 constexpr double GZ_RATIO_ASSUMED = 6;     // the page's estimate while no .gz file exists to measure
@@ -179,7 +178,7 @@ struct State {
     // DECODER_LOG_TYPES as last set: only T_VOICE (the transcripts' Logging)
     // decides anything; T_RAW migrates the VFOs stored before the per-VFO
     // logging mode (legacy_raw); the rest is kept for the status / an older page
-    unsigned types = T_EVENT | T_MESSAGE | T_POSITION | T_INCIDENT | T_VOICE;
+    unsigned types = T_EVENT | T_MESSAGE | T_POSITION | T_VOICE;
     int days = 7;       // Keep: plain days (0 = forever)
     int zip_days = 30;  // Then compressed: gzip days after those (0 = none)
     // DECODER_LOG_POS_S: the old global position interval - what a VFO stored
@@ -564,7 +563,7 @@ bool set_types(const std::string& csv) {
     std::stringstream ss(csv);
     std::string x;
     while (std::getline(ss, x, ',')) {
-        if (x.empty()) continue;
+                if (x.empty() || x == "incident") continue;   // incidents: removed 2026-12-02 (older settings)
         bool known = false;
         for (const auto& tn : TYPE_NAMES)
             if (x == tn.first) { t |= tn.second; known = true; }
@@ -640,21 +639,6 @@ bool set_dir(const std::string& path_in, std::string* err) {
     }
     request_pass();
     return true;
-}
-
-void record_incident(int vfo, int log_mode, const std::string& plugin, const std::string& address, double lat,
-                     double lon, const std::string& precision, const std::string& confidence, const std::string& text) {
-    if (playback::active()) return;
-    if (log_mode == dig::LOG_OFF) return;   // the source VFO's Logging decides (Log / Log All)
-    State& s = S();
-    std::lock_guard<std::mutex> lk(s.mu);
-    if (!s.enabled) return;
-    // (in the file of the decoder whose message it was)
-    append_locked(s, safe_folder_name(plugin),
-                  head(vfo, 0, plugin, "incident") + ",\"address\":\"" + json_escape(address) + "\",\"lat\":" +
-                      num(lat, "%.6f") + ",\"lon\":" + num(lon, "%.6f") + ",\"precision\":\"" +
-                      json_escape(precision) + "\",\"confidence\":\"" + json_escape(confidence) +
-                      "\",\"text\":\"" + json_escape(text) + "\"}");
 }
 
 void record_voice(int vfo, double rf_hz, int64_t t_ms, const std::string& source, const std::string& fields) {

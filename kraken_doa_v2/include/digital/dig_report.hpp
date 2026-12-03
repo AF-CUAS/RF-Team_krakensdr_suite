@@ -36,7 +36,7 @@ std::string renamed_plugin(const std::string& id);
 // to the decoder data log while "Allow logging to disk" is on (decoder_log.cpp)
 enum : int {
     LOG_OFF = 0,   // nothing
-    LOG_ON = 1,    // "Log": events, text messages, positions, incidents
+    LOG_ON = 1,    // "Log": events, text messages, positions
     LOG_ALL = 2,   // "Log All": Log + the repeated control-channel messages (the plugin's verbose) + raw frames
 };
 

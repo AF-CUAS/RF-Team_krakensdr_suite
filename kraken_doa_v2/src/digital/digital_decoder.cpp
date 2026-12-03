@@ -95,18 +95,6 @@ void deliver_record_voice(DigitalDecoder* d, const float* x, size_t n) {
     if (h) h(d, x, n);
 }
 
-std::mutex message_mu;
-MessageHandler message_handler;
-void deliver_message(DigitalDecoder* d, const std::string& plugin, const std::string& from, const std::string& text,
-                     double rf_hz) {
-    MessageHandler h;
-    {
-        std::lock_guard<std::mutex> lk(message_mu);
-        h = message_handler;
-    }
-    if (h) h(d, plugin, from, text, rf_hz);
-}
-
 // '\0'-separated fields of a wire message
 std::vector<std::string> split0(const char* p, size_t len, size_t max_fields) {
     std::vector<std::string> f;
@@ -152,11 +140,6 @@ void set_voice_tap_handler(VoiceTapHandler h) {
 void set_record_voice_handler(RecordVoiceHandler h) {
     std::lock_guard<std::mutex> lk(record_voice_mu);
     record_voice_handler = std::move(h);
-}
-
-void set_message_handler(MessageHandler h) {
-    std::lock_guard<std::mutex> lk(message_mu);
-    message_handler = std::move(h);
 }
 
 void set_station_location(bool valid, double lat, double lon) {
@@ -768,7 +751,6 @@ private:
         r.audio_channel = -1;
         r.written = 0;
         r.pos_map.clear();
-        if (pi.messages) deliver_message(owner_, r.id, "", "", 0);   // get the street data ready
         r.verbose_sent = r.voice_sent = r.raw_sent = r.video_sent = -1;
         r.station_sent = 0;
         r.rf_sent = -1;
@@ -1132,7 +1114,6 @@ private:
             case W_MESSAGE: {
                 auto f = split0(p, len, 2);
                 if (f.size() == 2 && !f[1].empty()) {
-                    deliver_message(owner_, r.id, f[0].substr(0, 64), f[1].substr(0, 2000), rf_hz_);
                     LogRecord lr;
                     lr.type = "message";
                     lr.plugin = r.id;

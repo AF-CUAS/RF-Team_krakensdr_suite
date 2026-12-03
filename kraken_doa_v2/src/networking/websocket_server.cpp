@@ -1106,10 +1106,8 @@ void WebSocketServer::web_server_main() {
                 struct us_timer_t* map_timer = us_create_timer(native_loop, 0, 0);
                 us_timer_set(map_timer, [](struct us_timer_t* /*timer*/) {
                     if (!global_ssl_app) return;
-                    global_ssl_app->publish(TOPIC_CTL, MessageBuilders::build_map_message(), uWS::TEXT, false);
-                    // incidents for the decoder tabs, when they changed
-                    const std::string inc = MessageBuilders::build_incidents_message();
-                    if (!inc.empty()) global_ssl_app->publish(TOPIC_CTL, inc, uWS::TEXT, false);
+                                        global_ssl_app->publish(TOPIC_CTL, MessageBuilders::build_map_message(), uWS::TEXT, false);
+
                 }, 1000, 1000);
 
                 // 🗺 Map, mobile DF: live lobes 2 Hz + changed heat maps

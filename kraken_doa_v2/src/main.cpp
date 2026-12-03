@@ -26,7 +26,7 @@
 #include "settings_store.hpp"
 #include "doa_logger.hpp"
 #include "ai_manager.hpp"
-#include "incidents.hpp"
+
 #include "saved_freqs.hpp"
 #include "voice2text.hpp"
 #include "decoder_log.hpp"
@@ -330,9 +330,6 @@ int main(int argc, char* argv[]) {
     // settings replay / from the web UI sidebar).
     web_mapper.start();
 
-    // Incident map: addresses in decoder text messages (POCSAG / FLEX pages), looked up
-    // online (OpenStreetMap Nominatim) -> 🗺 Map
-    incidents::start();
 
     // 📻 Saved frequencies + the map markers (saved_frequencies.json)
     savedfreq::load();
@@ -462,8 +459,8 @@ int main(int argc, char* argv[]) {
     // called again in its usual place, where it saves only what came since
     // (SettingsStore::stop writes a later change). Never on Linux.
     if (platform::stop_is_urgent()) {
-        SettingsStore::flush();   // a change still in the 1 s debounce
-        incidents::save_now();
+                SettingsStore::flush();   // a change still in the 1 s debounce
+
         nfloor::save_now();
         declog::stop();
         doa_logger.stop();
@@ -490,8 +487,8 @@ int main(int argc, char* argv[]) {
     rec::stop();
 
     // Stop the web mapper worker (reads the same decimator/station state).
-    web_mapper.stop();
-    incidents::save_now();
+        web_mapper.stop();
+
     nfloor::save_now();
     v2t::stop();       // before the decoder log's last write
     declog::stop();

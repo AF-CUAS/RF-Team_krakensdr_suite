@@ -6,7 +6,7 @@
 // A folder per decoder, a file per day (2026-11-19): <dir>/<name>/<name>-YYYY-MM-DD.jsonl
 // (JSON Lines, local date; <name> = decoder_log_names.hpp's safe_folder_name of the
 // record's "dec" - two VFOs running one decoder share its file, told apart by
-// "vfo" / "mhz"; incidents in the file of the decoder whose message it was), the
+// "vfo" / "mhz"), the
 // transcripts in <dir>/transcripts/transcripts-YYYY-MM-DD.jsonl. Before that one
 // combined <dir>/decoders-YYYY-MM-DD.jsonl[.gz] - left where it is, read by the
 // assistant's search and aged by the same rule. One record per line, e.g.
@@ -16,15 +16,15 @@
 // lon, alt_m, kmh, hdg - at most one per object every N s, the VFO decoder's
 // "Positions every", dig::Options::pos_s), "raw"
 // (raw frames: ADS-B Mode S hex, APRS TNC2, POCSAG / FLEX codewords),
-// "incident" (an address found in a message, incidents.cpp), "voice" (a
+// "voice" (a
 // transcript of what was said - voice2text.cpp: text, src, dur, conf, from /
 // to (talker), doa / brg, clip; t = when the transmission began).
 //
 // Nothing is written while set_enabled(false) ("Allow logging to disk" is a
 // permission). Then what is written is chosen where the data is (2026-11-19;
 // "What to log" type ticks before): each VFO decoder's Logging
-// (dig::Options::log) - Off nothing, Log its events, messages, positions and
-// incidents, Log All those plus raw frames (the decoder also reports the
+// (dig::Options::log) - Off nothing, Log its events, messages and
+// positions, Log All those plus raw frames (the decoder also reports the
 // repeated control-channel messages then); the transcripts by their own
 // Logging, the "voice" member of DECODER_LOG_TYPES.
 //
@@ -37,7 +37,7 @@
 // nothing compressed or deleted; only files named like ours are touched).
 // Writing pauses below MIN_FREE_MB free space.
 // Settings (persisted, control_handler.cpp): DECODER_LOG:0|1,
-// DECODER_LOG_TYPES:event,message,position,raw,incident,voice, DECODER_LOG_DAYS:N
+// DECODER_LOG_TYPES:event,message,position,raw,voice, DECODER_LOG_DAYS:N
 // (0 = keep forever), DECODER_LOG_ZIP_DAYS:M (0 = none), DECODER_LOG_POS_S:N (the
 // old global position interval: sets every VFO's pos_s), DECODER_LOG_DIR:path.
 
@@ -59,7 +59,7 @@ void flush();      // write what is buffered now (power.cpp, before a shutdown);
 void settings_restored();
 
 void set_enabled(bool on);
-// comma-separated subset of event,message,position,raw,incident,voice; false
+// comma-separated subset of event,message,position,raw,voice; false
 // if it names something else. Only "voice" (transcripts) decides what is
 // written; the rest is kept as given (an older page's What to log ticks)
 bool set_types(const std::string& csv);
@@ -76,11 +76,6 @@ int pos_interval();
 // relative paths are relative to kraken_doa's working directory; created if
 // missing. false + err if it can't be written to (the old folder stays)
 bool set_dir(const std::string& path, std::string* err);
-
-// incidents.cpp: an address found in a message; log_mode = the Logging of the
-// VFO decoder whose message it was (written at Log / Log All)
-void record_incident(int vfo, int log_mode, const std::string& plugin, const std::string& address, double lat,
-                     double lon, const std::string& precision, const std::string& confidence, const std::string& text);
 
 // voice2text.cpp: a transcript. t_ms = when the transmission began, source =
 // the "dec" field (plugin id or NBFM / AM / WBFM), fields = the rest of the

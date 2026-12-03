@@ -73,7 +73,7 @@ the internet and writes / changes decoder plugins):
     optional `decoder` = only that decoder's folder plus the lines with its
     `dec` in the transcripts and the old combined files, 2026-11-19),
     `get_saved_frequencies`,
-    `get_incidents`, `list_decoders`, `wait_for` (new decoder events, <= 300
+    `list_decoders`, `wait_for` (new decoder events, <= 300
     s, optional text), `find_identifications`
   - records: `capture_iq` (captured INSIDE kraken_doa - `ai_capture.cpp`,
     below - then `sigtool analyze`, into the conversation folder, 1-60 s,

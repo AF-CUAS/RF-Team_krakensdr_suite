@@ -21,8 +21,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     `sik/` ...). Per decoder, not per VFO: two VFOs running ADS-B
     write one file, told apart by each line's `vfo` / `mhz` (the record
     format did not change; `dec` stays in every line, files get copied
-    around). **Incidents** go to the file of the decoder whose page it was
-    (their `dec`). **Transcripts** (type voice; `dec` = a plugin id or NBFM /
+    around). **Transcripts** (type voice; `dec` = a plugin id or NBFM /
     AM / WBFM) all go to ONE folder, `transcripts/transcripts-YYYY-MM-DD.jsonl`:
     a transcript belongs to Voice to Text, and a user looks for them in one
     place. The clips stay where they were (`voice_clips/YYYY-MM-DD/`; the
@@ -165,7 +164,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     (Auto detect too). A new VFO / decoder starts at **Off**.
   - **The rule per record** (the record handler in `start()`, which asks
     `DigitalDecoder::log_mode()` - an atomic copy of `Options::log` - per
-    record; `record_incident`'s `log_mode`): written iff logging is allowed
+    record): written iff logging is allowed
     and the source VFO's mode allows the type -
     - event, message, position: Log or Log All. Under Log that is what the
       decoder reports, so the repeated control-channel messages too while
@@ -173,8 +172,6 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
     - raw: Log All only (the plugin only builds them then: OPTION
       `log_raw=1` is sent only while Log All is in effect, and W_RAW is
       dropped otherwise - `Engine::log_all()` in digital_decoder.cpp);
-    - incident (incidents.cpp, written when the address lookup finishes):
-      the Logging of the VFO whose decoder sent the message, at that time;
     - voice (voice2text.cpp): the transcripts' own Logging (below).
   - **Log All also turns the plugin's `verbose` on**: `kp::Host::verbose()`
     = the VFO's Show all messages OR (Log All AND logging allowed). The host
@@ -229,8 +226,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   de-duplication), "message" (`kp::Host::message`), "position" (a map
   point - logged at most once per vfo|plugin|id every `pos_s`, default
   10 s; regardless of "Plot on map"), "raw" (`kp::Host::raw`, wire RAW 29);
-  plus "incident" from incidents.cpp (`declog::record_incident`, new
-  incidents only) and "voice" from voice2text.cpp (`declog::record_voice`,
+  plus "voice" from voice2text.cpp (`declog::record_voice`,
   a transcript, `t` = when the transmission BEGAN - `head(.., t_ms)`; see
   *Voice to Text*). The VFO id comes from `DigitalDecoder::vfo()` (set by
   DecimatorManager when it creates the decoder - ids never change). NOT via
@@ -244,8 +240,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   `kp::Host::raw_wanted()`. ADS-B: Mode S hex + level dB
 - File: `<dir>/<decoder>/<decoder>-YYYY-MM-DD.jsonl` (LOCAL date;
   `<dir>/decoders-YYYY-MM-DD.jsonl` before 2026-11-19), one JSON object per
-  line: `t` (local ISO 8601 with ms + UTC offset), `vfo`, `mhz` (VFO RF; not
-  on incidents), `dec` (plugin id), `type`, then per type: text / from+text
+  line: `t` (local ISO 8601 with ms + UTC offset), `vfo`, `mhz` (VFO RF), `dec` (plugin id), `type`, then per type: text / from+text
   / id, label, kind, lat, lon, alt_m, kmh, hdg (finite only) + `info` (the
   map popup's "Key: value" lines as an object - ADS-B: squawk, vertical
   rate, IAS / TAS, category, emergency, signal) / data / address, lat, lon,
@@ -263,10 +258,10 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   compressed, then deleted; zlib level 6 -> `.gz.part` -> rename, then
   unlink). Until 2026-11-19 every finished day was gzipped at once and days
   older than Keep deleted. Only our names are ever touched
-- Commands (control_handler.cpp; persisted, schema after GEO_RADIUS_KM -
-  DIR first, DECODER_LOG last): `DECODER_LOG:0|1`,
-  `DECODER_LOG_TYPES:event,message,position,raw,incident,voice` (any
-  subset, kept as sent; the default has all but raw; only `voice` - the
+- Commands (control_handler.cpp; persisted, DIR first, DECODER_LOG last): `DECODER_LOG:0|1`,
+  `DECODER_LOG_TYPES:event,message,position,raw,voice` (any
+  subset; "incident" from older settings is skipped -
+  the incident map was removed 2026-12-02; kept as sent; the default has all but raw; only `voice` - the
   transcripts' Logging - counts since 2026-11-19, `raw` only for the
   migration),
   `DECODER_LOG_DAYS:0-3650`, `DECODER_LOG_ZIP_DAYS:0-3650` (default 30;
@@ -382,7 +377,8 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   and D1 without -> Log (verbose kept / off), a VFO without a decoder ->
   Off, a stored list without `position` still writing positions, a list
   with `raw` -> Log All with raw frames, the stored master switch off ->
-  nothing written. Incidents were checked by reading only
+  nothing written.
+
 - Test of the files, retention and Positions every (2026-11-19, scratch
   `test_logfiles.py` + two C++ harnesses). Harness 1 (`names_test.cpp`,
   64): `safe_folder_name` on plugin ids, odd ids (`..`, slashes, `/abs`,
@@ -392,7 +388,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   and the option string's `ps` (missing / bad / round trip). Harness 2
   (`declog_harness.cpp`, 29): the real decoder_log.cpp with the decoder
   and playback calls stubbed - transcripts from NBFM and a voice decoder in
-  `transcripts/` only, an incident in its plugin's folder, the odd ids'
+  `transcripts/` only, the odd ids'
   folders and nothing outside the log folder, idle files closed (fds read
   from /proc), a playback / not allowed / Logging Off writing nothing,
   `day_files`, and no pass before `settings_restored()`. End to end, the

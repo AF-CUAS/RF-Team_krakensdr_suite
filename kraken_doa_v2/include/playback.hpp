@@ -16,7 +16,7 @@
 // the settings store is a sandbox (nothing written; the snapshot from before
 // is put back and replayed on stop - a restart mid-playback comes back live
 // with the file untouched), and nothing goes outward: web mapper, decoder
-// data log, Voice to Text, incidents, DoA recording, array calibration,
+// data log, Voice to Text, DoA recording, array calibration,
 // rdf_session.bin, noise_floors.json.
 
 #include <atomic>

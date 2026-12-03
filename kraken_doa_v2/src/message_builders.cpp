@@ -21,7 +21,7 @@
 #include "utils/system_stats.hpp"
 #include "utils/json_escape.hpp"
 #include "utils/parse_num.hpp"
-#include "incidents.hpp"
+
 #include "vfo_level.hpp"
 #include <algorithm>
 #include <atomic>
@@ -1035,7 +1035,7 @@ string MessageBuilders::build_digital_message(int only_id, bool history) {
         first = false;
         json << "{\"id\":" << inst->id << ",\"history\":" << (history ? "true" : "false") << ","
              << [&] {
-                    // the plugins' tables, at most 1 Hz (incidents: build_incidents_message)
+                    // the plugins' tables, at most 1 Hz
                     int64_t& ts = tables_sent_ms[inst->id];
                     const bool tables = history || now - ts >= 1000;
                     if (tables) ts = now;
@@ -1043,29 +1043,9 @@ string MessageBuilders::build_digital_message(int only_id, bool history) {
                 }().substr(1);
         if (!history) st.second = dd->last_event_seq();
     }
-    json << "],\"geo\":" << incidents::status_json() << "}";
+    json << "]}";
     if (first) return "";
     return json.str();
-}
-
-// The incident map's table + lookup status for the page's decoder tabs
-// ({"incidents":...}, incidents.cpp): on GET / clear, and from the 1 Hz map
-// timer when something changed (or every 15 s, for the "Seen" ages)
-string MessageBuilders::build_incidents_message(bool force) {
-    static std::mutex mu;
-    static uint64_t sent_seq = ~0ull;
-    static std::string sent_geo;
-    static int64_t sent_ms = 0;
-    std::lock_guard<std::mutex> lk(mu);
-    const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
-                            std::chrono::steady_clock::now().time_since_epoch()).count();
-    const uint64_t seq = incidents::seq();
-    const std::string geo = incidents::status_json();
-    if (!force && seq == sent_seq && geo == sent_geo && now - sent_ms < 15000) return "";
-    sent_seq = seq;
-    sent_geo = geo;
-    sent_ms = now;
-    return incidents::message_json();
 }
 
 namespace {
@@ -1083,26 +1063,17 @@ string MessageBuilders::build_map_message() {
     dig::set_station_location(have_station, sl.lat, sl.lon);
     std::string pts, keys;
     std::map<int, std::pair<const void*, uint64_t>> now;
-    // incidents (incidents.cpp) of every plugin a decoder with Plot on map
-    // runs - also those received by a VFO that has gone since
-    static std::set<std::string> inc_plugins_sent;
-    static uint64_t inc_sent = 0;
-    std::set<std::string> inc_plugins;
     for (const auto& inst : decimator_manager.getAllDecimators()) {
         if (!inst) continue;
         auto dd = inst->getDigital();
         if (!dd || dd->mode() == dig::Mode::OFF || !dd->options().map) continue;
         auto it = sent.find(inst->id);
         uint64_t after = (!full && it != sent.end() && it->second.first == dd.get()) ? it->second.second : 0;
-        now[inst->id] = {dd.get(), dd->report().map_json(inst->id, after, pts, keys)};
-        const std::string ap = dd->active_plugin();
-        if (!ap.empty()) inc_plugins.insert(ap);
+                now[inst->id] = {dd.get(), dd->report().map_json(inst->id, after, pts, keys)};
+
     }
-    sent = std::move(now);
-    // a plugin newly shown: all its incidents (the seq alone would skip them)
-    const bool inc_full = full || inc_plugins != inc_plugins_sent;
-    inc_sent = incidents::map_json(inc_plugins, inc_full ? 0 : inc_sent, pts, keys);
-    inc_plugins_sent = std::move(inc_plugins);
+        sent = std::move(now);
+
     stringstream json;
     json << "{\"map\":{\"full\":" << (full ? "true" : "false") << ",\"station\":";
     if (have_station) {

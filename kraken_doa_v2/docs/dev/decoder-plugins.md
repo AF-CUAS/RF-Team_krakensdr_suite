@@ -81,7 +81,7 @@ folder (index: `README.md` here, or the table in `kraken_doa_v2/CLAUDE.md`);
   stdio - `spawn_fds::close_above_stdio` (`include/utils/spawn_fds.hpp`:
   `posix_spawn_file_actions_addclosefrom_np(3)` as the last file action,
   `closefrom(3)` after fork) - and kraken_doa's own sockets are created
-  `SOCK_CLOEXEC` (tcp_client, gpsd, web mapper incl. accept4, geo_http; uWS's
+  `SOCK_CLOEXEC` (tcp_client, gpsd, web mapper incl. accept4; uWS's
   already were). Before (2026-10-15) a plugin held copies of the 8091 /
   8092 / gpsd sockets: heimdall kept the old 8091 connection (and queued
   data to it) after kraken_doa had reconnected

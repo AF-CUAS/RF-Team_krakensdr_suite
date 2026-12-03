@@ -82,7 +82,7 @@ the pane tab and the "Pick on map" button is the same symbol).
 | `star` | saved frequencies, save a frequency |
 | `eye` | viewshed / line of sight, show or hide (marks, a key) |
 | `lock` | a locked signal |
-| `pin` | a marker, From GPS, incidents |
+| `pin` | a marker, From GPS |
 | `clock` | time (auto-name, earlier conversations) |
 | `timer` | the drive's write-speed test |
 | `folder` | open a file |

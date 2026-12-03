@@ -36,9 +36,9 @@
 #include "digital/dig_plugin.hpp"
 #include "digital/digital_decoder.hpp"
 #include "doa_logger.hpp"
-#include "geo_address.hpp"   // geo::json_parse
+#include "json_reader.hpp"   // geo::json_parse
 #include "globals.hpp"
-#include "incidents.hpp"
+
 #include "message_builders.hpp"
 #include "networking/websocket_server.hpp"
 #include "playback.hpp"
@@ -831,17 +831,6 @@ void t_get_saved(const Json& a, Reply r) {
     r(out + "]}", false);
 }
 
-void t_get_incidents(const Json&, Reply r) {
-    Json j;
-    if (!geo::json_parse(incidents::message_json(), &j)) return r("{}", false);
-    const Json* in = j.get("incidents");
-    if (!in) return r("{}", false);
-    Json c = *in;
-    for (auto& [k, v] : c.o)
-        if (k == "rows" && v.type == Json::ARR && v.a.size() > 100) v.a.resize(100);
-    r(dump(c), false);
-}
-
 void t_list_decoders(const Json&, Reply r) {
     auto list = dig::PluginRegistry::instance().list();
     std::ostringstream o;
@@ -922,7 +911,7 @@ void t_search_log(const Json& a, Reply r) {
                           std::to_string(matched) + ",\"records\":[";
         for (size_t i = 0; i < hits.size(); i++) out += (i ? "," : "") + hits[i];
         out += "],\"note\":" + q(files ? "the newest matching records, oldest first (decoder data log: events, messages, "
-                                         "positions, incidents, voice transcripts, raw frames)"
+                                         "positions, voice transcripts, raw frames)"
                                        : "no decoder log files - nothing logged yet: logging to disk is allowed in "
                                          "Setup Settings -> Decoder Logging, then each VFO decoder's Logging (Off / "
                                          "Log / Log All, set_decoder_option key log) and the transcripts' choose "
@@ -1510,13 +1499,13 @@ std::vector<Tool>& tools() {
          OBJ(STRP("query", "text to look for") "," INTP("vfo", "only this VFO") "," INTP("limit", "transcripts (20)"), ""),
          false, true, t_get_transcripts},
         {"search_decoder_log", "Decoder data log",
-         "Searches the decoder data log of the last `days` days (every decoded event, message, position, incident, "
+         "Searches the decoder data log of the last `days` days (every decoded event, message, position,  "
          "transcript - of the VFO decoders set to Log / Log All and the transcripts set to Log, while logging to "
          "disk is allowed): the newest matching records. The files: a folder per decoder (decoder_logs/<id>/"
          "<id>-YYYY-MM-DD.jsonl, finished days gzipped after the Keep days), transcripts/, and the older combined "
          "decoders-YYYY-MM-DD files - all searched.",
          OBJ(STRP("query", "text the record must contain (case-insensitive)") "," NUMP("days", "1-31 (1 = today)")
-                 "," STRP("type", "event | message | position | raw | incident | voice") "," INTP("vfo", "only this VFO")
+                 "," STRP("type", "event | message | position | raw | voice") "," INTP("vfo", "only this VFO")
                  "," STRP("decoder", "only this decoder's records (plugin id: sik, remoteid, adsb ...; NBFM / AM / WBFM for "
                           "analog transcripts)")
                  "," INTP("limit", "records (100)"),
@@ -1526,8 +1515,6 @@ std::vector<Tool>& tools() {
          "The user's saved frequencies (name, category, location / map marker, demod, decoder, notes) and map markers. "
          "A local list of known transmitters.",
          OBJ(STRP("query", "text to look for (name, MHz, notes, category, place)"), ""), false, true, t_get_saved},
-        {"get_incidents", "Incidents",
-         "Incidents found in decoded text messages (addresses looked up on the map).", OBJ("", ""), false, true, t_get_incidents},
         {"list_decoders", "Decoder plugins",
          "The decoder plugins installed here (id, name, what they decode, bandwidth they need, fixed frequency).",
          OBJ("", ""), false, true, t_list_decoders},
@@ -1673,7 +1660,7 @@ std::vector<Tool>& tools() {
          "Sets an option of a VFO's decoder: key = the plugin's option key (or <plugin>.<key>; see get_decoder / "
          "list_decoders), value as text ('' = its default); or one of the decoder tab's own: log = Logging, what "
          "the VFO's decoder writes to the decoder log while logging to disk is allowed (0 / off, 1 / log: events, "
-         "messages, positions, incidents; 2 / all: Log All, also raw frames and the repeated control-channel "
+         "messages, positions; 2 / all: Log All, also raw frames and the repeated control-channel "
          "messages); pos_s = Positions every, 1-3600 s: the log keeps at most one position per aircraft / "
          "vessel / station in that time (decoders that report positions); verbose = Show all messages (1 / 0: "
          "also report the messages a control channel repeats); map (Plot on map) 1 / 0.",

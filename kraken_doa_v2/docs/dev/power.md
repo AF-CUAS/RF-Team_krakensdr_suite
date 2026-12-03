@@ -20,7 +20,7 @@ run.sh's supervisor / headless loop,
   until its files are complete (`rec::writing()`, <= 20 s: the rest of the
   queue, the SigMF metadata), stops the DoA recording (`LOG_STOP`), then
   writes the settings (`SettingsStore::flush`), the decoder log's buffer
-  (`declog::flush`, new), incidents and noise floors. Voice to Text appends
+  (`declog::flush`, new) and noise floors. Voice to Text appends
   each transcript as it is made (`transcripts.jsonl`), so it has nothing
   buffered. Then the action. The OS's own SIGTERM still runs kraken_doa's
   full shutdown afterwards (everything above is idempotent).

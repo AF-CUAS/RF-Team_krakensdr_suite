@@ -427,7 +427,7 @@ decoders `kraken_doa_v2/plugins/`
   VFO card (Decimators box; the list grouped by `kp::Info::category` - Two-way
   radio, Aviation, Marine & distress, ... - plugins/SDK.md), one tab per decoder mode (plugin - all of them, always, also unused ones) in the
   panel under the waterfall - every VFO running that mode in it: a settings
-  row each, merged tables / incidents with VFO + MHz columns, one merged
+  row each, merged tables with VFO + MHz columns, one merged
   event log (a VFO switched to another mode or removed leaves its lines in
   the old mode's tab); a VFO in Auto detect shows up in the tab of the
   decoder it detected -
@@ -493,7 +493,7 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   answers, `127.0.0.1:AI_MCP_PORT` 8079, a bearer token per run handed to the
   bridge in its environment): reading tools (screen, spectrum + peak hold,
   decoders, bearings, map points, transcripts, decoder log, saved
-  frequencies, incidents, plugins, IQ capture + analysis, wait for events,
+  frequencies, plugins, IQ capture + analysis, wait for events,
   identifications) and control tools (tune, gain, VFOs, decoders, options,
   DoA, saved frequencies) through `ControlHandler::apply_command` - refused
   while the panel's "Read only" (`AI_READONLY:`, persisted) is on. Each
@@ -693,17 +693,11 @@ stalls), crossfaded; details `kraken_doa_v2/CLAUDE.md` *VFO audio*
   UI-only (kraken_doa.html "📶 PATH LOSS"; the engine lives in the viewshed
   worker); settings per browser (localStorage `kraken_pl`). DroneRanger
   (the user's reference) only has free space + a line-of-sight check
-- Incident map: text messages from plugins (`kp::Host::message`) -> street address found in the text -> looked up ONLINE in
-  OpenStreetMap Nominatim (no downloaded map data) within `GEO_RADIUS_KM`
-  of the station (default 300, persisted; no shipped decoder sends messages since 2026-12-02) -> incidents (map
-  markers + the decoder tab's table; the same address on several VFOs = one
-  incident listing them; kept 24 h, incidents.tsv). Code:
-  `kraken_doa_v2/src/incidents.cpp`, `geo_address.cpp`, `geo_http.cpp`
 
 **🗂 Decoder Logging (⚙ Setup Settings - a sidebar box until 2026-11-19; all modes)** (details: `kraken_doa_v2/CLAUDE.md`
 *Decoder data log*): what every VFO's decoder reports - events, text
 messages, positions (throttled per object), raw frames (`kp::Host::raw`,
-only while ticked: OPTION `log_raw`), incidents, voice transcripts - to
+only while ticked: OPTION `log_raw`), voice transcripts - to
 `<dir>/<decoder>/<decoder>-YYYY-MM-DD.jsonl` (local date; transcripts in
 `<dir>/transcripts/`; one combined `<dir>/decoders-YYYY-MM-DD.jsonl` before
 2026-11-19, still read and aged). Buffered in memory, written every 5 s (SD
@@ -909,7 +903,7 @@ cu8 loops). While it plays: nothing reaches heimdall
 (`DataReceiver::send_control_command` drops it), tuning / scanners
 refused, the settings store is a sandbox (Stop - or a restart - brings the
 user's settings back; doa_settings.json / heimdall_settings.conf
-untouched), web mapper / decoder log / Voice to Text / incidents / DoA
+untouched), web mapper / decoder log / Voice to Text / DoA
 recording paused, a red "DEBUG PLAYBACK - not live" banner + spectrum
 overlay. A playback never outruns the pipeline (a busy machine plays it
 slower than real time instead of dropping packets).

@@ -18,7 +18,7 @@
 #include "settings_store.hpp"
 #include "doa_logger.hpp"
 #include "message_builders.hpp"
-#include "incidents.hpp"
+
 #include "saved_freqs.hpp"
 #include "sf_scanner.hpp"
 #include "decoder_log.hpp"
@@ -33,7 +33,7 @@
 #include "ai_map.hpp"
 #include "ai_manager.hpp"
 #include "ai_mcp.hpp"
-#include "geo_address.hpp"   // geo::json_parse
+#include "json_reader.hpp"   // geo::json_parse
 #include "digital/dig_plugin.hpp"
 #include "utils/parse_num.hpp"
 #include "power.hpp"
@@ -2129,14 +2129,6 @@ void ControlHandler::handle_message_impl(string_view message) {
         int id = parse_int(message, 16);
         broadcast(MessageBuilders::build_digital_message(id, true));
     }
-    else if (message.starts_with("GEO_RADIUS_KM:")) {
-        // Incident map: addresses are looked up within this radius of the
-        // station (persisted)
-        int km = parse_int(message, 14);
-        if (km < 10 || km > 1000) throw CommandRejected("radius must be 10-1000 km");
-        incidents::set_radius_km(km);
-        cout << "Incident map: addresses within " << km << " km of the station" << endl;
-    }
     // 📼 Recorder (recorder.cpp): settings + actions; refusals told to the pages
     else if (message.starts_with("RECORDER_") || message == "GET_RECORDER") {
         string err, applied;
@@ -2305,15 +2297,6 @@ void ControlHandler::handle_message_impl(string_view message) {
     }
     else if (message == "GET_DECODER_LOG") {
         broadcast(declog::status_message());   // a page opening (Setup Settings → Decoder Logging)
-    }
-    else if (message == "INCIDENTS_CLEAR") {
-        incidents::clear();
-        MessageBuilders::request_map_full();
-        broadcast(MessageBuilders::build_incidents_message(true));
-    }
-    else if (message == "GET_INCIDENTS") {
-        // a page connecting: the incidents for the decoder tabs
-        broadcast(MessageBuilders::build_incidents_message(true));
     }
     else if (message.starts_with("GET_MAP")) {
         // A page opened the 🗺 Map: the next map push carries every point

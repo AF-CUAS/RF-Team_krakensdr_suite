@@ -277,7 +277,7 @@ Older hosts refuse such a plugin ("bad sample_rate").
 | `host.table_remove(key)` | removes a table row |
 | `host.table_keep(seconds)` | how long a row stays without an update (60 s .. 7 days, default 10 min) - things that report rarely want long |
 | `host.table_detail(key, lines)` | a row's details: label / value pairs the panel shows when the row is opened (▸) |
-| `host.message(from, text)` | a free-text message the decoder received: kraken_doa looks for a street address in it and shows it as an incident (set `.messages = true`) |
+| `host.message(from, text)` | a free-text message the decoder received: written to the decoder data log (type "message"; set `.messages = true`) |
 | `host.raw_wanted()` / `host.raw(text)` | one raw frame as text for the decoder data log (only while `raw_wanted()` - the VFO's Logging is "Log All"; written to `decoder_logs/<plugin id>/<plugin id>-YYYY-MM-DD.jsonl`) |
 | `host.talker(t)` / `host.talker_end(at_s, channel)` | who is transmitting (`kp::Talker`: radio ID, label, start / confirmed end in `host.time()`, channel, packet): the DoA is split per radio / aircraft (set `.talkers = true`, below) |
 | `host.talker_forget(id)` | drops a talker now - its bearing, history and row in the 📡 DF list (wire TALKER_FORGET 33) |
@@ -288,12 +288,7 @@ Older hosts refuse such a plugin ("bad sample_rate").
 **Voice.** Set `.voice = true` if the decoder sends audio (`host.audio`):
 only then does its panel tab offer the Listen button.
 
-**Text messages → incidents.** A decoder of text messages can pass each one to
-`host.message(from, text)` and set `.messages = true`.
-kraken_doa finds a street address in the text and looks it up online
-(OpenStreetMap Nominatim) around the station; the result is an incident in
-the decoder's tab and, with "Plot on map", on the 🗺 Map. The plugin needs
-no map code (and must not use the network itself).
+
 
 **Decoder data log.** The user can log what a decoder reports to disk (the
 decoder tab's Logging: Log / Log All, while ⚙ Setup Settings → Decoder

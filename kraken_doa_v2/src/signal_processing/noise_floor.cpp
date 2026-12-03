@@ -6,7 +6,7 @@
 #include "channel_manager.hpp"
 #include "config.hpp"
 #include "doa_logger.hpp"      // doa_is_calibrating
-#include "geo_address.hpp"     // geo::json_parse
+#include "json_reader.hpp"     // geo::json_parse
 #include "globals.hpp"         // multi_tuner_mode
 #include "utils/fs_compat.hpp"
 #include "utils/parse_num.hpp" // is_finite_value (-Ofast folds std::isfinite)

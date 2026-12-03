@@ -34,14 +34,7 @@ namespace dig {
 class Engine;   // plugin processes + front end (digital_decoder.cpp)
 class DigitalDecoder;
 
-// Free-text messages the plugins send (kp::Host::message) go to this handler
-// - kraken_doa's incident map (incidents.cpp). Called on the decoder's worker
-// thread; text "" = a plugin that sends messages has started (time to get
-// the street data ready). Unset (offline tests): messages are dropped.
-// rf_hz = the VFO's frequency when the message arrived
-using MessageHandler = std::function<void(DigitalDecoder* dec, const std::string& plugin, const std::string& from,
-                                          const std::string& text, double rf_hz)>;
-void set_message_handler(MessageHandler h);
+
 
 // The decoder data log (kraken_doa decoder_log.cpp): what the plugins report,
 // as it arrives. type: "event" (a log line, after de-duplication), "message"

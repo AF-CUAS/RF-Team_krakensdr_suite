@@ -20,7 +20,7 @@ every session needs and points here.
 | `drive-mode.md` | Drive mode: DF from a vehicle (the map full-window, one big bearing, big buttons, Day / Night) |
 | `fft-pffft.md` | FFT (pffft) |
 | `fixed-frequency-decoders.md` | Fixed-frequency decoders |
-| `incident-map.md` | Incident map |
+
 | `liquid-dsp.md` | liquid-dsp |
 | `log-replay.md` | Log replay |
 | `map-search.md` | Map search, 🏠 / 🎯 |

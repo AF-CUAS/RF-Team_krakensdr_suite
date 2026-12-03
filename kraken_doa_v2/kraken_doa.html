@@ -3118,7 +3118,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
     <!-- 🧪 Debug Playback: decoders' test transmissions through the real pipeline (playback.cpp) -->
     <div class="sb-section collapsed" data-sb="debug-playback" id="pb-section">
       <div class="sb-header" onclick="toggleSection(this)">
-        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg><span>Debug Playback</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Plays a decoder's <b>synthetic test transmission</b> (several transmitters with known IDs at known bearings on a 5-element UCA) through the real receiver as if the antennas had picked it up: spectrum, waterfall, VFO, decoder, DoA and the map's <b>DF</b> panel - to see and check a decoder without the real signal.<br><br>While it plays: heimdall's data is disconnected and <b>nothing is sent to heimdall</b>; the frequency / gain can't be changed; <b>your settings are not saved</b> - the VFO, decoder and array set up for the playback are a sandbox, and Stop puts your own settings back (also after a restart). Nothing goes out either: web mapper, decoder log, Voice to Text, DoA recording, incidents are paused.<br><br><b>Generate</b> builds a test transmission once (the plugins' own generators, a few seconds of CPU; kept in testsignal_cache/). <b>Check</b> compares the bearings in the DF panel with the ones the test transmission was made with.</span></span></h3>
+        <h3><span class="sb-title"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg><span>Debug Playback</span></span><span class="help" tabindex="0" role="button" aria-label="Help">?<span class="tip">Plays a decoder's <b>synthetic test transmission</b> (several transmitters with known IDs at known bearings on a 5-element UCA) through the real receiver as if the antennas had picked it up: spectrum, waterfall, VFO, decoder, DoA and the map's <b>DF</b> panel - to see and check a decoder without the real signal.<br><br>While it plays: heimdall's data is disconnected and <b>nothing is sent to heimdall</b>; the frequency / gain can't be changed; <b>your settings are not saved</b> - the VFO, decoder and array set up for the playback are a sandbox, and Stop puts your own settings back (also after a restart). Nothing goes out either: web mapper, decoder log, Voice to Text, DoA recording are paused.<br><br><b>Generate</b> builds a test transmission once (the plugins' own generators, a few seconds of CPU; kept in testsignal_cache/). <b>Check</b> compares the bearings in the DF panel with the ones the test transmission was made with.</span></span></h3>
         <span class="acal-badge" id="pb-badge"></span>
         <span class="sb-toggle"></span>
       </div>
@@ -3685,7 +3685,7 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
          A sidebar box (data-sb "decoder-logging") until 2026-11-19 -->
     <div class="set-pane" data-t="declog" role="tabpanel">
       <div class="dig-codec dl-card off" id="dl-card">
-        <div class="h"><span class="i" id="dl-card-i">&#9679;</span><label for="dl-enable" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off">Allow logging to disk</label><span class="help wide" tabindex="0" role="button" aria-label="Help">?<span class="tip">Allows the <b>digital decoders</b> and the <b>transcripts</b> to be saved to files <b>on this device's disk</b>; nothing is written while it is off. What is written is chosen where the data is: each decoder's <b>Logging</b> in its tab under the waterfall (<b>Log</b>: its events, text messages, positions and incidents; <b>Log All</b>: those plus raw frames and the messages a control channel repeats constantly), and the <b>Logging</b> of the Transcription panel. A folder per decoder with a JSON Lines file per day (<code>adsb/adsb-YYYY-MM-DD.jsonl</code>; the transcripts in <code>transcripts/</code>). Finished days stay plain for <b>Keep</b> days, then gzipped (<code>.jsonl.gz</code>, read with <code>zcat</code> / <code>zgrep</code>) for <b>Then compressed</b> days, then they are deleted (only these files - nothing else in the folder). To spare the SD card the records are collected in memory and written every few seconds; writing pauses when less than 100 MB is free. Raw frames (Log All: ADS-B, APRS, POCSAG / FLEX pagers) can be large - ADS-B near an airport is roughly 100-300 MB a day before gzip.</span></span><span class="u" id="dl-state">&mdash;</span><input type="checkbox" class="sw" id="dl-enable" aria-label="Allow logging to disk" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off" onchange="dlSetEnabled(this.checked)"></div>
+        <div class="h"><span class="i" id="dl-card-i">&#9679;</span><label for="dl-enable" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off">Allow logging to disk</label><span class="help wide" tabindex="0" role="button" aria-label="Help">?<span class="tip">Allows the <b>digital decoders</b> and the <b>transcripts</b> to be saved to files <b>on this device's disk</b>; nothing is written while it is off. What is written is chosen where the data is: each decoder's <b>Logging</b> in its tab under the waterfall (<b>Log</b>: its events, text messages and positions; <b>Log All</b>: those plus raw frames and the messages a control channel repeats constantly), and the <b>Logging</b> of the Transcription panel. A folder per decoder with a JSON Lines file per day (<code>adsb/adsb-YYYY-MM-DD.jsonl</code>; the transcripts in <code>transcripts/</code>). Finished days stay plain for <b>Keep</b> days, then gzipped (<code>.jsonl.gz</code>, read with <code>zcat</code> / <code>zgrep</code>) for <b>Then compressed</b> days, then they are deleted (only these files - nothing else in the folder). To spare the SD card the records are collected in memory and written every few seconds; writing pauses when less than 100 MB is free. Raw frames (Log All: ADS-B, APRS, POCSAG / FLEX pagers) can be large - ADS-B near an airport is roughly 100-300 MB a day before gzip.</span></span><span class="u" id="dl-state">&mdash;</span><input type="checkbox" class="sw" id="dl-enable" aria-label="Allow logging to disk" title="Lets the decoders and transcripts set to Log write to files on this device's disk; nothing is written while it is off" onchange="dlSetEnabled(this.checked)"></div>
         <div id="dl-warn"></div>
         <div id="dl-old" class="wn" hidden><svg class="ic t" aria-hidden="true"><use href="#i-warn"/></svg><span title="The program running on this receiver is older than this page: it logs by the types under What to log. Rebuild it (make in kraken_doa_v2, or install.sh) for a Logging choice on each decoder">Per-decoder logging needs the updated program</span></div>
         <div id="dl-status" class="dl-status">
@@ -3707,7 +3707,6 @@ body.drive.drive-day .drive-hud,body.drive.drive-day .ui-dlg-bg {
         <label class="ck" title="Text messages, e.g. POCSAG / FLEX alphanumeric pages (sender + text)"><input type="checkbox" data-t="message" onchange="dlSetTypes()"><span>Text messages</span></label>
         <label class="ck" title="Positions the decoders put on the map (aircraft, APRS stations, DMR / D-STAR GPS) - each object at most as often as Positions every says"><input type="checkbox" data-t="position" onchange="dlSetTypes()"><span>Positions</span></label>
         <label class="ck" title="Raw frames: ADS-B Mode S messages (hex + level), APRS packets (TNC2), POCSAG / FLEX codewords"><input type="checkbox" data-t="raw" onchange="dlSetTypes()"><span>Raw frames</span><span class="u">(large)</span></label>
-        <label class="ck" title="Addresses found in pager messages (incident map)"><input type="checkbox" data-t="incident" onchange="dlSetTypes()"><span>Incidents</span></label>
         <label class="ck" title="What was said on the VFOs with Transcribe ticked (Voice to Text): the text, talker, bearing"><input type="checkbox" data-t="voice" onchange="dlSetTypes()"><span>Voice transcripts</span></label>
       </div>
       </div>
@@ -4269,7 +4268,7 @@ let driveOn = false, driveKeep = null, driveFollow = {on: true, fitTx: true};
 const vfoPow = {};
 const mapPts = new Map();      // "vfo|plugin|id" -> point (server fields + rx time + trail)
 // OpenStreetMap's attribution (HTML): a link to its copyright page wherever its
-// data shows - tiles, the masts layer, the incident addresses Nominatim found
+// data shows - tiles, the masts layer
 // (https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 const mapTiles = new Map();    // url -> {img, st: 'loading'|'ok'|'err', retry, used}
@@ -11177,8 +11176,6 @@ function connect() {
     // AI assistant state + decoder plugin list
     setTimeout(() => { send('AI_STATE'); send('AI_PAGE:' + aiPageId); }, 800);
 
-    // incidents for the decoder tabs (then pushed when they change)
-    setTimeout(() => send('GET_INCIDENTS'), 820);
 
     // 🗂 Decoder Logging settings + disk space (then every 2 s)
     setTimeout(() => send('GET_DECODER_LOG'), 850);
@@ -11240,15 +11237,11 @@ function connect() {
             if (typeof recRenderVfos === 'function') recRenderVfos();
             updatePlotTitle();
           }
-          else if(msg.digital) {
-            if (msg.geo) geoStatus = msg.geo;
-            digOnMessage(msg.digital);
-          }
+                    else if(msg.digital) { digOnMessage(msg.digital); }
           else if(msg.map) { mapOnMessage(msg.map); }
           else if(msg.doa_track) { dtOnMessage(msg.doa_track); }
           else if(msg.savedfreq) { sfOnMessage(msg.savedfreq); }
           else if(msg.sfscan) { sfsOnMessage(msg.sfscan); }
-          else if(msg.incidents) { incOnMessage(msg.incidents); }
           else if(msg.rdf) { rdfOnStatus(msg.rdf, false); }
           else if(msg.rdf_part) { rdfOnStatus(msg.rdf_part, true); }
           else if(msg.rdf_grid) { rdfOnGrid(msg.rdf_grid); }
@@ -13830,7 +13823,7 @@ function addTouchHandlers(el, down, move, up) {
   // or removed (closable with ✕ once idle) - plus "Auto detect" while a VFO is
   // searching. A tab shows every VFO running that mode: a settings row each,
   // their status + facts, the plugin's tables merged with VFO / MHz columns,
-  // the incidents its messages produced, and one event log of all of them
+    // and one event log of all of them
   // (events carry their plugin id, so a VFO switched from Pagers to DMR keeps
   // its pager lines in the Pagers tab). The backend pushes {"digital":[...]}
   // at 4 Hz for every VFO with a decoder on, carrying only the events logged
@@ -13846,9 +13839,6 @@ function addTouchHandlers(el, down, move, up) {
   // removed VFOs' events, for their modes' tabs: [{vfo, mhz, ev}] (this page only)
   let digArchive = [];
   const DIG_ARCHIVE_MAX = 2000;
-  // the incidents (incidents.cpp, {"incidents":{...}}): every VFO's, each row
-  // [id, age, plugin, vfo, cells...] - shown in its plugin's tab
-  let incData = null;
   const digVfoMhz = {};   // VFO id -> its last frequency (MHz text), for removed VFOs' events
   // mode picked while a VFO's decoder is off (used when it is ticked on)
   const digWanted = (() => { try { return JSON.parse(localStorage.getItem('kraken_dig_wanted') || '{}'); } catch (e) { return {}; } })();
@@ -13864,7 +13854,7 @@ function addTouchHandlers(el, down, move, up) {
   }
   function digPlugin(id) { return digPlugins.find(p => p.id === id) || null; }
   function digModePlugin(mode) { return (mode && mode.startsWith('PLUGIN:')) ? mode.slice(7) : ''; }
-  function digName(id) { if (id === 'incidents') return 'Incidents'; const p = digPlugin(id); return p ? p.name : (id || ''); }
+  function digName(id) { const p = digPlugin(id); return p ? p.name : (id || ''); }
   // a name without its "(details)" - tab labels and state lines; the lists
   // show the details on a second line, tooltips the whole name
   function digShort(name) { return ddSplit(name)[0]; }
@@ -13884,59 +13874,8 @@ function addTouchHandlers(el, down, move, up) {
   }
   // Is this VFO's decoded audio heard (the tab's "🔊 Listening")?
   function digListening(d) { return !!(d && decAudioOn(d) && d.demod_mode === 'DIGITAL' && fmEnabled); }
-  // Does the decoder send text messages (kp::Info::messages - pagers)? Their
-  // street addresses become incidents (kraken_doa incidents.cpp)
-  function digHasMessages(mode, st) {
-    if (mode === 'AUTO') return !!(st && st.detected && (digPlugin(st.detected) || {}).messages);
-    return !!(digPlugin(digModePlugin(mode)) || {}).messages;
-  }
-  // The incident row of a messages plugin's tab (Pagers): the search radius
-  // around the station (GEO_RADIUS_KM, one for the receiver), the lookup
-  // state, Clear
-  let geoStatus = null;
-  function digIncRows(plugin) { return ((incData && incData.rows) || []).filter(r => r[2] === plugin); }
-  function digIncidentsRow(plugin) {
-    const g = geoStatus || {};
-    const n = digIncRows(plugin).length;
-    let s;
-    switch (g.state) {
-      case 'ready': s = `online lookup (OpenStreetMap): ${g.found || 0} found, ${g.not_found || 0} messages without an address`; break;
-      case 'offline': s = `address search unavailable (${g.error || 'no internet'}) - ${g.queued || 0} message(s) waiting, trying again every minute`; break;
-      case 'error': s = `address search: ${g.error}`; break;
-      case 'no_station': s = 'needs the station location (Station Information)'; break;
-      default: s = '';   // (the row's tooltip says how the lookup works)
-    }
-    if (g.queued && g.state !== 'offline') s += ` · ${g.queued} waiting`;
-    const r = g.radius_km || 300;
-    return `<div class="info-dec-settings dig-inc-row"><span class="dig-inc" title="Street addresses in the messages are looked up online in OpenStreetMap (Nominatim) within this distance of the station, and shown as incidents (table below; on the Map while a VFO decoding them has Plot on map). Kept 24 h.">` +
-           `${icon('pin', 't')}<span>Incidents${n ? ' (' + n + ')' : ''}</span>: addresses within <input type="number" id="geo-radius" min="10" max="1000" step="10" value="${r}" style="width:58px"` +
-           ` onkeydown="if(event.key==='Enter'){event.target.blur()}" onchange="geoSetRadius(this.value)"> km of the station` +
-           ` <span class="v">${digEsc(s)}</span>` +
-           (n ? ` <span class="v">· addresses ${OSM_ATTR}</span>` : '') +
-           (n ? ` <button class="btn sm" type="button" onclick="incClearAsk()">Clear</button>` : '') +
-           `</span></div>`;
-  }
-  // Clear: every incident (of every decoder), after the page's question
-  function incClearAsk() {
-    const n = ((incData && incData.rows) || []).length;
-    uiConfirm({title: 'Clear incidents', icon: 'pin', ok: 'Clear', danger: true,
-               text: 'Remove every incident' + (n ? ' (' + n + ')' : '') + '?'}).then(yes => { if (yes) send('INCIDENTS_CLEAR'); });
-  }
-  function geoSetRadius(v) {
-    const km = Math.round(parseFloat(v));
-    if (!(km >= 10 && km <= 1000)) { infoRenderDecoder(true); return; }
-    send('GEO_RADIUS_KM:' + km);
-    if (geoStatus) geoStatus.radius_km = km;
-  }
-  function incOnMessage(m) {
-    incData = m;
-    if (m.geo) geoStatus = m.geo;
-    infoRenderTabs();
-    infoRenderDecoder();
-  }
-
   // --- Tables: the plugins' (kp::Host::table_*) of every VFO in the tab,
-  // merged, with VFO + MHz columns; and the tab's incidents. Sorted by a
+    // merged, with VFO + MHz columns. Sorted by a
   // clicked column (per table, remembered); a row that is also a map point
   // opens / centres it on the 🗺 Map
   let digTableGrown = false;
@@ -13952,8 +13891,8 @@ function addTouchHandlers(el, down, move, up) {
   function digTableHtml(name, caption, cols, rows) {
     cols = cols.concat(['Seen']);
     const isNum = v => /^[-+]?\d+(\.\d+)?$/.test(v);
-    // default: incidents newest first, a plugin's table by its first own column
-    const s = digTableSort[name] || (name === 'incidents' ? {c: 2, d: -1} : {c: 2, d: 1});
+        // default: by the table's first own column
+    const s = digTableSort[name] || {c: 2, d: 1};
     const val = (r, c) => String(c === cols.length - 1 ? r.age : (r.cells[c] ?? ''));
     rows = rows.slice().sort((a, b) => {
       const x = val(a, s.c), y = val(b, s.c);
@@ -14000,11 +13939,6 @@ function addTouchHandlers(el, down, move, up) {
     }
     for (const [name, m] of Object.entries(merged))
       html += digTableHtml(name + '#v', digName(name), ['VFO', 'MHz'].concat(m.cols), m.rows);
-    // incidents found in this plugin's messages (any VFO, also removed ones)
-    const inc = digIncRows(tab);
-    if (inc.length && incData)
-      html += digTableHtml('incidents', 'Incidents', incData.cols || [],
-                           inc.map(r => ({k: r[3] + '|incidents|' + r[0], age: r[1], vfo: r[3], cells: r.slice(4)})));
     return html;
   }
   // open row details (row keys "vfo|plugin|key"); this page only
@@ -14429,7 +14363,7 @@ function addTouchHandlers(el, down, move, up) {
   // The decoders in use (2026-11-18, the user asked: tabs only for those, a
   // list for the rest): a VFO runs it now (fixed, or Auto detect locked onto
   // it), or it has something to show - events not cleared (live VFOs, VFOs
-  // since switched, removed VFOs), incident rows. Those a VFO runs first, then
+    // since switched, removed VFOs). Those a VFO runs first, then
   // the rest, each group by name
   function digTabsInUse() {
     const active = new Set(digActiveIds().map(digVfoPlugin).filter(Boolean));
@@ -14437,8 +14371,6 @@ function addTouchHandlers(el, down, move, up) {
     const fresh = e => e.src && e.t > (digCleared[e.src] || 0);
     for (const k of Object.keys(digEvents)) for (const e of digEvents[k]) if (fresh(e)) ids.add(e.src);
     for (const a of digArchive) for (const e of a.ev) if (fresh(e)) ids.add(e.src);
-    for (const r of (incData && incData.rows) || []) ids.add(r[2]);
-    ids.delete('incidents');
     return [...ids].sort((a, b) => (active.has(b) - active.has(a)) || digName(a).localeCompare(digName(b)));
   }
   // the tabs: the decoders in use, plus the shown one when it is not (picked
@@ -15699,8 +15631,8 @@ function addTouchHandlers(el, down, move, up) {
   // A VFO decoder's Logging select + its Show all messages tick (the head row, 2026-11-19: the
   // user replaced the "Log all" tick with "Logging: Off / Log / Log All" and kept the tick,
   // renamed). Logging = what the decoder writes to the decoder log while "Allow logging to
-  // disk" (Setup Settings → Decoder Logging) is on: Log its events, messages, positions and
-  // incidents, Log All those + raw frames + the repeated messages. Not allowed: Log / Log All
+    // disk" (Setup Settings → Decoder Logging) is on: Log its events, messages and
+  // positions, Log All those + raw frames + the repeated messages. Not allowed: Log / Log All
   // greyed, the select shows Off (the stored mode stays and comes back), a button to the
   // setting beside it. The decoder gets verbose = the tick OR Log All in effect - the tick is
   // then shown ticked and disabled. An older receiver (no `log` in the options): only the tick.
@@ -15714,7 +15646,7 @@ function addTouchHandlers(el, down, move, up) {
     const allowed = dlAllowed(), m = +o.log || 0, shown = allowed ? m : 0;
     const name = DIG_LOG_MODES[m] ? DIG_LOG_MODES[m][1] : 'Off';
     const tip = 'What this decoder writes to the decoder log (files on this device)\n' +
-                'Off: nothing\nLog: its events, text messages, positions and incidents\n' +
+                'Off: nothing\nLog: its events, text messages and positions\n' +
                 'Log All: Log, plus raw frames and the messages a control channel repeats constantly' +
                 (allowed ? '' : '\n\nLogging to disk is not allowed (Setup Settings → Decoder Logging)' +
                                 (m ? '. Set to ' + name + ': it applies once logging is allowed' : ''));
@@ -15838,7 +15770,6 @@ function addTouchHandlers(el, down, move, up) {
       ? 'Play this VFO\'s decoded audio (digital voice; RDS: an SCA or the main programme): hears it (with any other VFOs heard) with the Digital demodulator. Click again to go back'
       : back ? `Hearing this VFO's decoded audio - click to go back to ${back}` + (digDemodBefore[id] && !digDemodBefore[id].audio ? ' (muted, as it was)' : '')
       : 'Hearing this VFO\'s decoded audio - click to mute it';
-    const hasMessages = digHasMessages(mode, st);
     const voice = st && st.detected === 'mpt1327' ? 'MPT1327 voice is analogue: tune a VFO to the granted channel with NBFM'
       : !hasVoice ? '' : (listening ? (vs || 'no voice call') : 'voice not played');
     const [col, txt] = digStateOf(id);
@@ -15849,15 +15780,14 @@ function addTouchHandlers(el, down, move, up) {
         (hasVoice ? `<button class="btn sm${listening ? ' primary' : ''}" type="button" onclick="digListenFor(${id})" title="${digEsc(listenTip)}">${icon('speaker')}<span>${listening ? 'Listening' : 'Listen'}</span></button>` : '') +
         (voice ? `<span class="v">${digEsc(voice)}</span>` : '') +
         opts + digLogCtlHtml(id, o, digReportsPositions(tab, st)) +
-        (st && (st.map_capable || st.map_points > 0 || hasMessages)
-          ? `<label title="Show this VFO's positions (e.g. aircraft) / incidents on the Map in the right-hand pane"><input type="checkbox" ${o.map === true ? 'checked' : ''} onchange="digSetOptFor(${id}, 'map', this.checked ? 1 : 0); if (this.checked) mapToggle(true)"> ${icon('map', 't')}<span>Plot on map${st.map_points ? ' (' + st.map_points + ')' : ''}</span></label>` +
+        (st && (st.map_capable || st.map_points > 0)
+          ? `<label title="Show this VFO's positions (e.g. aircraft) on the Map in the right-hand pane"><input type="checkbox" ${o.map === true ? 'checked' : ''} onchange="digSetOptFor(${id}, 'map', this.checked ? 1 : 0); if (this.checked) mapToggle(true)"> ${icon('map', 't')}<span>Plot on map${st.map_points ? ' (' + st.map_points + ')' : ''}</span></label>` +
             (o.map === true && !mapIsOn() ? `<button class="btn sm" type="button" onclick="mapToggle(true)" title="Open the map in the right-hand pane">Show map</button>` : '')
           : '') +
       `</div>` + warn;
   }
 
-  // A decoder mode's tab: a settings row per VFO running it, the incident
-  // row (messages plugins), merged tables, per-VFO status + facts, and the
+    // A decoder mode's tab: a settings row per VFO running it, merged tables, per-VFO status + facts, and the
   // merged (filterable) event log
   function infoRenderDecoder(force) {
     if (!infoOpen('dec')) { videoUpdateSub(); return; }
@@ -15892,15 +15822,15 @@ function addTouchHandlers(el, down, move, up) {
         `<button class="btn sm" type="button" onclick="digSetModeFor(${d.id}, 'PLUGIN:${digEsc(tab)}')" title="D${d.id} ${digMhzOf(d.id)} MHz${d.digital_mode && d.digital_mode !== 'OFF' ? ' (now ' + digEsc(digModeLabel(d.digital_mode)) + ')' : ''}">` +
         `<span class="dig-vfo-dot" style="background:${getDecimatorColor(d.id)}"></span>D${d.id}</button>`).join(' ') : '') + `</div>`;
     // (a decoder log problem: one line under the VFO rows, while a VFO running this decoder logs)
-    const top = idle + ids.map((id, i) => digVfoRowHtml(id, tab, i ? '' : about)).join('') + digLogWarnHtml(ids) +
-      (plugin && plugin.messages ? digIncidentsRow(tab) : '');
+    const top = idle + ids.map((id, i) => digVfoRowHtml(id, tab, i ? '' : about)).join('')  + digLogWarnHtml(ids);
     const topEl = $id('info-dec-top');
     // only an input / list being edited (or an open mode list) holds the
     // rebuild back: a clicked button keeps the focus, and an on / off option
     // button showed its new state only after a click elsewhere. The focused
     // button gets the focus back (the same one by position)
     const ae = document.activeElement, inTop = ae && topEl.contains(ae);
-    // (a clicked link - the incidents' OpenStreetMap attribution - keeps the focus too).
+        // (a clicked link keeps the focus too).
+
     // An open mode list holds it wherever the focus is (its filter is in body)
     const editing = (ddOpenSel && topEl.contains(ddOpenSel)) || (inTop && ae.tagName !== 'BUTTON' && ae.tagName !== 'A');
     if (force || (topEl.dataset.html !== top && !editing)) {
@@ -15915,7 +15845,7 @@ function addTouchHandlers(el, down, move, up) {
       }
     }
     $id('info-dec-status').innerHTML = '';
-    // tables (plugin tables of every VFO + incidents)
+        // tables (plugin tables of every VFO)
     const tw = $id('info-dec-table');
     const th = digTablesHtml(tab);
     tw.style.display = th ? '' : 'none';
@@ -16561,7 +16491,7 @@ function addTouchHandlers(el, down, move, up) {
   // filters by them). Greyed like a decoder's while logging to disk is not allowed: the select
   // shows Off, the stored choice comes back once it is allowed
   function v2tSetLog(v) {
-    const types = new Set(((dlState && dlState.types) || 'event,message,position,incident').split(',').filter(Boolean));
+    const types = new Set(((dlState && dlState.types) || 'event,message,position').split(',').filter(Boolean));
     if (v === '1') types.add('voice'); else types.delete('voice');
     send('DECODER_LOG_TYPES:' + [...types].join(','));
   }
@@ -16578,7 +16508,7 @@ function addTouchHandlers(el, down, move, up) {
   }
   // the decoder log with voice transcripts: on, keeping the other types
   function v2tLogOn() {
-    const types = new Set(((typeof dlState !== 'undefined' && dlState && dlState.types) || 'event,message,position,incident')
+    const types = new Set(((typeof dlState !== 'undefined' && dlState && dlState.types) || 'event,message,position')
                           .split(',').filter(Boolean));
     types.add('voice');
     send('DECODER_LOG_TYPES:' + [...types].join(','));
@@ -18208,16 +18138,14 @@ function addTouchHandlers(el, down, move, up) {
                                     close: mapLayClose, place: mapLayPlace});
 
   // the attribution line (bottom right): the layer's (+ the provider's for
-  // the view: mapAttrDyn), + OpenStreetMap's for the masts / incident
-  // addresses on a layer that doesn't credit it, + the terrain's with the
-  // viewshed / the 📏 range. Also from every draw - incidents come with the
-  // map pushes; the DOM is only touched when the text changes
+    // the view: mapAttrDyn), + OpenStreetMap's for the masts on a layer that
+  // doesn't credit it, + the terrain's with the viewshed / the 📏 range. Also
+  // from every draw; the DOM is only touched when the text changes
   function mapAttrUpdate() {
     const at = $id('map-attr');
     if (!at) return;
     const osm = [];
     if (mapState.masts) osm.push('masts');
-    for (const p of mapPts.values()) if (p.k === 'incident') { osm.push('addresses'); break; }
     const L = mapLayer(), dyn = mapAttrDyn();
     const h = [dyn && L.attrFb ? '' : L.attr, dyn].filter(Boolean).join(' · ') +   // attrFb: attr only stands in for dyn
       (osm.length && !L.osm ? ' · ' + osm.join(' + ') + ' ' + OSM_ATTR : '') +
@@ -18852,12 +18780,6 @@ function addTouchHandlers(el, down, move, up) {
     } else if (p.k === 'ship') {
       c.rotate(rot);
       c.beginPath(); c.moveTo(0, -9); c.lineTo(5, -2); c.lineTo(5, 8); c.lineTo(-5, 8); c.lineTo(-5, -2); c.closePath(); c.fill(); c.stroke();
-    } else if (p.k === 'incident') {
-      // a red warning triangle, whatever the VFO's colour
-      c.fillStyle = '#d8625c';
-      c.beginPath(); c.moveTo(0, -11); c.lineTo(10, 7); c.lineTo(-10, 7); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('!', 0, 1);
     } else if (p.k === 'balloon') {
       // weather balloon: the envelope, its line, the sonde (upright)
       c.beginPath(); c.ellipse(0, -7, 5.5, 6.5, 0, 0, 2 * Math.PI); c.fill(); c.stroke();
@@ -22031,7 +21953,7 @@ function addTouchHandlers(el, down, move, up) {
   const SRCH_BANDS = 'CDEFGHJKLMNPQRSTUVWX';   // UTM latitude bands, 8° each from 80° S (X 72-84° N)
   const SRCH_COLS = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];               // MGRS 100 km columns by zone (1-based) % 3
   const SRCH_ROWS = ['ABCDEFGHJKLMNPQRSTUV', 'FGHJKLMNPQRSTUVABCDE'];   // ... rows: odd / even zones
-  const SRCH_KIND_IC = {aircraft: 'plane', ship: 'ship', vehicle: 'car', balloon: 'balloon', person: 'person', station: 'radio', incident: 'warn'};   // icon names
+  const SRCH_KIND_IC = {aircraft: 'plane', ship: 'ship', vehicle: 'car', balloon: 'balloon', person: 'person', station: 'radio'};   // icon names
 
   // --- coordinates: read + written ---
   // 36.84846 -> 36°50'54.5"S

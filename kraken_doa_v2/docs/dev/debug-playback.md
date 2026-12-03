@@ -101,8 +101,7 @@ unchanged: the recorder's Open (IQ recordings) uses it.
   `handle_websocket_message` with `internal()` set. Switching entries while
   playing keeps the sandbox (the user's state from before the first one)
 - Paused while active (`playback::active()` checks): decoder data log
-  (record handler, incidents, voice records), Voice to Text (taps), incidents
-  (no Nominatim lookups), web mapper (no records), DoA logger, array
+  (record handler, voice records), Voice to Text (taps), web mapper (no records), DoA logger, array
   calibration packets, noise_floors.json saves (the in-memory floors may
   learn the playback's level - re-learnt live within seconds). The 📼
   recorder's AUDIO recordings keep running (the way to get audio out of an

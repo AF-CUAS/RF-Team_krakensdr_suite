@@ -449,7 +449,7 @@ sends):
 | Scanner: + Add without one | alert | No scanner configuration | create or load one first | OK | - |
 | Scanner: + Add | 3 x prompt + 2 alerts | Add frequency | fields Frequency (MHz, 24-1766), Bandwidth (kHz, 0.1-2400), Label (empty = the frequency) - the old error texts under the fields | Add | `SCANNER_LOAD_CONFIG:{...}` |
 | Scanner: Remove (a row) | confirm | Remove frequency | `<label> (<MHz>) from the scanner list?` | Remove | `SCANNER_LOAD_CONFIG:{...}` without it |
-| Decoder tab (text messages): incidents' Clear | confirm (inline) | Clear incidents | Remove every incident (N)? | Clear | `INCIDENTS_CLEAR` |
+
 | Assistant: a conversation's x | confirm | Delete conversation | `"<title>" and its files?` | Delete | `AI_SESSION_DELETE:<id>` |
 | Assistant: an identification's Forget | confirm (inline) | Forget identification | `<name> at <MHz> MHz?` | Forget | `AI_MARK_DELETE:<id>` |
 | Array calibration: Reset | confirm | Reset array calibration | Forget the N aircraft packets collected so far? (nothing collected: no question) | Reset | `ARRAY_CAL_RESET` |

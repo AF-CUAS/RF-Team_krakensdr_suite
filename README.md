@@ -348,9 +348,7 @@ map - and the tools with a panel of their own: Viewshed, Replay and Range.
   beyond the line of sight (ITU-R P.1812, Longley-Rice or free space), and a
   path loss analysis between two points with the terrain profile and the
   link budget.
-- **Incident map**: street addresses in text messages a decoder plugin sends (no
-  shipped one does), looked up online
-  and shown as markers for 24 hours.
+
 - **The station**: click and drag it to move it, or right-click →
   **Set station here**.
 - **Map provider**: OpenStreetMap and Esri imagery need no key. With your
@@ -400,7 +398,7 @@ active frequency, so that all are heard, decoded and transcribed at once.
 - **Decoder Logging**: allow it once (the ⚙ Setup Settings button,
   Decoder Logging, switch on "Allow logging to disk"), then pick what to
   keep where the data is: a decoder's **Logging** in its tab under the
-  waterfall - **Log** (its events, messages, positions, incidents) or
+  waterfall - **Log** (its events, messages and positions) or
   **Log All** (also raw frames and the messages a control channel repeats)
   - and the Transcription panel's **Logging** for voice transcripts. A
   folder per decoder in `kraken_doa_v2/decoder_logs/` (or a drive you pick)

@@ -15,7 +15,7 @@
 #include <cstdlib>
 #include <sys/stat.h>
 
-#include "geo_address.hpp"   // geo::Json
+#include "json_reader.hpp"   // geo::Json
 #include "utils/fs_compat.hpp"
 #include "utils/json_escape.hpp"
 #include "utils/parse_num.hpp"

@@ -131,9 +131,7 @@ APP_SRCS = \
 	$(SRCDIR)/ai_capture.cpp \
 	$(SRCDIR)/ai_map.cpp \
 	$(SRCDIR)/ai_sandbox.cpp \
-	$(SRCDIR)/geo_address.cpp \
-	$(SRCDIR)/geo_http.cpp \
-	$(SRCDIR)/incidents.cpp \
+	$(SRCDIR)/json_reader.cpp \
 	$(SRCDIR)/saved_freqs.cpp \
 	$(SRCDIR)/sf_scan_plan.cpp \
 	$(SRCDIR)/sf_scanner.cpp \

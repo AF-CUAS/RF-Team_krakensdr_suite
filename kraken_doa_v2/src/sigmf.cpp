@@ -5,7 +5,7 @@
 
 #include "sigmf.hpp"
 
-#include "geo_address.hpp"   // geo::json_parse
+#include "json_reader.hpp"   // geo::json_parse
 
 #include <openssl/evp.h>
 
